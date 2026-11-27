@@ -18,6 +18,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -165,5 +166,30 @@ class TelaSeguraTest {
         primeira = true
         compose.waitForIdle()
         assertNotNull(compose.activity.window.decorView.getTag(R.id.tela_segura_protecao))
+    }
+
+    /**
+     * TASK-014: ao girar a tela o sistema pode reaproveitar a `decorView` numa janela nova (preservação de janela), e
+     * com ela a proteção guardada na raiz, que é da janela antiga: ligar a flag nela deixava a janela nova sem
+     * `FLAG_SECURE` com o nome na tela. A proteção guardada tem de ser da janela em que a tela está.
+     */
+    @Test
+    fun com_a_raiz_reaproveitada_de_outra_janela_a_janela_nova_fica_protegida() {
+        val janelaAntiga = Robolectric.buildActivity(ComponentActivity::class.java).create().get().window
+        hospedeira.setTag(R.id.tela_segura_protecao, ProtecaoDaJanela(janelaAntiga))
+        comTelasSobrepostas()
+
+        primeira = true
+        compose.waitForIdle()
+        assertTrue("a janela em que a tela está fica protegida", janelaSegura)
+        assertEquals(
+            "a janela antiga não é tocada",
+            0,
+            janelaAntiga.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE,
+        )
+
+        primeira = false
+        compose.waitForIdle()
+        assertFalse(janelaSegura)
     }
 }

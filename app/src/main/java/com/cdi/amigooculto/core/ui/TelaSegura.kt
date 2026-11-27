@@ -34,11 +34,11 @@ fun TelaSegura(conteudo: @Composable () -> Unit) {
 }
 
 /**
- * Estado de proteção de uma janela: guardado na raiz dela (morre com ela) e usado só pela thread de UI.
+ * Estado de proteção de uma janela: guardado na raiz dela e usado só pela thread de UI.
  * A hospedeira é a `decorView`: o `AndroidComposeView` ignora `importantForAutofill`, e a janela inteira já é
  * protegida por `FLAG_SECURE`, então proteger a raiz não deixa nada de fora.
  */
-internal class ProtecaoDaJanela(private val janela: Window) {
+internal class ProtecaoDaJanela(val janela: Window) {
     private var referencias = 0
     private var originais: AtributosDeSigilo? = null
 
@@ -66,9 +66,15 @@ internal class ProtecaoDaJanela(private val janela: Window) {
 /** Valores que a [TelaSegura] troca na view raiz e devolve quando a última sai. */
 internal data class AtributosDeSigilo(val autofill: Int, val contentCapture: Int, val sensibilidade: Int)
 
+/**
+ * A proteção guardada na raiz só vale se for desta janela: ao girar a tela o sistema reaproveita a `decorView` numa
+ * janela nova (preservação de janela), com a proteção da antiga ainda pendurada nela, e ligar a flag na janela antiga
+ * deixaria a nova sem `FLAG_SECURE` com o nome na tela (TASK-014).
+ */
 private fun Window.protecao(): ProtecaoDaJanela {
     val raiz = decorView
-    return raiz.getTag(R.id.tela_segura_protecao) as? ProtecaoDaJanela
+    val guardada = raiz.getTag(R.id.tela_segura_protecao) as? ProtecaoDaJanela
+    return guardada?.takeIf { it.janela === this }
         ?: ProtecaoDaJanela(this).also { raiz.setTag(R.id.tela_segura_protecao, it) }
 }
 

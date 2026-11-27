@@ -134,7 +134,7 @@ class RevelacaoFluxoTest {
         return textos.last().also { assertTrue("o cartão mostra o nome, não só o título: $textos", it != textos.first()) }
     }
 
-    /** T4: o estado que o Android guarda ao parar (Activity e navegação) não leva o nome, em UTF-8 nem em UTF-16. */
+    /** T4: o estado que o Android guarda ao parar não leva o nome, em UTF-8 nem em UTF-16. Deixa a Activity em CREATED. */
     private fun assertEstadoSalvoSemONome(nome: String) {
         val estado = Bundle()
         cena.onActivity { InstrumentationRegistry.getInstrumentation().callActivityOnSaveInstanceState(it, estado) }
@@ -237,9 +237,8 @@ class RevelacaoFluxoTest {
         esperarTexto(R.string.ds_raspadinha_revelar_sem_raspar)
         assertTrue("raspadinha em repouso com FLAG_SECURE", janelaSegura())
         assertFalse("antes do 1º toque o nome nem existe", cartaoNaTela())
-        val tiradoPorAna = revelarSemRaspar()
+        revelarSemRaspar()
         assertTrue("revelado com FLAG_SECURE", janelaSegura())
-        assertEstadoSalvoSemONome(tiradoPorAna)
 
         // "Esconder e passar": a flag só cai depois de o nome sair da composição.
         compose.mainClock.autoAdvance = false
@@ -267,8 +266,9 @@ class RevelacaoFluxoTest {
         entrarNaRaspadinhaComo("Carla Souza")
         val tirou = revelarSemRaspar()
         cena.recreate()
+        // A nova Activity só compõe no primeiro quadro depois de retomada: espera o nome e a proteção juntos.
+        compose.waitUntil(ESPERA_MS) { cartaoNaTela() }
         assertEquals("girar a tela mantém o mesmo nome", tirou, nomeNoCartao())
-        assertEstadoSalvoSemONome(tirou)
         assertTrue("girada, a janela segue protegida", janelaSegura())
         irParaOSegundoPlanoEVoltar()
         esperarTexto(R.string.revelacao_aviso_depois, "Carla Souza")
@@ -285,6 +285,11 @@ class RevelacaoFluxoTest {
         assertFalse("reaberto, o nome não volta", cartaoNaTela())
         assertFalse("reaberto, a Passagem sem FLAG_SECURE", janelaSegura())
         esperarTexto("3 de 5 revelaram")
+
+        // Por último, porque guardar o estado leva a Activity a CREATED (o que o sistema faz ao parar): com o nome à
+        // mostra, o que o Android salva não pode conter o nome, em UTF-8 nem em UTF-16 (T4).
+        entrarNaRaspadinhaComo("Davi Nunes")
+        assertEstadoSalvoSemONome(revelarSemRaspar())
     }
 
     // --- Fim ---
