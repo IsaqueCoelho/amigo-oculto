@@ -83,6 +83,31 @@ class VerificadorDeArquiteturaTest {
     }
 
     @Test
+    fun reprova_gerador_previsivel_e_hora_do_sistema_na_data_do_grupo() {
+        val amostras = mapOf(
+            "import kotlin.random.Random" to "kotlin.random",
+            "import java.util.Random" to "java.util.Random",
+            "fun f() = Random(42).nextLong()" to "Random(",
+            "fun f() = Random.Default.nextLong()" to "Random.Default",
+            "fun f() = Math.random()" to "Math.random",
+            "fun f() = System.currentTimeMillis()" to "System.currentTimeMillis",
+        )
+        for ((codigo, trecho) in amostras) {
+            reprovou("feature/grupo/data/GeradorDeSeed.kt", codigo, trecho)
+        }
+    }
+
+    @Test
+    fun aceita_secure_random_e_aceita_o_gerador_fora_da_data_do_grupo() {
+        aprovou(
+            "feature/grupo/data/GeradorDeSeedSeguro.kt",
+            "import java.security.SecureRandom\nclass G(private val a: SecureRandom = SecureRandom())",
+        )
+        aprovou("feature/grupo/domain/Regra.kt", "import kotlin.random.Random\nfun f() = Random(1).nextLong()")
+        aprovou("feature/revelacao/data/Algo.kt", "fun f() = System.currentTimeMillis()")
+    }
+
+    @Test
     fun reprova_dominio_que_importa_android_ou_camadas_de_fora() {
         reprovou("domain/Regra.kt", "import android.content.Context", "domínio importa framework Android")
         reprovou(

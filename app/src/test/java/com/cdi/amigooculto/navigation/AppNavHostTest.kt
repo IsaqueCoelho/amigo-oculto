@@ -17,11 +17,11 @@ import androidx.navigation.createGraph
 import androidx.navigation.toRoute
 import com.cdi.amigooculto.R
 import com.cdi.amigooculto.core.designsystem.theme.AmigoOcultoTheme
-import com.cdi.amigooculto.di.AppContainer
 import com.cdi.amigooculto.feature.grupo.navigation.GrupoRotas
 import com.cdi.amigooculto.feature.grupo.navigation.grupoGraph
 import com.cdi.amigooculto.feature.revelacao.navigation.RevelacaoRotas
 import com.cdi.amigooculto.feature.revelacao.navigation.revelacaoGraph
+import com.cdi.amigooculto.testsupport.containerDeTeste
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -46,7 +46,7 @@ class AppNavHostTest {
     private fun abrir() {
         compose.setContent {
             navController = rememberNavController()
-            AmigoOcultoTheme { AppNavHost(AppContainer(), navController = navController) }
+            AmigoOcultoTheme { AppNavHost(containerDeTeste(), navController = navController) }
         }
         compose.waitForIdle()
     }
