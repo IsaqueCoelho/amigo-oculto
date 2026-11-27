@@ -49,6 +49,14 @@ android {
         disable += setOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable")
     }
 
+    sourceSets {
+        // TASK-006: a verificacao de INTERNET e uma fonte Java unica, compilada aqui para o teste e
+        // executada como programa pela tarefa `verificarSemInternet`.
+        getByName("test") {
+            java.directories.add("../config/verificacao")
+        }
+    }
+
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
@@ -56,6 +64,10 @@ android {
                 // Caminhos absolutos a partir da raiz do build (tambem dentro de .worktrees/).
                 teste.systemProperty("amigo.tokens", rootProject.file(".factory/tokens.json").absolutePath)
                 teste.systemProperty("amigo.src.main", file("src/main/java").absolutePath)
+                teste.systemProperty(
+                    "amigo.manifest.release",
+                    layout.buildDirectory.dir("intermediates/merged_manifests/release").get().asFile.absolutePath,
+                )
                 teste.maxHeapSize = "1g"
             }
         }
@@ -112,3 +124,21 @@ dependencies {
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
 }
+
+// TASK-006 (O1/T9, MASVS-NETWORK-1): `check` reprova manifesto mesclado de debug ou release com INTERNET.
+val verificarSemInternet = tasks.register<JavaExec>("verificarSemInternet") {
+    group = "verification"
+    description = "Reprova se o manifesto mesclado de debug ou release declarar INTERNET."
+    val manifestos = listOf("debug", "release").map { layout.buildDirectory.dir("intermediates/merged_manifests/$it") }
+    dependsOn("processDebugManifest", "processReleaseManifest")
+    inputs.files(manifestos.map { fileTree(it) { include("**/AndroidManifest.xml") } })
+    classpath = files()
+    mainClass.set("com.sun.tools.javac.launcher.Main")
+    args(listOf(rootProject.file("config/verificacao/VerificarSemInternet.java").absolutePath) + manifestos.map { it.get().asFile.absolutePath })
+    outputs.upToDateWhen { false }
+}
+
+tasks.named("check") { dependsOn(verificarSemInternet) }
+
+// O `ManifestoMescladoTest` le o manifesto mesclado de release.
+tasks.withType<Test>().configureEach { dependsOn("processReleaseManifest") }
