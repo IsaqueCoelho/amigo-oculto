@@ -5,7 +5,7 @@ product: App Android de amigo oculto (Kotlin, Jetpack Compose, Material 3), 100%
 users: o organizador de um amigo oculto (família, firma) e os participantes, que usam o mesmo celular passado de mão em mão.
 repo_path: C:\Users\Isaque\Projects\amigo-b
 design_approved: 2026-11-27 · tag: factory/approved-2026-11-27
-waves_done: W0
+waves_done: W0, W1
 push_after_wave: false
 
 ## Repos
@@ -74,6 +74,12 @@ push_after_wave: false
 - (tech-lead, W0) O documento do app fica em `noBackupFilesDir/datastore/amigo-oculto.json` (não `files/` do ADR-3) e o `AppContainer` do W0 não instancia store de produto → TASK-008
 - (tech-lead, W0) O "slot de `RelogioMonotonico` falso" é `AmigoOcultoApplication.criarContainer()` aberto, sobrescrito por `AmigoOcultoTestApplication`; o tipo `RelogioMonotonico` nasce no E5a (W2) → TASK-008
 - (tech-lead, W0) `ManifestoMescladoTest` nasce na TASK-006 sem a asserção `allowBackup="false"`; a TASK-008 a acrescenta ao trocar o manifesto; `AmigoOcultoTestRunner` nasce na TASK-006 e a TASK-008 só acrescenta `newApplication` → TASK-006, TASK-008
+- (tech-lead, W1) D15 vira a task devops TASK-024 (constraint na `androidLintTool` + dependência `core-splashscreen` para a abertura); a TASK-013 depende dela; a wave tem 8 tasks (o `WAVES.md` segue como aprovado) → TASK-024, TASK-013
+- (tech-lead, W1) Os pisos de D15 (guava, bcprov) valem também nas configurações `unified-test-platform*` do AGP, com netty 4.1.141 só nelas — mesma causa e mesma meta (0 alto/crítico no osv-scanner) → TASK-024
+- (tech-lead, W1) Dependências reais: TASK-013 depende de TASK-011 (templates Orla/Palco moram com `SkyBackdrop`) e TASK-014 de TASK-013 (o e2e de saída percorre as telas reais); o único spec e2e novo da wave é `RevelacaoFluxoTest` (TASK-014), no lugar do par `GrupoFluxoTest`+`RevelacaoFluxoTest` do ADR-11, e substitui o `EsqueletoNavegacaoTest` → TASK-013, TASK-014
+- (tech-lead, W1) A pilha pós-sorteio segue a spec (Meus grupos › Grupo › Passagem), não o `popUpTo<Inicio>` provisório do esqueleto → TASK-013
+- (tech-lead, W1) Revelação interrompida (tela 13): sinal persistido como campo opcional e aditivo `vezEmAndamento` em `SorteioSelado`; ON_STOP no estado Confirmando volta à Passagem sem aviso; "primeira vez" da Passagem = ninguém revelou → TASK-014
+- (tech-lead, W1) `Falha.motivo` lista nomes A→Z sem diferenciar caixa, desempate por id; `ScratchCard.onFirstTouch` substitui o check 9 do §10 do design system; `VerificarViabilidade` e `RestaurarParticipante` nascem no domínio do grupo (a tela de restrições é W2) → TASK-009, TASK-011, TASK-012
 - **D15 — osv-scanner: 5 alto/crítico (guava 33.4.0-jre, bcprov 1.79) só na configuração `androidLintTool` do AGP, fora do APK** (CEO, 2026-11-27) — Decision: B (recomendação aceita; CEO: "sim"): constraint em `androidLintTool` (guava ≥ 33.7.2, bcprov ≥ 1.86) numa task devops da W1, até o security-scan fechar N1 com 0 alto/crítico com correção.
 - Design spec, prototype, tokens.json and wave plan frozen as of 2026-11-27 (tag factory/approved-2026-11-27).
 
@@ -110,12 +116,22 @@ push_after_wave: false
 - `app/src/test/**` Robolectric — `robolectric.properties` fixa `sdk=35` (SDK 36+ exige Java 21, o JDK é 17): testes de `contentSensitivity` (API 35) rodam, nada acima disso (TASK-006@62cefb7)
 - `app/build.gradle.kts`/detekt — `dev.detekt` 2.0.0-alpha.6 é o único que roda com Kotlin 2.4.20; `detekt` depende de `detektMain` (type resolution); `app/lint-baseline.xml` tem 1 entrada (`MissingApplicationIcon`) que sai quando o manifesto ganhar `android:icon` (TASK-006@62cefb7)
 - `.gitignore` — `build/` virou `/build/` e `/app/build/` para não ignorar o pacote `build` dos testes (TASK-006@62cefb7)
+- `MainActivity`/splash — a splash só segura a abertura a frio (`savedInstanceState == null`, teto de 3 s); recriar a Activity com Grupo ou Passagem no topo não espera `Inicio` (TASK-013@fd17b51)
+- `core/ui/TelaSegura` — a janela nova de uma rotação precisa receber `FLAG_SECURE` (bug de W0 achado só no e2e do app real e corrigido na TASK-014): mexer nela exige `RevelacaoFluxoTest` no AVD, não só Robolectric (TASK-014@1db127b)
+- `core/designsystem` testes de diálogo e `ModalBottomSheet` — são outra janela e leem o `fontScale` do sistema: 200 % exige `@Config(fontScale = 2f)`; nunca limitar a altura no `modifier` do sheet (limite o conteúdo); `OutlinedTextFieldDefaults.DecorationBox` não reserva o espaço do rótulo flutuante, o `AmigoTextField` reserva (TASK-010@7b47381)
+- capturas Roborazzi — reuse `BancadaDeGaleria`, `CAPTURAS_NORMAIS`/`CAPTURAS_FONTE_GRANDE` e `TELA_320_DP` em `app/src/test/.../core/designsystem/componentes/BancadaDeGaleria.kt`; `AmigoButton` desabilitado exige `motivoDesabilitado` (TASK-010@7b47381)
 
 ## Follow-ups
+- W1 (TASK-013, design-reviewer): tela 4 não traz o motivo de "Salvar" desabilitado e o DS proíbe botão desabilitado sem motivo (a implementação usa "Nada mudou ainda."); `icone.html` mostra a frente a 75 % da janela e o launcher real a 66,7 %; título do `AmigoDialog` com ícone é centralizado nos protótipos e à esquerda no componente; (TASK-014, design-reviewer): o tom Info do `InlineBanner` aparece âmbar/marrom no escuro, conferir o token antes do W2; (TASK-015, qa): automatizar em e2e processo morto depois do 1º toque num grupo de 4, e gerar um APK release instalável para provar `run-as` falhando; (TASK-013, reviewer): `ParticipantesViewModel.salvarEdicao` fecha o sheet sem aviso quando o domínio devolve `null` — decidir quando `Situacao` ganhar estados (W2); (TASK-014, security): `TelaSegura` compartilha a `decorView` na rotação e a flag chega depois do primeiro quadro (MINOR)
+- W1 (TASK-010, design-reviewer): DS §5.1 deve dizer que o chip "Revelou" usa o `check` simples e o líder do item `check_circle` (hoje ambíguo); (TASK-012, security): documento com `versao` maior que a conhecida é lido como v1 e a próxima escrita descarta campos desconhecidos — decidir antes de a W2 acrescentar campos; (TASK-024): avisos menores restantes na `androidLintTool` (bcpkix 1.79, commons-lang3 3.16, httpclient 4.5.6) e remover os pisos/`nettyUtp` quando o AGP os trouxer corrigidos
 - W0 (TASK-006): trocar detekt para 2.0 estável quando sair; remover `app/lint-baseline.xml` ao dar ícone ao launcher (design/W1); osv-scanner só vale com os lockfiles da TASK-007
 
 ## Learnings
 - W0 (2026-11-27) — validates: AGP 9 + Navigation Compose tipada + DataStore/Okio + detekt + Roborazzi + connectedDebugAndroidTest compõem → confirmed com ressalvas (`check`, `assembleDebug`, `lint`, `detekt` verdes; 2 testes instrumentados no AVD; detekt só na 2.0.0-alpha.6 e Robolectric limitado a sdk=35 pelo JDK 17) · surprises: o `gradle-wrapper.jar` do repo era de outro Gradle (regenerado para 9.8.0); osv-scanner acusa avisos na `androidLintTool` do AGP (D15); DataStore 1.3.0 troca o cache antes do `atomicMove` (o `DataStoreDocumentStore` guarda o último valor gravado)
 - W0 tempos (min, transcripts) — TASK-006: devops 23 (2×) · revisões 4 (2) | TASK-007: devops 15 · revisões 4 (2) | TASK-008: dev 86 (2×) · revisões 5 (2) · e2e no dev 4 | tech-lead 125 · regressão . 2
 - W0 tokens — developer 26,5M · devops 9,0M · tech-lead 3,3M · reviewer 1,8M · security-analyst 1,3M · total 41,8M entrada (95% cache lido) · saída 0,4M
-- e2e_minutes: 0.3 (W0, 2026-11-27)
+- W1 (2026-11-27) — validates: O1 o Sorteador acha solução sempre que existe e falha com motivo claro · O2 nenhuma rota mostra um nome de novo · O3 raspadinha entendida em ≤ 5 s → O1 confirmed (oráculo n ≤ 7, distribuição n = 4 em [938, 1 048] e 2 grupos de 5 e 4 pessoas no emulador sem auto-tirada), O2 confirmed (demo "tentar trapacear" no emulador: Voltar, Home/Recentes, rotação, `am kill`, tocar em revelado; logcat sem sentinela; `FlagSecure` testado em e2e), O3 unclear (precisa de pessoa nova) · surprises: o e2e do app real achou um defeito de sigilo no `TelaSegura` do W0 (rotação deixava a janela nova sem `FLAG_SECURE`, corrigido na TASK-014); o `screencap` do aparelho recusa a janela segura (rc=1, 0 bytes), então o roteiro de captura "preta" vira "recusada"; Recentes mostra miniatura em branco neutra
+- W1 (TASK-012, security): `Alteracao.Aplicar`/`ResultadoGrupo.Ok` são genéricos e não redigem o `toString` do retorno — `RevelarAmigo` devolve `AmigoRevelado` (redigido), nunca o `Participante` cru
+- W1 tempos (min, transcripts) — TASK-009: dev 19 · revisões 2 (1) | TASK-010: dev 83 (3×) · revisões 4 (2) | TASK-011: dev 79 (3×) · revisões 6 (5) | TASK-012: dev 33 (2×) · revisões 5 (2) · e2e no dev 2 | TASK-013: dev 88 (6×) · revisões 8 (5) · e2e no dev 3 | TASK-014: dev 85 (3×) · revisões 10 (3) · e2e no dev 14 | TASK-015: qa 19 (2×) | TASK-024: devops 12 · revisões 3 (2) | tech-lead 404 · regressão . 2
+- W1 tokens — developer 234,1M · tech-lead 27,1M · design-reviewer 10,4M · qa 6,2M · reviewer 5,8M · security-analyst 3,1M · devops 1,3M · total 288,0M entrada (96% cache lido) · saída 2,3M
+- e2e_minutes: 1.7 (W1, 2026-11-27)
