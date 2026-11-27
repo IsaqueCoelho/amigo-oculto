@@ -30,6 +30,7 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.rules.TemporaryFolder
@@ -47,6 +48,19 @@ internal val CAPTURAS = listOf(
     ConfigDeCaptura("claro-fonte2x-320dp", escuro = false, fonte = 2f, larguraDp = 320),
     ConfigDeCaptura("escuro-fonte2x-320dp", escuro = true, fonte = 2f, larguraDp = 320),
 )
+
+/** As duas de fonte normal. */
+internal val CAPTURAS_NORMAIS = CAPTURAS.filterNot { it.fonteGrande }
+
+/**
+ * As duas de fonte grande. Quem monta o componente numa janela própria (diálogo, folha) roda estas num teste com
+ * `@Config(qualifiers = "w320dp-…", fontScale = 2f)`: a janela lê a escala da configuração do sistema, não do
+ * `CompositionLocal` da galeria.
+ */
+internal val CAPTURAS_FONTE_GRANDE = CAPTURAS.filter { it.fonteGrande }
+
+/** Tela de 320 dp, onde a fonte a 200 % é conferida (DS §5.4, check 6). */
+internal const val TELA_320_DP = "w320dp-h800dp-xhdpi"
 
 internal const val TAG_DA_GALERIA = "galeria"
 
@@ -87,10 +101,11 @@ internal class BancadaDeGaleria(private val compose: ComposeContentTestRule) {
      */
     fun percorrer(
         componente: String,
+        configs: List<ConfigDeCaptura> = CAPTURAS,
         alvo: () -> SemanticsNodeInteraction = { compose.onNodeWithTag(TAG_DA_GALERIA) },
         verificar: (ConfigDeCaptura) -> Unit = {},
     ) {
-        CAPTURAS.forEach { config ->
+        configs.forEach { config ->
             usar(config)
             alvo().captureRoboImage("$PASTA_DAS_CAPTURAS/$componente-${config.nome}.png")
             verificar(config)
@@ -173,6 +188,13 @@ private fun SemanticsNode.descricao(): String = if (config.contains(SemanticsPro
 @OptIn(ExperimentalRoborazziApi::class)
 internal fun SemanticsNodeInteraction.paraBitmap(arquivo: File): Bitmap {
     captureRoboImage(arquivo, roborazziOptions = RoborazziOptions(taskType = RoborazziTaskType.Record))
+    return requireNotNull(BitmapFactory.decodeFile(arquivo.path)) { "captura vazia: ${arquivo.path}" }
+}
+
+/** A tela inteira (todas as janelas) como bitmap, pelo mesmo caminho do [paraBitmap]. */
+@OptIn(ExperimentalRoborazziApi::class)
+internal fun telaParaBitmap(arquivo: File): Bitmap {
+    captureScreenRoboImage(arquivo, roborazziOptions = RoborazziOptions(taskType = RoborazziTaskType.Record))
     return requireNotNull(BitmapFactory.decodeFile(arquivo.path)) { "captura vazia: ${arquivo.path}" }
 }
 

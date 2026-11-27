@@ -5,6 +5,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
 
 /** Medidas e forma da folha (DS §5.3). */
 object AmigoSheetDefaults {
@@ -17,6 +18,10 @@ object AmigoSheetDefaults {
 
     /** A folha cresce até esta fração da altura da tela. */
     const val ALTURA_MAXIMA: Float = 0.9f
+
+    /** Quanto a alça ocupa da altura da folha: os 4 dp dela mais a folga de `space.3` em cima e embaixo. */
+    @Composable
+    fun alturaDaAlca(): Dp = AmigoTheme.spacing.s3 * 2 + AlturaDaAlca
 
     /** Alça: 32 × 4 dp. */
     val LarguraDaAlca: Dp = 32.dp

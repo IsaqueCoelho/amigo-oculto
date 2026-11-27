@@ -6,6 +6,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -19,6 +20,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.InterceptPlatformTextInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.PlatformTextInputInterceptor
 import androidx.compose.ui.platform.PlatformTextInputMethodRequest
 import androidx.compose.ui.platform.PlatformTextInputSession
@@ -90,6 +92,8 @@ object AmigoTextFieldDefaults {
  * - [limite] só alimenta o contador; quem valida o tamanho é o domínio.
  * - Ocupa a largura da coluna (o campo nunca encolhe ao tamanho do texto); a altura mínima é 56 dp e cresce com a
  *   escala da fonte.
+ * - O rótulo flutuante sobe até a borda do contorno e passa dela pela metade da própria altura: o campo reserva essa
+ *   metade acima (10 dp com a fonte normal, o dobro a 200 %), então o que vem antes dele na coluna nunca é coberto.
  */
 @Suppress("LongParameterList") // TASK-010: API de componente Compose, todos os parametros nomeados e com padrao.
 @OptIn(ExperimentalComposeUiApi::class)
@@ -111,12 +115,14 @@ fun AmigoTextField(
     val componentes = AmigoTheme.componentColors
     val comErro = erro != null
     val alturaMinima = AmigoTheme.layout.buttonHeight
+    val reservaDoRotulo = with(LocalDensity.current) { MaterialTheme.typography.bodySmall.lineHeight.toDp() / 2 }
     val cursor = if (comErro) componentes.textfieldOutlineError else componentes.textfieldOutlineFocused
     val campo: @Composable () -> Unit = {
         BasicTextField(
             value = valor,
             onValueChange = aoMudar,
             modifier = modifier
+                .padding(top = reservaDoRotulo)
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = alturaMinima)
                 .semantics { if (erro != null) error(erro) },

@@ -26,7 +26,10 @@ import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
 
 /**
  * Folha de baixo (DS §5.3): `ModalBottomSheet` com container `surface-container-low`, cantos de cima `xl`, alça de
- * 32 × 4 dp, altura de até 90 % da tela e `imePadding()` (o campo sobe com o teclado). Voltar e o toque no `scrim`
+ * 32 × 4 dp, altura de até 90 % da tela e `imePadding()` (o campo sobe com o teclado). O limite de 90 % vale para
+ * alça e conteúdo juntos e é aplicado ao conteúdo (nunca ao `modifier` da folha: com o limite ali a folha para acima
+ * do rodapé da tela, como a captura mostrou); conteúdo mais alto que isso rola por conta de quem o passa (um
+ * `verticalScroll` ou uma lista dentro do slot, que já recebe altura limitada). Voltar e o toque no `scrim`
  * fecham via [aoFechar], depois da animação de saída; o Voltar preditivo é do `ModalBottomSheet`. A folha abre
  * expandida e quem a mostra decide por estado próprio quando compô-la; nenhum tipo experimental do Material aparece
  * na assinatura. O conteúdo é do chamador.
@@ -38,7 +41,7 @@ fun AmigoSheet(aoFechar: () -> Unit, modifier: Modifier = Modifier, conteudo: @C
     val alturaDaTela = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
     ModalBottomSheet(
         onDismissRequest = aoFechar,
-        modifier = modifier.heightIn(max = alturaDaTela * AmigoSheetDefaults.ALTURA_MAXIMA),
+        modifier = modifier,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         shape = AmigoSheetDefaults.shape,
         containerColor = c.sheetContainer,
@@ -46,7 +49,13 @@ fun AmigoSheet(aoFechar: () -> Unit, modifier: Modifier = Modifier, conteudo: @C
         scrimColor = c.dialogScrim,
         dragHandle = { AlcaDaFolha(c.sheetHandle) },
     ) {
-        Column(modifier = Modifier.imePadding().padding(bottom = AmigoTheme.spacing.s4), content = conteudo)
+        Column(
+            modifier = Modifier
+                .heightIn(max = alturaDaTela * AmigoSheetDefaults.ALTURA_MAXIMA - AmigoSheetDefaults.alturaDaAlca())
+                .imePadding()
+                .padding(bottom = AmigoTheme.spacing.s4),
+            content = conteudo,
+        )
     }
 }
 
