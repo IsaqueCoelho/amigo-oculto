@@ -25,8 +25,15 @@ sealed interface Situacao {
     /** Lista ainda editável, sem sorteio. */
     data object Montando : Situacao
 
-    /** Sorteio feito e ao menos uma pessoa ainda não revelou. [comPin] são os ids de quem criou PIN para rever. */
-    data class Sorteado(val revelados: Set<String>, val comPin: Set<String>) : Situacao
+    /**
+     * Sorteio feito e ao menos uma pessoa ainda não revelou. [comPin] são os ids de quem criou PIN para rever;
+     * [vezEmAndamento] é o sinal de revelação interrompida (sem segredo), se a última vez não terminou direito.
+     */
+    data class Sorteado(
+        val revelados: Set<String>,
+        val comPin: Set<String>,
+        val vezEmAndamento: VezEmAndamento? = null,
+    ) : Situacao
 
     /** Todos revelaram. */
     data class Concluido(val comPin: Set<String>) : Situacao
@@ -41,8 +48,9 @@ fun situacaoDe(
     sorteado: Boolean,
     revelados: Set<String>,
     comPin: Set<String>,
+    vezEmAndamento: VezEmAndamento? = null,
 ): Situacao = when {
     !sorteado -> Situacao.Montando
     participantes.isNotEmpty() && participantes.all { it.id in revelados } -> Situacao.Concluido(comPin)
-    else -> Situacao.Sorteado(revelados, comPin)
+    else -> Situacao.Sorteado(revelados, comPin, vezEmAndamento)
 }

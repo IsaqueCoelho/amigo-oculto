@@ -45,7 +45,8 @@ internal data class RestricaoDto(val quem: String, val naoPodeTirar: String) {
 
 /**
  * O sorteio selado: [seed], [pares] (quem tira → quem foi tirado) e [revelados]. [pins] e [tentativas] são os
- * campos aditivos do PIN (ADR-13): ausentes na W1 e em todo documento antigo, e só presentes quando há o que guardar.
+ * campos aditivos do PIN (ADR-13) e [vezEmAndamento] o do sinal de revelação interrompida: ausentes em todo documento
+ * antigo, e só presentes quando há o que guardar.
  */
 @Serializable
 internal data class SorteioDto(
@@ -55,8 +56,15 @@ internal data class SorteioDto(
     val realizadoEm: Long,
     val pins: Map<String, PinDto>? = null,
     val tentativas: Map<String, TentativasDto>? = null,
+    val vezEmAndamento: VezEmAndamentoDto? = null,
 ) {
     override fun toString(): String = "SorteioDto(redigido)"
+}
+
+/** O sinal de revelação interrompida (campo aditivo, ausente em todo documento antigo): quem tinha a vez e se tocou. */
+@Serializable
+internal data class VezEmAndamentoDto(val participanteId: String, val jaTocou: Boolean = false) {
+    override fun toString(): String = "VezEmAndamentoDto(redigido)"
 }
 
 /** A credencial de um PIN: hash e sal em Base64, e as iterações com que foram feitos (`it`, gravado por credencial). */

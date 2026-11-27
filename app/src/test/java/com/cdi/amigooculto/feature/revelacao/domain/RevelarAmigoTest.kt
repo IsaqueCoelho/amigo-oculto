@@ -1,0 +1,179 @@
+package com.cdi.amigooculto.feature.revelacao.domain
+
+import com.cdi.amigooculto.domain.Participante
+import com.cdi.amigooculto.feature.grupo.domain.Alteracao
+import com.cdi.amigooculto.feature.grupo.domain.CredencialPin
+import com.cdi.amigooculto.feature.grupo.domain.ErroGrupo
+import com.cdi.amigooculto.feature.grupo.domain.GrupoCompleto
+import com.cdi.amigooculto.feature.grupo.domain.GrupoRepository
+import com.cdi.amigooculto.feature.grupo.domain.GrupoRepositoryFalso
+import com.cdi.amigooculto.feature.grupo.domain.RelogioFalso
+import com.cdi.amigooculto.feature.grupo.domain.ResultadoGrupo
+import com.cdi.amigooculto.feature.grupo.domain.VezEmAndamento
+import com.cdi.amigooculto.feature.grupo.domain.erro
+import com.cdi.amigooculto.feature.grupo.domain.grupoCompleto
+import com.cdi.amigooculto.feature.grupo.domain.participantes
+import com.cdi.amigooculto.feature.grupo.domain.sorteioDeTeste
+import com.cdi.amigooculto.feature.grupo.domain.valor
+import com.cdi.amigooculto.testsupport.assertToStringRedigido
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+private const val SENTINELA = "Beto Souza"
+
+/** O repositório falso por baixo, mais um diário de quando a transformação rodou e quando a gravação terminou. */
+private class RepositorioComDiario(private val interno: GrupoRepositoryFalso, val diario: MutableList<String>) :
+    GrupoRepository by interno {
+    override suspend fun <R> alterar(id: String, transformacao: (GrupoCompleto) -> Alteracao<R>): ResultadoGrupo<R> {
+        val resultado = interno.alterar(id) { grupo ->
+            diario += "transformou"
+            transformacao(grupo)
+        }
+        // Quando a gravação já terminou, mas antes de o caso de uso devolver o valor a quem chamou.
+        diario += if (resultado is ResultadoGrupo.Ok) {
+            "gravou:" + interno.completo(id)!!.sorteio!!.revelados.sorted().joinToString(",")
+        } else {
+            "nao-gravou"
+        }
+        return resultado
+    }
+}
+
+/** ADR-7, RN5, RN6, T2, T3, T15, T16: `RevelarAmigo` grava antes de devolver e só devolve o `AmigoRevelado`. */
+class RevelarAmigoTest {
+    // Ana (p1) tirou Beto Souza (p2); Beto Souza tirou Carla (p3); Carla tirou Ana.
+    private val gente = participantes("Ana", SENTINELA, "Carla Souza")
+    private val repositorio = GrupoRepositoryFalso(
+        listOf(grupoCompleto(participantes = gente, sorteio = sorteioDeTeste(gente))),
+    )
+    private val relogio = RelogioFalso(agora = 7_000L)
+    private val revelarAmigo = RevelarAmigo(repositorio, relogio)
+
+    @Test
+    fun revela_o_amigo_de_quem_chamou_e_marca_como_revelado() = runTest {
+        val amigo = revelarAmigo("g1", "p1").valor()
+
+        assertEquals(AmigoRevelado(SENTINELA), amigo)
+        assertEquals(setOf("p1"), repositorio.completo("g1")!!.sorteio!!.revelados)
+        assertEquals(7_000L, repositorio.completo("g1")!!.atualizadoEm)
+    }
+
+    @Test
+    fun revelar_grava_antes_de_devolver() = runTest {
+        val diario = mutableListOf<String>()
+        val comDiario = RepositorioComDiario(repositorio, diario)
+
+        val resultado = RevelarAmigo(comDiario, relogio)("g1", "p1")
+        diario += "devolveu"
+
+        assertEquals(AmigoRevelado(SENTINELA), resultado.valor())
+        assertEquals(listOf("transformou", "gravou:p1", "devolveu"), diario)
+    }
+
+    @Test
+    fun falha_ao_gravar_nao_devolve_nome() = runTest {
+        repositorio.falharAoGravar = true
+
+        val resultado = revelarAmigo("g1", "p1")
+
+        assertEquals(ErroGrupo.FalhaAoSalvar, resultado.erro())
+        assertFalse("o resultado não pode carregar o nome", resultado.toString().contains(SENTINELA))
+        assertEquals("a pessoa segue pendente", emptySet<String>(), repositorio.completo("g1")!!.sorteio!!.revelados)
+        assertNull("nenhum sinal fica gravado", repositorio.completo("g1")!!.sorteio!!.vezEmAndamento)
+    }
+
+    @Test
+    fun revelar_duas_vezes_devolve_ja_revelado() = runTest {
+        revelarAmigo("g1", "p1").valor()
+
+        val segunda = revelarAmigo("g1", "p1")
+
+        assertEquals(ErroGrupo.JaRevelado, segunda.erro())
+        assertFalse(segunda.toString().contains(SENTINELA))
+        assertEquals(setOf("p1"), repositorio.completo("g1")!!.sorteio!!.revelados)
+    }
+
+    @Test
+    fun revelar_participante_de_outro_grupo_nao_encontrado() = runTest {
+        val outros = participantes("Duda", "Edu", "Fabi").map { Participante("q-${it.id}", it.nome) }
+        repositorio.substituir(
+            grupoCompleto(id = "g2", participantes = outros).let { it.copy(sorteio = sorteioDeTeste(it.participantes)) },
+        )
+
+        assertEquals(ErroGrupo.NaoEncontrado, revelarAmigo("g1", "q-p1").erro())
+        assertEquals(ErroGrupo.NaoEncontrado, revelarAmigo("g2", "p1").erro())
+        assertEquals(emptySet<String>(), repositorio.completo("g1")!!.sorteio!!.revelados)
+    }
+
+    @Test
+    fun participante_inexistente_ou_grupo_inexistente_ou_sem_sorteio_nao_encontrado() = runTest {
+        assertEquals(ErroGrupo.NaoEncontrado, revelarAmigo("g1", "ninguem").erro())
+        assertEquals(ErroGrupo.NaoEncontrado, revelarAmigo("g-que-nao-existe", "p1").erro())
+        repositorio.substituir(grupoCompleto(id = "g3", participantes = gente, sorteio = null))
+        assertEquals(ErroGrupo.NaoEncontrado, revelarAmigo("g3", "p1").erro())
+    }
+
+    @Test
+    fun a_mesma_gravacao_deixa_o_sinal_de_vez_com_ja_tocou() = runTest {
+        revelarAmigo("g1", "p2").valor()
+
+        assertEquals(VezEmAndamento("p2", jaTocou = true), repositorio.completo("g1")!!.sorteio!!.vezEmAndamento)
+        assertEquals("uma gravação só", 1, repositorio.gravacoes)
+    }
+
+    @Test
+    fun no_w1_a_credencial_e_sempre_nula_e_nenhum_pin_fica_guardado() = runTest {
+        revelarAmigo("g1", "p1").valor()
+
+        assertEquals(emptyMap<String, CredencialPin>(), repositorio.completo("g1")!!.sorteio!!.credenciais)
+    }
+
+    @Test
+    fun o_gancho_do_pin_sela_a_credencial_na_mesma_gravacao() = runTest {
+        val credencial = CredencialPin(ByteArray(32) { 1 }, ByteArray(16) { 2 }, iteracoes = 600_000)
+
+        revelarAmigo("g1", "p1", credencial).valor()
+
+        assertEquals(mapOf("p1" to credencial), repositorio.completo("g1")!!.sorteio!!.credenciais)
+        assertEquals(1, repositorio.gravacoes)
+    }
+
+    @Test
+    fun duas_chamadas_ao_mesmo_tempo_revelam_uma_vez_so() = runTest {
+        val resultados = coroutineScope {
+            listOf(async { revelarAmigo("g1", "p1") }, async { revelarAmigo("g1", "p1") }).awaitAll()
+        }
+
+        assertEquals(1, resultados.count { it is ResultadoGrupo.Ok })
+        assertEquals(listOf(ErroGrupo.JaRevelado), resultados.filterIsInstance<ResultadoGrupo.Erro>().map { it.erro })
+    }
+
+    @Test
+    fun toString_do_amigo_revelado_e_do_que_o_carrega_nao_tem_o_nome() = runTest {
+        val amigo = revelarAmigo("g1", "p1").valor()
+        val grupo = repositorio.completo("g1")!!
+
+        assertToStringRedigido(amigo, SENTINELA)
+        assertToStringRedigido(Alteracao.Aplicar(grupo, amigo), SENTINELA)
+        assertToStringRedigido(ResultadoGrupo.Ok(amigo), SENTINELA)
+        assertToStringRedigido(listOf(amigo), SENTINELA)
+        assertToStringRedigido(Pair(amigo, grupo), SENTINELA)
+    }
+
+    @Test
+    fun o_amigo_revelado_tem_igualdade_por_nome_e_nao_vira_data_class() {
+        assertEquals(AmigoRevelado("Ana"), AmigoRevelado("Ana"))
+        assertEquals(AmigoRevelado("Ana").hashCode(), AmigoRevelado("Ana").hashCode())
+        assertFalse(AmigoRevelado("Ana") == AmigoRevelado("Beto"))
+        assertTrue(
+            AmigoRevelado::class.java.declaredMethods.none { it.name == "copy" || it.name.startsWith("component") },
+        )
+    }
+}

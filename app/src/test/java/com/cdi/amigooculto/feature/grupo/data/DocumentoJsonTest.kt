@@ -4,6 +4,7 @@ import com.cdi.amigooculto.core.storage.DataStoreDocumentStore
 import com.cdi.amigooculto.domain.Participante
 import com.cdi.amigooculto.feature.grupo.domain.CredencialPin
 import com.cdi.amigooculto.feature.grupo.domain.Situacao
+import com.cdi.amigooculto.feature.grupo.domain.VezEmAndamento
 import com.cdi.amigooculto.testsupport.assertToStringRedigido
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -132,6 +133,52 @@ class DocumentoJsonTest {
 
         assertFalse(texto.contains("pins"))
         assertFalse(texto.contains("tentativas"))
+    }
+
+    @Test
+    fun v1_json_nao_tem_o_sinal_de_vez_e_o_dominio_o_le_nulo() {
+        val familia = decodificar(fixture("v1.json")).grupos.first()
+
+        assertNull(familia.sorteio!!.vezEmAndamento)
+        assertNull(familia.paraCompleto().sorteio!!.vezEmAndamento)
+        assertFalse(codificar(decodificar(fixture("v1.json"))).contains("vezEmAndamento"))
+    }
+
+    @Test
+    fun o_sinal_de_vez_em_andamento_faz_ida_e_volta_e_o_modelo_de_leitura_o_mostra() {
+        val original = grupoSecretoCompleto()
+        val comSinal = original.copy(
+            sorteio = original.sorteio!!.copy(vezEmAndamento = VezEmAndamento("id-beto", jaTocou = true)),
+        )
+
+        val texto = codificar(DocumentoDto(grupos = listOf(comSinal.paraDto())))
+        val volta = decodificar(texto).grupos.single()
+
+        assertEquals(comSinal, volta.paraCompleto())
+        assertTrue(texto.contains("\"vezEmAndamento\":{\"participanteId\":\"id-beto\",\"jaTocou\":true}"))
+        val leitura = volta.paraLeitura()
+        assertEquals(
+            Situacao.Sorteado(
+                revelados = setOf("id-ana"),
+                comPin = setOf("id-ana"),
+                vezEmAndamento = VezEmAndamento("id-beto", jaTocou = true),
+            ),
+            leitura.situacao,
+        )
+        assertEquals(comSinal.paraLeitura(), leitura)
+    }
+
+    @Test
+    fun sem_sinal_o_documento_nao_tem_a_chave() {
+        val texto = codificar(DocumentoDto(grupos = listOf(grupoSecretoCompleto().paraDto())))
+
+        assertFalse(texto.contains("vezEmAndamento"))
+    }
+
+    @Test
+    fun toString_do_dto_do_sinal_e_redigido() {
+        assertToStringRedigido(VezEmAndamentoDto("id-ze-segredo", jaTocou = true), "id-ze-segredo")
+        assertToStringRedigido(VezEmAndamento("id-ze-segredo", jaTocou = true), "id-ze-segredo")
     }
 
     @Test

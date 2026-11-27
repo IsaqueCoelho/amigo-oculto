@@ -28,6 +28,7 @@ data class GrupoCompleto(
             sorteado = sorteio != null,
             revelados = sorteio?.revelados.orEmpty(),
             comPin = sorteio?.credenciais?.keys.orEmpty(),
+            vezEmAndamento = sorteio?.vezEmAndamento,
         ),
         atualizadoEm = atualizadoEm,
     )

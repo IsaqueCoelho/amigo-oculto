@@ -8,6 +8,7 @@ import com.cdi.amigooculto.feature.grupo.domain.GrupoCompleto
 import com.cdi.amigooculto.feature.grupo.domain.MarcaMonotonica
 import com.cdi.amigooculto.feature.grupo.domain.SorteioSelado
 import com.cdi.amigooculto.feature.grupo.domain.TentativasPin
+import com.cdi.amigooculto.feature.grupo.domain.VezEmAndamento
 import com.cdi.amigooculto.feature.grupo.domain.situacaoDe
 import java.util.Base64
 
@@ -32,6 +33,7 @@ internal fun GrupoDto.paraLeitura(): Grupo {
             sorteado = sorteio != null,
             revelados = sorteio?.revelados?.toSet().orEmpty(),
             comPin = sorteio?.pins?.keys.orEmpty(),
+            vezEmAndamento = sorteio?.vezEmAndamento?.let { VezEmAndamento(it.participanteId, it.jaTocou) },
         ),
         atualizadoEm = atualizadoEm,
     )
@@ -74,6 +76,7 @@ private fun SorteioDto.paraDominio(): SorteioSelado = SorteioSelado(
         val ms = tentativa.ms
         TentativasPin(tentativa.erros, if (boot != null && ms != null) MarcaMonotonica(boot, ms) else null)
     },
+    vezEmAndamento = vezEmAndamento?.let { VezEmAndamento(it.participanteId, it.jaTocou) },
 )
 
 private fun SorteioSelado.paraDto(): SorteioDto = SorteioDto(
@@ -91,4 +94,5 @@ private fun SorteioSelado.paraDto(): SorteioDto = SorteioDto(
     tentativas = tentativas.takeIf { it.isNotEmpty() }?.mapValues { (_, tentativa) ->
         TentativasDto(tentativa.erros, tentativa.ultimoErro?.boot, tentativa.ultimoErro?.ms)
     },
+    vezEmAndamento = vezEmAndamento?.let { VezEmAndamentoDto(it.participanteId, it.jaTocou) },
 )
