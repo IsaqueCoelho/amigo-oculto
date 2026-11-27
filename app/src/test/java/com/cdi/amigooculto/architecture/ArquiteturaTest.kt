@@ -37,6 +37,9 @@ class ArquiteturaTest {
             "feature/grupo/presentation/novogrupo/NovoGrupoViewModel.kt",
             "feature/grupo/presentation/participantes/ParticipantesViewModel.kt",
             "feature/grupo/presentation/participantes/ParticipantesScreen.kt",
+            "feature/grupo/domain/MarcarDupla.kt",
+            "feature/grupo/presentation/restricoes/RestricoesViewModel.kt",
+            "feature/grupo/presentation/restricoes/RestricoesScreen.kt",
             "feature/revelacao/navigation/RevelacaoGraph.kt",
         ).forEach { assertTrue("a varredura não leu $it", it in caminhos) }
     }

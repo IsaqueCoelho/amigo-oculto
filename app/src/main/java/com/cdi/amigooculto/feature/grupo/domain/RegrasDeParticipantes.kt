@@ -1,6 +1,7 @@
 package com.cdi.amigooculto.feature.grupo.domain
 
 import com.cdi.amigooculto.domain.Participante
+import com.cdi.amigooculto.domain.Restricao
 import com.cdi.amigooculto.feature.grupo.domain.Alteracao.Aplicar
 import com.cdi.amigooculto.feature.grupo.domain.Alteracao.Recusar
 
@@ -58,8 +59,8 @@ internal fun GrupoCompleto.editarParticipante(
 }
 
 /**
- * Tira [participanteId] da lista e devolve quem era e onde estava. As restrições dele ficam: o `Sorteador` ignora as
- * que citam id desconhecido (ADR-6), e o "Desfazer" com o mesmo id as faz valer de novo.
+ * Tira [participanteId] da lista, com as restrições dele (as duplas), e devolve quem era, onde estava e com quem
+ * formava dupla. O "Desfazer" ([restaurarParticipante]) devolve a pessoa e as restrições que saíram com ela.
  */
 internal fun GrupoCompleto.removerParticipante(participanteId: String, agora: Long): Alteracao<ParticipanteRemovido> {
     val posicao = participantes.indexOfFirst { it.id == participanteId }
@@ -68,17 +69,35 @@ internal fun GrupoCompleto.removerParticipante(participanteId: String, agora: Lo
 
         posicao < 0 -> Recusar(ErroGrupo.NaoEncontrado)
 
-        else -> Aplicar(
-            copy(participantes = participantes.filterIndexed { indice, _ -> indice != posicao }, atualizadoEm = agora),
-            ParticipanteRemovido(participantes[posicao], posicao),
-        )
+        else -> {
+            val parceiros = duplasDe(restricoes, participantes).mapNotNull { it.parceiroDe(participanteId) }
+            val removido = ParticipanteRemovido(
+                participante = participantes[posicao],
+                posicao = posicao,
+                restricoes = restricoes.queCitam(participanteId),
+                duplasCom = emOrdemAlfabetica(parceiros),
+            )
+            Aplicar(
+                copy(
+                    participantes = participantes.filterIndexed { indice, _ -> indice != posicao },
+                    restricoes = restricoes - removido.restricoes.toSet(),
+                    atualizadoEm = agora,
+                ),
+                removido,
+            )
+        }
     }
 }
 
-/** O "Desfazer" de [removerParticipante]: [participante] volta com o mesmo id e nome, em [posicao] (ou no fim). */
+/**
+ * O "Desfazer" de [removerParticipante]: [participante] volta com o mesmo id e nome, em [posicao] (ou no fim), e com
+ * as [restricoes] dele que ainda fazem sentido: só as que citam a pessoa, com a outra ponta ainda no grupo e que não
+ * existem de novo (quem ficou no grupo nesse meio-tempo pode ter marcado a dupla de novo).
+ */
 internal fun GrupoCompleto.restaurarParticipante(
     participante: Participante,
     posicao: Int,
+    restricoesDele: List<Restricao>,
     agora: Long,
 ): Alteracao<Participante> {
     val normalizado = NomeNormalizado.de(participante.nome)
@@ -94,7 +113,11 @@ internal fun GrupoCompleto.restaurarParticipante(
         else -> {
             val volta = Participante(participante.id, normalizado.texto)
             val lista = participantes.toMutableList().apply { add(posicao.coerceIn(0, size), volta) }
-            Aplicar(copy(participantes = lista, atualizadoEm = agora), volta)
+            val noGrupo = lista.mapTo(HashSet()) { it.id }
+            val devolvidas = restricoesDele.queCitam(volta.id).distinct().filter {
+                it.quem != it.naoPodeTirar && it !in restricoes && it.quem in noGrupo && it.naoPodeTirar in noGrupo
+            }
+            Aplicar(copy(participantes = lista, restricoes = restricoes + devolvidas, atualizadoEm = agora), volta)
         }
     }
 }

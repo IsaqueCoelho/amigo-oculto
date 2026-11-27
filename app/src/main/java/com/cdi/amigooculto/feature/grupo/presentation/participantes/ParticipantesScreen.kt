@@ -21,7 +21,7 @@ import com.cdi.amigooculto.core.designsystem.componentes.AmigoSnackbarHost
 import com.cdi.amigooculto.core.designsystem.componentes.AmigoSnackbarState
 import com.cdi.amigooculto.core.designsystem.componentes.rememberAmigoSnackbarState
 import com.cdi.amigooculto.core.designsystem.templates.TemplateOrla
-import com.cdi.amigooculto.feature.grupo.presentation.plural
+import com.cdi.amigooculto.feature.grupo.presentation.nomesPorExtenso
 import com.cdi.amigooculto.feature.grupo.presentation.textoDoSorteio
 
 /**
@@ -33,6 +33,7 @@ fun ParticipantesRoute(
     viewModel: ParticipantesViewModel,
     aoVoltar: () -> Unit,
     aoAbrirPassagem: () -> Unit,
+    aoAbrirRestricoes: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
@@ -47,7 +48,15 @@ fun ParticipantesRoute(
     }
     LaunchedEffect(estado.remocao?.serial) {
         val remocao = estado.remocao ?: return@LaunchedEffect
-        val mensagem = recursos.getString(R.string.grupo_saiu_do_grupo, remocao.participante.nome)
+        val mensagem = if (remocao.duplasCom.isEmpty()) {
+            recursos.getString(R.string.grupo_saiu_do_grupo, remocao.participante.nome)
+        } else {
+            recursos.getString(
+                R.string.grupo_saiu_da_dupla,
+                remocao.participante.nome,
+                recursos.nomesPorExtenso(remocao.duplasCom),
+            )
+        }
         val resultado = snackbar.mostrar(mensagem, recursos.getString(R.string.grupo_acao_desfazer))
         if (resultado == SnackbarResult.ActionPerformed) {
             viewModel.desfazerRemocao()
@@ -70,6 +79,11 @@ fun ParticipantesRoute(
         aoMudarEdicao = viewModel::mudarEdicao,
         aoSalvarEdicao = viewModel::salvarEdicao,
         aoCancelarEdicao = viewModel::cancelarEdicao,
+        aoAbrirRestricoes = aoAbrirRestricoes,
+        aoAjustarRestricoes = {
+            viewModel.fecharFalhaDoSorteio()
+            aoAbrirRestricoes()
+        },
     )
     ParticipantesScreen(estado = estado, snackbar = snackbar, acoes = acoes, modifier = modifier)
 }
@@ -110,12 +124,8 @@ private fun RodapeDoGrupo(estado: ParticipantesUiState, snackbar: AmigoSnackbarS
                 texto = stringResource(R.string.grupo_sortear),
                 onClick = acoes.aoPedirSorteio,
                 icone = AmigoIcons.Shuffle,
-                enabled = estado.faltam == 0,
-                motivoDesabilitado = LocalResources.current.plural(
-                    R.plurals.grupo_faltam_para_sortear,
-                    estado.faltam,
-                    estado.faltam,
-                ),
+                enabled = estado.faltam == 0 && !estado.restricoesTravam,
+                motivoDesabilitado = motivoDoSortearDesabilitado(estado),
                 carregando = estado.sorteando,
                 rotuloCarregando = stringResource(R.string.grupo_sorteando),
             )
@@ -148,12 +158,15 @@ private fun DialogosDoSorteio(estado: ParticipantesUiState, acoes: Participantes
         )
     }
     estado.motivoDaFalhaDoSorteio?.let { motivo ->
+        val comRestricoes = estado.duplas.isNotEmpty()
         AmigoDialog(
             titulo = stringResource(R.string.grupo_falha_titulo),
             corpo = motivo,
-            rotuloConfirmar = stringResource(R.string.grupo_acao_entendi),
-            aoConfirmar = acoes.aoFecharFalhaDoSorteio,
-            rotuloCancelar = null,
+            rotuloConfirmar = stringResource(
+                if (comRestricoes) R.string.grupo_falha_ajustar else R.string.grupo_acao_entendi,
+            ),
+            aoConfirmar = if (comRestricoes) acoes.aoAjustarRestricoes else acoes.aoFecharFalhaDoSorteio,
+            rotuloCancelar = if (comRestricoes) stringResource(R.string.grupo_falha_fechar) else null,
             aoCancelar = acoes.aoFecharFalhaDoSorteio,
             icone = AmigoIcons.Info,
         )

@@ -13,11 +13,13 @@ import com.cdi.amigooculto.feature.grupo.data.GrupoRepositoryDataStore
 import com.cdi.amigooculto.feature.grupo.data.RelogioDeParede
 import com.cdi.amigooculto.feature.grupo.domain.AdicionarParticipante
 import com.cdi.amigooculto.feature.grupo.domain.CriarGrupo
+import com.cdi.amigooculto.feature.grupo.domain.DesmarcarDupla
 import com.cdi.amigooculto.feature.grupo.domain.EditarParticipante
 import com.cdi.amigooculto.feature.grupo.domain.ExcluirGrupo
 import com.cdi.amigooculto.feature.grupo.domain.GeradorDeId
 import com.cdi.amigooculto.feature.grupo.domain.GeradorDeSeed
 import com.cdi.amigooculto.feature.grupo.domain.GrupoRepository
+import com.cdi.amigooculto.feature.grupo.domain.MarcarDupla
 import com.cdi.amigooculto.feature.grupo.domain.ObservarGrupo
 import com.cdi.amigooculto.feature.grupo.domain.ObservarGrupos
 import com.cdi.amigooculto.feature.grupo.domain.ObterEtapaInicial
@@ -30,6 +32,8 @@ import com.cdi.amigooculto.feature.grupo.presentation.inicio.InicioViewModel
 import com.cdi.amigooculto.feature.grupo.presentation.novogrupo.NovoGrupoViewModel
 import com.cdi.amigooculto.feature.grupo.presentation.participantes.CasosDeUsoDoGrupo
 import com.cdi.amigooculto.feature.grupo.presentation.participantes.ParticipantesViewModel
+import com.cdi.amigooculto.feature.grupo.presentation.restricoes.CasosDeRestricoes
+import com.cdi.amigooculto.feature.grupo.presentation.restricoes.RestricoesViewModel
 
 /**
  * Módulo de DI da feature grupo (ADR-9): abre o documento de grupos com a [FabricaDeDocumentStore] que o container
@@ -60,6 +64,8 @@ class GrupoModule(
     val excluirGrupo = ExcluirGrupo(repositorio)
     val obterEtapaInicial = ObterEtapaInicial()
     val verificarViabilidade = VerificarViabilidade(repositorio, sorteador)
+    val marcarDupla = MarcarDupla(repositorio, relogio)
+    val desmarcarDupla = DesmarcarDupla(repositorio, relogio)
 
     /** "Meus grupos" e a abertura: o `SavedStateHandle` guarda só que a etapa da abertura já foi decidida. */
     fun fabricaDoInicio(): ViewModelProvider.Factory = viewModelFactory {
@@ -82,6 +88,22 @@ class GrupoModule(
                     removerParticipante = removerParticipante,
                     restaurarParticipante = restaurarParticipante,
                     sortearGrupo = sortearGrupo,
+                    verificarViabilidade = verificarViabilidade,
+                ),
+            )
+        }
+    }
+
+    /** "Quem não se tira" de [grupoId]: marca, desmarca e pergunta a viabilidade; nenhum caso de uso devolve par. */
+    fun fabricaDasRestricoes(grupoId: String): ViewModelProvider.Factory = viewModelFactory {
+        initializer {
+            RestricoesViewModel(
+                grupoId,
+                CasosDeRestricoes(
+                    observarGrupo = observarGrupo,
+                    marcarDupla = marcarDupla,
+                    desmarcarDupla = desmarcarDupla,
+                    verificarViabilidade = verificarViabilidade,
                 ),
             )
         }

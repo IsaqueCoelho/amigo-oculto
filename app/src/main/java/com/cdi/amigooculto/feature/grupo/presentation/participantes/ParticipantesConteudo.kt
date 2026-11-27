@@ -130,6 +130,7 @@ internal fun ColumnScope.ConteudoDoGrupo(estado: ParticipantesUiState, acoes: Pa
         )
     }
     ListaDeParticipantes(estado, acoes)
+    LinhaDeDuplas(estado = estado, aoAbrir = acoes.aoAbrirRestricoes)
 }
 
 /** A lista: os itens do estado mais quem está saindo; ao sortear, os itens deslizam para a ordem A→Z. */

@@ -2,6 +2,7 @@ package com.cdi.amigooculto.feature.grupo.presentation
 
 import androidx.lifecycle.SavedStateHandle
 import com.cdi.amigooculto.domain.Participante
+import com.cdi.amigooculto.domain.Restricao
 import com.cdi.amigooculto.domain.ResultadoSorteio
 import com.cdi.amigooculto.feature.grupo.domain.AdicionarParticipante
 import com.cdi.amigooculto.feature.grupo.domain.CriarGrupo
@@ -18,6 +19,7 @@ import com.cdi.amigooculto.feature.grupo.domain.RemoverParticipante
 import com.cdi.amigooculto.feature.grupo.domain.RestaurarParticipante
 import com.cdi.amigooculto.feature.grupo.domain.SorteadorFalso
 import com.cdi.amigooculto.feature.grupo.domain.SortearGrupo
+import com.cdi.amigooculto.feature.grupo.domain.VerificarViabilidade
 import com.cdi.amigooculto.feature.grupo.domain.grupoCompleto
 import com.cdi.amigooculto.feature.grupo.domain.participantes
 import com.cdi.amigooculto.feature.grupo.domain.sorteioDeTeste
@@ -260,6 +262,7 @@ class ParticipantesViewModelTest {
                 removerParticipante = RemoverParticipante(repositorio, relogio),
                 restaurarParticipante = RestaurarParticipante(repositorio, relogio),
                 sortearGrupo = SortearGrupo(repositorio, sorteador, GeradorDeSeedFixo(), relogio),
+                verificarViabilidade = VerificarViabilidade(repositorio, sorteador),
             ),
         )
     }
@@ -438,6 +441,7 @@ class ParticipantesViewModelTest {
                 RemoverParticipante(repositorio, relogio),
                 RestaurarParticipante(repositorio, relogio),
                 SortearGrupo(repositorio, sorteador, GeradorDeSeedFixo(), relogio),
+                VerificarViabilidade(repositorio, sorteador),
             ),
         )
         val estado = modelo.estado.value
@@ -446,6 +450,98 @@ class ParticipantesViewModelTest {
         assertTrue(estado.participantes.all { it.revelou })
         modelo.editar("p1")
         assertNull("depois do sorteio não há edição", modelo.estado.value.edicao)
+    }
+
+    // --- TASK-016: a linha "Quem não se tira" e o motivo do Sortear ---
+
+    private fun abrirComDuplas(vararg duplas: Pair<String, String>, sorteio: Boolean = false): ParticipantesViewModel {
+        val gente = participantes("Ana", "Beto", "Carla Souza", "Davi")
+        val restricoes = duplas.flatMap { (a, b) -> listOf(Restricao(a, b), Restricao(b, a)) }
+        repositorio.substituir(
+            grupoCompleto(
+                id = "g1",
+                participantes = gente,
+                restricoes = restricoes,
+                sorteio = if (sorteio) sorteioDeTeste(gente) else null,
+            ),
+        )
+        return ParticipantesViewModel(
+            "g1",
+            CasosDeUsoDoGrupo(
+                ObservarGrupo(repositorio),
+                AdicionarParticipante(repositorio, ids, relogio),
+                EditarParticipante(repositorio, relogio),
+                RemoverParticipante(repositorio, relogio),
+                RestaurarParticipante(repositorio, relogio),
+                SortearGrupo(repositorio, sorteador, GeradorDeSeedFixo(), relogio),
+                VerificarViabilidade(repositorio, sorteador),
+            ),
+        )
+    }
+
+    @Test
+    fun sem_duplas_a_linha_diz_ninguem_marcado_e_o_sorteador_nem_e_consultado() {
+        val estado = abrirComDuplas().estado.value
+        assertEquals(emptyList<DuplaUi>(), estado.duplas)
+        assertFalse(estado.restricoesTravam)
+        assertTrue("sem restrição não há o que perguntar", sorteador.chamadas.isEmpty())
+    }
+
+    @Test
+    fun as_duplas_chegam_com_os_nomes_de_a_a_z_e_a_mais_recente_primeiro() {
+        val estado = abrirComDuplas("p3" to "p1", "p4" to "p2").estado.value
+        assertEquals(
+            listOf("Beto" to "Davi", "Ana" to "Carla Souza"),
+            estado.duplas.map { it.primeira to it.segunda },
+        )
+        assertFalse(estado.restricoesTravam)
+    }
+
+    @Test
+    fun duplas_que_travam_o_sorteio_desabilitam_o_sortear_e_nao_deixam_pedir_a_confirmacao() {
+        sorteador.resposta = { ResultadoSorteio.Falha("Ana e Beto só podem tirar Carla Souza.") }
+        val modelo = abrirComDuplas("p1" to "p2")
+        val estado = modelo.estado.value
+        assertTrue(estado.restricoesTravam)
+        assertFalse(estado.podeSortear)
+        modelo.pedirSorteio()
+        assertFalse(modelo.estado.value.confirmarSorteio)
+        // só o veredito do domínio chega ao estado: nenhum par, nem o texto do motivo, fica na linha do Grupo
+        assertEquals(0, repositorio.gravacoes)
+    }
+
+    @Test
+    fun depois_do_sorteio_a_linha_continua_mostrando_as_duplas_e_nao_pergunta_a_viabilidade_de_novo() {
+        sorteador.resposta = { ResultadoSorteio.Falha("não deveria ser consultado") }
+        val estado = abrirComDuplas("p1" to "p2", sorteio = true).estado.value
+        assertEquals(EtapaDoGrupo.Sorteado, estado.etapa)
+        assertEquals(listOf("Ana" to "Beto"), estado.duplas.map { it.primeira to it.segunda })
+        assertFalse(estado.restricoesTravam)
+        assertTrue(sorteador.chamadas.isEmpty())
+    }
+
+    @Test
+    fun remover_quem_tem_dupla_guarda_com_quem_e_o_desfazer_devolve_a_pessoa_e_a_dupla() {
+        val modelo = abrirComDuplas("p1" to "p2", "p1" to "p3")
+        modelo.remover("p1")
+        val remocao = modelo.estado.value.remocao
+        assertEquals(listOf("Beto", "Carla Souza"), remocao?.duplasCom)
+        assertEquals(4, remocao?.restricoes?.size)
+        assertEquals(emptyList<DuplaUi>(), modelo.estado.value.duplas)
+        assertEquals(emptyList<Restricao>(), repositorio.completo("g1")?.restricoes)
+
+        modelo.desfazerRemocao()
+        val devolvidas = modelo.estado.value.duplas.map { it.primeira to it.segunda }.toSet()
+        assertEquals(setOf("Ana" to "Beto", "Ana" to "Carla Souza"), devolvidas)
+        assertEquals("p1", repositorio.completo("g1")?.participantes?.first()?.id)
+    }
+
+    @Test
+    fun remover_quem_nao_tem_dupla_nao_fala_de_dupla() {
+        val modelo = abrirComDuplas("p1" to "p2")
+        modelo.remover("p4")
+        assertEquals(emptyList<String>(), modelo.estado.value.remocao?.duplasCom)
+        assertEquals(1, modelo.estado.value.duplas.size)
     }
 
     @Test
@@ -462,6 +558,7 @@ class ParticipantesViewModelTest {
                 RemoverParticipante(repositorio, relogio),
                 RestaurarParticipante(repositorio, relogio),
                 SortearGrupo(repositorio, sorteador, GeradorDeSeedFixo(), relogio),
+                VerificarViabilidade(repositorio, sorteador),
             ),
         )
         assertTrue(sem.estado.value.naoEncontrado)
