@@ -17,7 +17,7 @@ import javax.xml.parsers.DocumentBuilderFactory
  * `build/intermediates/merged_manifests/release/` (recursivo) (a tarefa `processReleaseManifest` roda antes)
  * e prova, com manifestos de fixture, que cada regra reprova o que deve reprovar.
  *
- * A asserção `allowBackup="false"` fica para a TASK-008, que troca o manifesto (decisão do tech-lead).
+ * TASK-008: o manifesto passou a declarar `allowBackup="false"` (T5, ADR-7) e a regra entrou aqui.
  */
 class ManifestoMescladoTest {
     @Test
@@ -99,6 +99,14 @@ class ManifestoMescladoTest {
     }
 
     @Test
+    fun allow_backup_ausente_ou_ligado_reprova() {
+        val ligado = valido("android:allowBackup=\"true\"", ANDROID_ALLOW_BACKUP_FALSE, depois = false)
+        assertEquals(1, Regras.violacoes(carregar(ligado)).count { it.startsWith("backup") })
+        val ausente = valido("", ANDROID_ALLOW_BACKUP_FALSE, depois = false)
+        assertEquals(1, Regras.violacoes(carregar(ausente)).count { it.startsWith("backup") })
+    }
+
+    @Test
     fun debuggable_reprova() {
         val xml = valido("<application android:debuggable='true' ", "<application", depois = false)
         assertEquals(1, Regras.violacoes(carregar(xml)).count { it.startsWith("debuggable") })
@@ -132,6 +140,9 @@ class ManifestoMescladoTest {
             achados += exportados(documento, pacote)
             achados += intentFilters(documento)
             val aplicacao = elementos(documento, "application").single()
+            if (aplicacao.getAttributeNS(NS, "allowBackup") != "false") {
+                achados += "backup: application precisa declarar android:allowBackup=\"false\""
+            }
             if (aplicacao.getAttributeNS(NS, "debuggable") == "true") {
                 achados += "debuggable: application declara android:debuggable=\"true\""
             }
@@ -204,5 +215,6 @@ class ManifestoMescladoTest {
 
     private companion object {
         const val FIXTURE_VALIDA = "/fixtures/manifestos/sem-internet.xml"
+        const val ANDROID_ALLOW_BACKUP_FALSE = "android:allowBackup=\"false\""
     }
 }
