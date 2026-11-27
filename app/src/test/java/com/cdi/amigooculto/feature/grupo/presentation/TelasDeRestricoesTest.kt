@@ -56,8 +56,9 @@ private val PESSOAS = listOf("Ana", "Beto", "Carla Souza", "Davi")
 private val ANA_E_BETO = DuplaUi("p1", "Ana", "p2", "Beto")
 private val CARLA_E_DAVI = DuplaUi("p3", "Carla Souza", "p4", "Davi")
 
-// A janela é mais alta que a do celular: a 200 % em 320 dp a tela passa de 800 dp e a coluna real rola, mas o nó que
-// rola para fora da área visível mede 0 x 0 e o check de texto inteiro precisa vê-lo (TASK-016).
+// As telas percorridas a 200 % em 320 dp passam de 800 dp e a coluna real rola, mas o nó que rola para fora da área
+// visível mede 0 x 0 e o check de texto inteiro precisa vê-lo: elas rodam numa janela mais alta (TASK-016). As sheets
+// ficam na janela do celular, para a captura mostrar a folha como o usuário a vê.
 private const val JANELA_ALTA = "w360dp-h1600dp-xhdpi"
 
 private const val MOTIVO = "Ana e Beto só podem tirar Carla Souza, e cada pessoa só pode ser tirada uma vez. " +
@@ -90,7 +91,7 @@ private class RegistroDasRestricoes {
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = JANELA_ALTA)
+@Config(qualifiers = "w360dp-h800dp-xhdpi")
 class TelasDeRestricoesTest {
     @get:Rule
     val compose = createComposeRule()
@@ -117,6 +118,7 @@ class TelasDeRestricoesTest {
     // --- vazio, com duplas, impossível, poucos ---
 
     @Test
+    @Config(qualifiers = JANELA_ALTA)
     fun vazio_ensina_e_o_rodape_marca_duas_pessoas() {
         montar(estado())
         texto("Quem não se tira").assertExists()
@@ -132,6 +134,7 @@ class TelasDeRestricoesTest {
     }
 
     @Test
+    @Config(qualifiers = JANELA_ALTA)
     fun com_duplas_lista_cada_uma_com_apoio_e_o_close_que_desmarca_direto() {
         montar(estado(duplas = listOf(CARLA_E_DAVI, ANA_E_BETO)))
         compose.onAllNodesWithText("não se tiram").assertCountEquals(2)
@@ -146,6 +149,7 @@ class TelasDeRestricoesTest {
     }
 
     @Test
+    @Config(qualifiers = JANELA_ALTA)
     fun impossivel_mostra_o_aviso_com_o_motivo_do_dominio_como_regiao_viva_educada() {
         montar(estado(duplas = listOf(ANA_E_BETO)) { it.copy(motivoDoImpossivel = MOTIVO) })
         texto("Do jeito que está, não dá para sortear. $MOTIVO").assertExists()
@@ -158,6 +162,7 @@ class TelasDeRestricoesTest {
     }
 
     @Test
+    @Config(qualifiers = JANELA_ALTA)
     fun com_menos_de_3_pessoas_o_corpo_e_o_motivo_do_botao_dizem_o_que_fazer_e_o_botao_desabilita() {
         montar(estado(gente = PESSOAS.take(2)))
         compose.onAllNodesWithText("Adicione pelo menos 3 pessoas antes de marcar quem não se tira.")
@@ -179,6 +184,7 @@ class TelasDeRestricoesTest {
     // --- depois do sorteio: só leitura (D9 = A, T13) ---
 
     @Test
+    @Config(qualifiers = JANELA_ALTA)
     fun so_leitura_lista_as_duplas_sem_close_sem_marcar_e_sem_sheet() {
         // mesmo com uma escolha pendente no estado, a sheet não abre: o modo é da situação do grupo
         val leitura = estado(duplas = listOf(ANA_E_BETO, CARLA_E_DAVI)) {

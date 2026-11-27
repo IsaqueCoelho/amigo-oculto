@@ -3,6 +3,7 @@ package com.cdi.amigooculto.feature.grupo.presentation.restricoes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -115,7 +116,11 @@ private fun ColumnScope.ListaDaEscolha(opcoes: List<OpcaoDaDupla>, acoes: Restri
     }
 }
 
-/** "Cancelar" e "Salvar" (só habilita com as duas pessoas; o motivo diz quantas faltam), juntos à direita. */
+/**
+ * "Cancelar" e "Salvar" (só habilita com as duas pessoas; o motivo, acima do botão, diz quantas faltam), juntos à
+ * direita. Com a fonte grande as duas quebram em linhas: cada ação mantém a largura do próprio rótulo, nunca parte uma
+ * palavra no meio.
+ */
 @Composable
 private fun AcoesDaSheet(escolha: EscolhaDeDupla, acoes: RestricoesAcoes, modifier: Modifier) {
     val motivo = if (escolha.escolhidas.isEmpty()) {
@@ -123,23 +128,24 @@ private fun AcoesDaSheet(escolha: EscolhaDeDupla, acoes: RestricoesAcoes, modifi
     } else {
         R.string.grupo_restricoes_sheet_escolha_mais_1
     }
-    Row(
+    FlowRow(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(AmigoTheme.spacing.s2, Alignment.End),
-        verticalAlignment = Alignment.Bottom,
+        verticalArrangement = Arrangement.spacedBy(AmigoTheme.spacing.s2),
     ) {
         AmigoButton(
             texto = stringResource(R.string.grupo_acao_cancelar),
             onClick = acoes.aoCancelarEscolha,
+            modifier = Modifier.align(Alignment.Bottom),
             variante = AmigoButtonVariant.Texto,
             tamanho = AmigoButtonSize.M,
         )
         AmigoButton(
             texto = stringResource(R.string.grupo_acao_salvar),
             onClick = acoes.aoSalvarDupla,
-            // O motivo de "Salvar" desabilitado fica acima do botão; a largura intrínseca mínima prende a coluna à
-            // largura do botão (o motivo quebra entre palavras) e as duas ações ficam juntas à direita (protótipo).
-            modifier = Modifier.width(IntrinsicSize.Min),
+            // O motivo ocupa a largura toda da coluna do botão: a largura intrínseca máxima a prende ao que o motivo
+            // e o botão pedem (e ao que sobra na linha), para "Cancelar" e "Salvar" ficarem juntos à direita.
+            modifier = Modifier.align(Alignment.Bottom).width(IntrinsicSize.Max),
             tamanho = AmigoButtonSize.M,
             enabled = escolha.completa,
             motivoDesabilitado = stringResource(motivo),
