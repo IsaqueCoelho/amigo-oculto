@@ -56,7 +56,7 @@ import kotlin.math.max
 /** O tom do letreiro (DS §5.1): `primary` (magenta no escuro, turquesa pintado atrás no claro) ou `tertiary`. */
 enum class NeonTone { Primary, Tertiary }
 
-/** O tamanho do letreiro: `Large` é o wordmark (`displayLarge`, brilho `hero`), `Medium` e `Small` usam o brilho `sign`. */
+/** O tamanho do letreiro: `Large` é o wordmark (`displayLarge`, brilho `hero`); `Medium` e `Small` usam o `sign`. */
 enum class NeonSize { Large, Medium, Small }
 
 /** Medidas e curvas do letreiro neon (DS §5.1, §4.8). */
@@ -75,7 +75,7 @@ object NeonSignDefaults {
 
     private const val DURACAO_DO_CINTILAR_MS = 900f
 
-    /** Os pontos do cintilar (instante em ms, alfa), de `motion.flicker`: 0 → 1 (60) → 0,35 (120) → 1 (200) → 0,6 (300) → 1 (420). */
+    /** Pontos do cintilar (ms, alfa): 0 → 1 (60) → 0,35 (120) → 1 (200) → 0,6 (300) → 1 (420), de `motion.flicker`. */
     private val PontosDoCintilar = listOf(
         0f to 0f,
         60f to 1f,
@@ -189,6 +189,7 @@ private fun TextoDoLetreiro(text: String, size: NeonSize, cor: Color, corDoBrilh
 private fun TextStyle.semSombra(): TextStyle = copy(shadow = null)
 
 /** Desenha o brilho do modo corrente atrás do texto já medido em [layout]; o texto em si vem do `Text`. */
+@Suppress("LongParameterList") // TASK-011: desenho interno, todos os parametros sao do mesmo brilho.
 private fun DrawScope.desenharBrilho(
     layout: TextLayoutResult,
     glow: AmigoGlow,

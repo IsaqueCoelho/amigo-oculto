@@ -9,10 +9,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -142,7 +142,9 @@ class NeonSignTest {
         var achados = 0
         for (y in 0 until bm.height) {
             for (x in 0 until bm.width) {
-                val dentro = x >= caixa[0] - folga && x <= caixa[2] + folga && y >= caixa[1] - folga && y <= caixa[3] + folga
+                val dentroEmX = x >= caixa[0] - folga && x <= caixa[2] + folga
+                val dentroEmY = y >= caixa[1] - folga && y <= caixa[3] + folga
+                val dentro = dentroEmX && dentroEmY
                 if (!dentro && distancia(bm.getPixel(x, y), fundo) > LIMIAR_DE_COR) achados++
             }
         }
@@ -168,7 +170,11 @@ class NeonSignTest {
 
     private fun contar(bm: Bitmap, cor: Color, tolerancia: Int = LIMIAR_DE_TEXTO): Int {
         var n = 0
-        for (y in 0 until bm.height) for (x in 0 until bm.width) if (distancia(bm.getPixel(x, y), cor) <= tolerancia) n++
+        for (y in 0 until bm.height) {
+            for (x in 0 until bm.width) {
+                if (distancia(bm.getPixel(x, y), cor) <= tolerancia) n++
+            }
+        }
         return n
     }
 
@@ -220,9 +226,11 @@ class NeonSignTest {
     /** Brilho máximo (luminância) de todos os pixels, para medir o alfa do letreiro durante a entrada. */
     private fun luminanciaMaxima(bm: Bitmap): Int {
         var maximo = 0
-        for (y in 0 until bm.height) for (x in 0 until bm.width) {
-            val p = bm.getPixel(x, y)
-            maximo = max(maximo, ((p shr 16) and 0xFF) + ((p shr 8) and 0xFF) + (p and 0xFF))
+        for (y in 0 until bm.height) {
+            for (x in 0 until bm.width) {
+                val p = bm.getPixel(x, y)
+                maximo = max(maximo, ((p shr 16) and 0xFF) + ((p shr 8) and 0xFF) + (p and 0xFF))
+            }
         }
         return maximo
     }
