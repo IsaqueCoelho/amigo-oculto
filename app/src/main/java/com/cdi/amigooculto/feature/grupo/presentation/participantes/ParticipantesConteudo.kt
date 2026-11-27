@@ -1,5 +1,9 @@
 package com.cdi.amigooculto.feature.grupo.presentation.participantes
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -38,6 +42,7 @@ import com.cdi.amigooculto.core.designsystem.componentes.EmptyState
 import com.cdi.amigooculto.core.designsystem.componentes.InlineBanner
 import com.cdi.amigooculto.core.designsystem.componentes.PrivacyNote
 import com.cdi.amigooculto.core.designsystem.componentes.ProgressCount
+import com.cdi.amigooculto.core.designsystem.componentes.animarPosicao
 import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
 import com.cdi.amigooculto.feature.grupo.domain.TAMANHO_MAXIMO_DO_NOME
 import com.cdi.amigooculto.feature.grupo.presentation.textoDePessoas
@@ -76,12 +81,30 @@ private fun CabecalhoDaLista(total: Int) {
     }
 }
 
-/** Montando: banner de falha, cabeçalho, campo + "Adicionar", nota de privacidade e a lista (ou o estado vazio). */
+/**
+ * O corpo da tela Grupo, nas três etapas. Montando: banner de falha, cabeçalho, campo + "Adicionar", nota de
+ * privacidade e a lista (ou o estado vazio). Sorteado e Concluído: o bloco de status no topo, o cabeçalho e a lista A→Z
+ * só leitura. É um corpo só para a troca Montando → Sorteado animar (spec, tela 3, "Movimento"): o campo e a nota saem
+ * em fade `fast`, o bloco de status entra e os itens, que são os mesmos (pela chave), deslizam para a ordem A→Z.
+ */
 @Composable
-internal fun ColumnScope.Montagem(estado: ParticipantesUiState, acoes: ParticipantesAcoes) {
+internal fun ColumnScope.ConteudoDoGrupo(estado: ParticipantesUiState, acoes: ParticipantesAcoes) {
+    val montando = estado.etapa == EtapaDoGrupo.Montando
     val foco = remember { FocusRequester() }
-    LaunchedEffect(estado.recemAdicionado) { if (estado.recemAdicionado != null) foco.requestFocus() }
-    if (estado.falhaAoSalvar) {
+    LaunchedEffect(estado.recemAdicionado, montando) {
+        if (montando && estado.recemAdicionado != null) foco.requestFocus()
+    }
+    val estadoDoStatus = remember { MutableTransitionState(!montando) }
+    estadoDoStatus.targetState = !montando
+    val estadoDoCampo = remember { MutableTransitionState(montando) }
+    estadoDoCampo.targetState = montando
+    // Só entra na coluna enquanto aparece ou anima: um AnimatedVisibility vazio ainda ganharia o espaço entre blocos.
+    if (estadoDoStatus.currentState || estadoDoStatus.targetState) {
+        AnimatedVisibility(visibleState = estadoDoStatus, enter = entradaDoStatus(), exit = ExitTransition.None) {
+            BlocoDeStatus(estado)
+        }
+    }
+    if (montando && estado.falhaAoSalvar) {
         InlineBanner(
             tom = AmigoBannerTom.Erro,
             texto = stringResource(R.string.grupo_banner_falha_ao_salvar),
@@ -90,9 +113,15 @@ internal fun ColumnScope.Montagem(estado: ParticipantesUiState, acoes: Participa
         )
     }
     CabecalhoDaLista(estado.total)
-    CampoDeParticipante(estado, acoes, foco)
-    PrivacyNote(texto = stringResource(R.string.grupo_privacidade))
-    if (estado.participantes.isEmpty()) {
+    if (estadoDoCampo.currentState || estadoDoCampo.targetState) {
+        AnimatedVisibility(visibleState = estadoDoCampo, enter = EnterTransition.None, exit = saidaDoCampo()) {
+            Column(verticalArrangement = Arrangement.spacedBy(AmigoTheme.spacing.s2)) {
+                CampoDeParticipante(estado, acoes, foco)
+                PrivacyNote(texto = stringResource(R.string.grupo_privacidade))
+            }
+        }
+    }
+    if (montando && estado.participantes.isEmpty()) {
         EmptyState(
             arte = { AmigoArteDoVazio(it) },
             titulo = stringResource(R.string.grupo_vazio_titulo),
@@ -100,14 +129,27 @@ internal fun ColumnScope.Montagem(estado: ParticipantesUiState, acoes: Participa
             compacto = true,
         )
     }
-    estado.participantes.forEach { pessoa ->
-        key(pessoa.id) {
-            ParticipanteItemMontagem(
-                participante = pessoa,
+    ListaDeParticipantes(estado, acoes)
+}
+
+/** A lista: os itens do estado mais quem está saindo; ao sortear, os itens deslizam para a ordem A→Z. */
+@Composable
+private fun ListaDeParticipantes(estado: ParticipantesUiState, acoes: ParticipantesAcoes) {
+    val exibidos = remember { ItensExibidos() }
+    val montando = estado.etapa == EtapaDoGrupo.Montando
+    exibidos.calcular(estado.participantes).forEach { item ->
+        val id = item.pessoa.id
+        key(id) {
+            ParticipanteItem(
+                item = item,
+                etapa = estado.etapa,
                 destaque = estado.destaque,
-                entra = pessoa.id == estado.recemAdicionado,
-                aoEditar = { acoes.aoEditar(pessoa.id) },
-                aoRemover = { acoes.aoRemover(pessoa.id) },
+                entra = id == estado.recemAdicionado,
+                aoEditar = { acoes.aoEditar(id) },
+                aoRemover = { acoes.aoRemover(id) },
+                aoSaiu = { exibidos.saiu(id) },
+                // Na montagem cada mudança já tem a sua animação (entra, sai); o deslize é só da troca de etapa.
+                modifier = Modifier.animarPosicao(habilitado = !montando),
             )
         }
     }
@@ -138,16 +180,6 @@ private fun CampoDeParticipante(estado: ParticipantesUiState, acoes: Participant
             tint = MaterialTheme.colorScheme.primary,
         )
     }
-}
-
-/**
- * Sorteado e Concluído: somem o campo, a nota e os `delete`; o bloco de status no topo e a lista A→Z só leitura.
- */
-@Composable
-internal fun ColumnScope.GrupoSorteado(estado: ParticipantesUiState) {
-    BlocoDeStatus(estado)
-    CabecalhoDaLista(estado.total)
-    estado.participantes.forEach { pessoa -> key(pessoa.id) { ParticipanteItemSorteado(pessoa) } }
 }
 
 @Composable

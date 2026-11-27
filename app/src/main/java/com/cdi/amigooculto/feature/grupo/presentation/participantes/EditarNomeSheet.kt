@@ -2,9 +2,11 @@ package com.cdi.amigooculto.feature.grupo.presentation.participantes
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -69,6 +71,7 @@ internal fun EditarNomeSheet(edicao: EdicaoDeNome, acoes: ParticipantesAcoes) {
                 limite = TAMANHO_MAXIMO_DO_NOME,
                 teclado = AmigoTextFieldDefaults.campoDeNome(ImeAction.Done),
                 acoesDoTeclado = KeyboardActions(onDone = { acoes.aoSalvarEdicao() }),
+                selecionarTudoNaEntrada = true,
             )
             AcoesDoSheet(edicao, acoes)
         }
@@ -91,6 +94,9 @@ private fun AcoesDoSheet(edicao: EdicaoDeNome, acoes: ParticipantesAcoes) {
         AmigoButton(
             texto = stringResource(R.string.grupo_acao_salvar),
             onClick = acoes.aoSalvarEdicao,
+            // O motivo de "Salvar" desabilitado fica acima do botão; a largura intrínseca mantém a coluna do botão
+            // do tamanho do botão (ou do motivo, se maior), e as duas ações juntas à direita, como no protótipo.
+            modifier = Modifier.width(IntrinsicSize.Max),
             tamanho = AmigoButtonSize.M,
             enabled = edicao.mudou,
             motivoDesabilitado = stringResource(R.string.grupo_editar_sem_mudanca),

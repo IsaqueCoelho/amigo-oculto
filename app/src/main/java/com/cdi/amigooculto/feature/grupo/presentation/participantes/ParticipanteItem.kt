@@ -1,12 +1,9 @@
 package com.cdi.amigooculto.feature.grupo.presentation.participantes
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -14,9 +11,13 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -31,48 +32,106 @@ import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
 import kotlinx.coroutines.delay
 
 /**
- * Item de participante na montagem (DS §5.3): líder `person`, nome e `delete` ("Remover Ana") no final; tocar no nome
- * abre o sheet "Editar nome". Compõe o `AmigoListItem`. Quando [destacar] é este item, ele rola até a tela e o contorno
- * `error` pisca duas vezes (nome repetido); quando [entra], aparece com fade e descendo 8 dp (`base decelerate`).
+ * Item de participante (DS §5.3). Na montagem: líder `person`, nome e `delete` ("Remover Ana") no final; tocar no nome
+ * abre o sheet "Editar nome". Depois do sorteio: só leitura, líder `hourglass_empty` ou `check_circle` e o chip
+ * Pendente ou Revelou (ícone, texto e contorno: o status nunca é só cor), lido como "Ana, pendente" ou "Ana, já
+ * revelou". Nada aqui diz quem tirou quem. Compõe o `AmigoListItem`.
+ *
+ * Movimento (spec, tela 3): [entra] = fade + desce 8 dp (`base decelerate`); [ItemExibido.saindo] = fade + recolhe
+ * (`base`) e, no fim, [aoSaiu]; ao sortear o `delete` esmaece em `fast` antes de o chip aparecer. Quando [destacar]
+ * é este item, ele rola até a tela e o contorno `error` pisca duas vezes (nome repetido).
  */
 @Suppress("LongParameterList") // TASK-013: item Compose, um callback por ação do item.
 @Composable
-internal fun ParticipanteItemMontagem(
-    participante: ParticipanteUi,
+internal fun ParticipanteItem(
+    item: ItemExibido,
+    etapa: EtapaDoGrupo,
     destaque: DestaqueDoItem?,
     entra: Boolean,
     aoEditar: () -> Unit,
     aoRemover: () -> Unit,
+    aoSaiu: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val visibilidade = remember { MutableTransitionState(!entra).apply { targetState = true } }
-    AnimatedVisibility(visibleState = visibilidade, modifier = modifier, enter = entradaDoItem()) {
-        ItemQuePisca(destacar = destaque?.takeIf { it.id == participante.id }) {
-            AmigoListItem(
-                titulo = participante.nome,
-                lider = { AmigoIcon(AmigoIcons.Person, contentDescription = null) },
-                final = {
-                    AmigoIconButton(
-                        icone = AmigoIcons.Delete,
-                        contentDescription = stringResource(R.string.grupo_remover_descricao, participante.nome),
-                        onClick = aoRemover,
-                    )
-                },
-                aoClicar = aoEditar,
-            )
+    val visibilidade = remember { MutableTransitionState(!entra) }
+    visibilidade.targetState = !item.saindo
+    if (item.saindo) AvisarQuandoSair(visibilidade, aoSaiu)
+    AnimatedVisibility(
+        visibleState = visibilidade,
+        modifier = modifier,
+        enter = entradaDoItem(),
+        exit = saidaDoItem(),
+    ) {
+        ItemQuePisca(destacar = destaque?.takeIf { it.id == item.pessoa.id }) {
+            CorpoDoItem(item, etapa == EtapaDoGrupo.Montando, aoEditar, aoRemover)
         }
     }
 }
 
+/** Chama [aoSaiu] uma vez, quando a animação de saída do item acaba. */
 @Composable
-private fun entradaDoItem(): EnterTransition {
+private fun AvisarQuandoSair(visibilidade: MutableTransitionState<Boolean>, aoSaiu: () -> Unit) {
+    val terminou = visibilidade.isIdle && !visibilidade.currentState
+    val atual by rememberUpdatedState(aoSaiu)
+    LaunchedEffect(terminou) { if (terminou) atual() }
+}
+
+/**
+ * O item em si. O `delete` e o toque para editar valem enquanto [montando]; ao sortear, o `delete` esmaece em `fast` e
+ * só então o item vira a versão só leitura (o `AmigoListItem` troca de estrutura ao perder o toque, então a troca não
+ * pode acontecer no meio do esmaecer).
+ */
+@Composable
+private fun CorpoDoItem(item: ItemExibido, montando: Boolean, aoEditar: () -> Unit, aoRemover: () -> Unit) {
+    val pessoa = item.pessoa
     val motion = AmigoTheme.motion
-    val descida = with(LocalDensity.current) { ParticipanteItemDefaults.DescidaDaEntrada.roundToPx() }
-    val fade = fadeIn(tween(motion.fade.coerceAtLeast(motion.base), easing = motion.decelerate))
-    return if (motion.reduceMotion) {
-        fade
+    var comRemover by remember { mutableStateOf(montando) }
+    val alfaDoRemover = remember { Animatable(if (montando) 1f else 0f) }
+    LaunchedEffect(montando) {
+        if (montando) {
+            alfaDoRemover.snapTo(1f)
+            comRemover = true
+        } else {
+            alfaDoRemover.animateTo(0f, tween(motion.fast))
+            comRemover = false
+        }
+    }
+    val descricao = stringResource(
+        if (pessoa.revelou) R.string.grupo_item_revelou else R.string.grupo_item_pendente,
+        pessoa.nome,
+    )
+    AmigoListItem(
+        titulo = pessoa.nome,
+        modifier = if (comRemover) Modifier else Modifier.clearAndSetSemantics { contentDescription = descricao },
+        lider = { AmigoIcon(iconeDoLider(comRemover, pessoa.revelou), contentDescription = null) },
+        final = {
+            if (comRemover) {
+                AmigoIconButton(
+                    icone = AmigoIcons.Delete,
+                    contentDescription = stringResource(R.string.grupo_remover_descricao, pessoa.nome),
+                    onClick = { if (!item.saindo) aoRemover() },
+                    modifier = Modifier.graphicsLayer { alpha = alfaDoRemover.value },
+                )
+            } else {
+                ChipDeStatus(pessoa.revelou)
+            }
+        },
+        aoClicar = if (comRemover) ({ if (!item.saindo) aoEditar() }) else null,
+    )
+}
+
+private fun iconeDoLider(montando: Boolean, revelou: Boolean): Int = when {
+    montando -> AmigoIcons.Person
+    revelou -> AmigoIcons.CheckCircle
+    else -> AmigoIcons.HourglassEmpty
+}
+
+@Composable
+private fun ChipDeStatus(revelou: Boolean) {
+    if (revelou) {
+        StatusChip(stringResource(R.string.grupo_chip_revelou), AmigoIcons.Check, AmigoChipTom.Sucesso)
     } else {
-        fade + slideInVertically(tween(motion.base, easing = motion.decelerate)) { -descida }
+        StatusChip(stringResource(R.string.grupo_chip_pendente), AmigoIcons.HourglassEmpty, AmigoChipTom.Contorno)
     }
 }
 
@@ -105,38 +164,4 @@ private fun ItemQuePisca(destacar: DestaqueDoItem?, conteudo: @Composable () -> 
                 MaterialTheme.shapes.medium,
             ),
     ) { conteudo() }
-}
-
-/**
- * Item de participante depois do sorteio (só leitura): nome, líder `hourglass_empty` ou `check_circle` e o chip
- * Pendente ou Revelou (ícone, texto e contorno: o status nunca é só cor). TalkBack lê "Ana, pendente" ou "Ana, já
- * revelou". Nada aqui diz quem tirou quem.
- */
-@Composable
-internal fun ParticipanteItemSorteado(participante: ParticipanteUi, modifier: Modifier = Modifier) {
-    val descricao = stringResource(
-        if (participante.revelou) R.string.grupo_item_revelou else R.string.grupo_item_pendente,
-        participante.nome,
-    )
-    AmigoListItem(
-        titulo = participante.nome,
-        modifier = modifier.clearAndSetSemantics { contentDescription = descricao },
-        lider = {
-            AmigoIcon(
-                if (participante.revelou) AmigoIcons.CheckCircle else AmigoIcons.HourglassEmpty,
-                contentDescription = null,
-            )
-        },
-        final = {
-            if (participante.revelou) {
-                StatusChip(stringResource(R.string.grupo_chip_revelou), AmigoIcons.Check, AmigoChipTom.Sucesso)
-            } else {
-                StatusChip(
-                    stringResource(R.string.grupo_chip_pendente),
-                    AmigoIcons.HourglassEmpty,
-                    AmigoChipTom.Contorno,
-                )
-            }
-        },
-    )
 }

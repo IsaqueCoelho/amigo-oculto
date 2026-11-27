@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.SemanticsProperties.EditableText
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -19,6 +20,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -31,6 +33,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.cdi.amigooculto.core.designsystem.componentes.AmigoSnackbarState
@@ -387,10 +390,24 @@ class TelasDoGrupoTest {
     @Test
     fun grupo_com_falha_ao_salvar_mostra_o_aviso_com_tentar_de_novo() {
         montarGrupo(montandoCom { it.copy(falhaAoSalvar = true) })
-        texto("Não deu para guardar a última mudança. Confira se o aparelho tem espaço.").assertExists()
+        val frase = "Não deu para guardar a última mudança. Confira se o aparelho tem espaço."
+        texto(frase).assertExists()
+        // Protótipo (`falha-salvar`): a frase usa a largura toda do banner (3 linhas) e "Tentar de novo" fica embaixo,
+        // à direita; ao lado do botão ela era espremida numa coluna de ~100 dp e quebrava em 7 linhas.
+        assertTrue("a frase do banner ocupa até 3 linhas", linhasDoTexto(frase) <= 3)
+        val bounds = texto(frase).getUnclippedBoundsInRoot()
+        val acao = texto("Tentar de novo").getUnclippedBoundsInRoot()
+        assertTrue("a ação fica embaixo da frase", acao.top >= bounds.bottom)
+        // A captura vem antes do clique: o clique deixa o ripple no quadro, que não é o estado em repouso.
+        bancada.percorrer("grupo-falha-ao-salvar", CAPTURAS_NORMAIS)
         texto("Tentar de novo").performClick()
         assertEquals(listOf("tentar"), registro.chamadas)
-        bancada.percorrer("grupo-falha-ao-salvar", CAPTURAS_NORMAIS)
+    }
+
+    private fun linhasDoTexto(valor: String): Int {
+        val resultados = mutableListOf<TextLayoutResult>()
+        texto(valor).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(resultados)
+        return resultados.first().lineCount
     }
 
     @Test
@@ -461,11 +478,12 @@ class TelasDoGrupoTest {
             "5 pessoas entram no sorteio. Depois dele, a lista fica travada. " +
                 "Para mudar alguém, só começando outro grupo.",
         ).assertExists()
+        // A captura vem antes dos cliques: o clique deixa o ripple do botão no quadro (a "nuvem" rosa no escuro).
+        bancada.percorrer("dialogo-sortear-agora", CAPTURAS_NORMAIS, alvo = { compose.onNode(isDialog()) })
         texto("Revisar").performClick()
         compose.onNode(hasText("Sortear") and hasAnyAncestor(isDialog()))
             .performClick()
         assertEquals(listOf("cancelar-sorteio", "confirmar-sorteio"), registro.chamadas)
-        bancada.percorrer("dialogo-sortear-agora", CAPTURAS_NORMAIS, alvo = { compose.onNode(isDialog()) })
     }
 
     @Test
@@ -476,9 +494,9 @@ class TelasDoGrupoTest {
         texto("Não deu para sortear").assertExists()
         texto(motivo).assertExists()
         compose.onNodeWithText("Cancelar").assertDoesNotExist()
+        bancada.percorrer("dialogo-nao-deu-para-sortear", CAPTURAS_NORMAIS, alvo = { compose.onNode(isDialog()) })
         texto("Entendi").performClick()
         assertEquals(listOf("fechar-falha"), registro.chamadas)
-        bancada.percorrer("dialogo-nao-deu-para-sortear", CAPTURAS_NORMAIS, alvo = { compose.onNode(isDialog()) })
     }
 
     @Test
@@ -489,6 +507,17 @@ class TelasDoGrupoTest {
         montarGrupo(estado)
         texto("Editar nome").assertExists()
         texto("Nada mudou ainda.").assertExists()
+        // Spec, tela 4: o campo vem pré-preenchido com o texto selecionado (digitar já troca o nome).
+        val campo = compose.onNode(hasSetTextAction() and hasAnyAncestor(isDialog())).fetchSemanticsNode().config
+        assertEquals("Ana", campo[EditableText].text)
+        assertEquals(TextRange(0, "Ana".length), campo[SemanticsProperties.TextSelectionRange])
+        // "Salvar" desabilitado e "Cancelar" ficam juntos à direita, como no protótipo: o motivo não empurra o
+        // "Cancelar" para a esquerda nem centraliza o "Salvar" sob ele.
+        val cancelar = texto("Cancelar").getUnclippedBoundsInRoot()
+        val salvar = compose.onNode(hasText("Salvar")).getUnclippedBoundsInRoot()
+        val motivo = texto("Nada mudou ainda.").getUnclippedBoundsInRoot()
+        assertTrue("Cancelar fica à esquerda do Salvar, colado nele", salvar.left - cancelar.right < 24.dp)
+        assertTrue("o motivo fica acima do Salvar", motivo.bottom <= salvar.top)
         bancada.percorrer("sheet-editar-nome", CAPTURAS_NORMAIS, alvo = { compose.onNodeWithTag(TELA) })
     }
 

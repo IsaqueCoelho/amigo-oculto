@@ -156,6 +156,8 @@ private fun MeusGrupos(
                 anunciar = true,
             )
         }
-        estado.grupos.forEach { grupo -> GrupoCard(grupo = grupo, aoClicar = { aoAbrirGrupo(grupo.id) }) }
+        estado.grupos.forEachIndexed { indice, grupo ->
+            EntradaDoCartao(indice) { GrupoCard(grupo = grupo, aoClicar = { aoAbrirGrupo(grupo.id) }) }
+        }
     }
 }

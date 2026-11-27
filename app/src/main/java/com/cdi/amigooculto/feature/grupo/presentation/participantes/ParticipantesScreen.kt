@@ -95,7 +95,7 @@ fun ParticipantesScreen(
         aoNavegar = acoes.aoVoltar,
         rodape = if (estado.etapa == EtapaDoGrupo.Concluido) null else ({ RodapeDoGrupo(estado, snackbar, acoes) }),
     ) {
-        if (estado.etapa == EtapaDoGrupo.Montando) Montagem(estado, acoes) else GrupoSorteado(estado)
+        ConteudoDoGrupo(estado, acoes)
     }
     DialogosDoSorteio(estado, acoes)
     estado.edicao?.let { EditarNomeSheet(edicao = it, acoes = acoes) }

@@ -14,4 +14,11 @@ internal object GrupoCardDefaults {
     const val NIVEL_DE_ELEVACAO = 2
 
     const val LINHAS_DO_NOME = 2
+
+    /** O cartão entra subindo 8 dp (`space.2`). */
+    val DescidaDaEntrada = 8.dp
+
+    /** Cascata de entrada: 30 ms entre um cartão e o seguinte, até o 5º. */
+    const val ATRASO_DA_CASCATA_MS = 30
+    const val CARTOES_NA_CASCATA = 5
 }
