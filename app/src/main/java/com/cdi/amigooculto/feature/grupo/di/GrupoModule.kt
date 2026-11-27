@@ -1,7 +1,55 @@
 package com.cdi.amigooculto.feature.grupo.di
 
+import com.cdi.amigooculto.core.storage.FabricaDeDocumentStore
+import com.cdi.amigooculto.domain.Sorteador
+import com.cdi.amigooculto.feature.grupo.data.DocumentoDoGrupo
+import com.cdi.amigooculto.feature.grupo.data.GeradorDeIdUuid
+import com.cdi.amigooculto.feature.grupo.data.GeradorDeSeedSeguro
+import com.cdi.amigooculto.feature.grupo.data.GrupoRepositoryDataStore
+import com.cdi.amigooculto.feature.grupo.data.RelogioDeParede
+import com.cdi.amigooculto.feature.grupo.domain.AdicionarParticipante
+import com.cdi.amigooculto.feature.grupo.domain.CriarGrupo
+import com.cdi.amigooculto.feature.grupo.domain.EditarParticipante
+import com.cdi.amigooculto.feature.grupo.domain.ExcluirGrupo
+import com.cdi.amigooculto.feature.grupo.domain.GeradorDeId
+import com.cdi.amigooculto.feature.grupo.domain.GeradorDeSeed
+import com.cdi.amigooculto.feature.grupo.domain.GrupoRepository
+import com.cdi.amigooculto.feature.grupo.domain.ObservarGrupo
+import com.cdi.amigooculto.feature.grupo.domain.ObservarGrupos
+import com.cdi.amigooculto.feature.grupo.domain.ObterEtapaInicial
+import com.cdi.amigooculto.feature.grupo.domain.Relogio
+import com.cdi.amigooculto.feature.grupo.domain.RemoverParticipante
+import com.cdi.amigooculto.feature.grupo.domain.RestaurarParticipante
+import com.cdi.amigooculto.feature.grupo.domain.SortearGrupo
+import com.cdi.amigooculto.feature.grupo.domain.VerificarViabilidade
+
 /**
- * Módulo de DI da feature grupo (ADR-9): montará os casos de uso e as fábricas de ViewModel dela a partir das
- * dependências recebidas no construtor. Vazio no esqueleto; a TASK-012 o preenche.
+ * Módulo de DI da feature grupo (ADR-9): abre o documento de grupos com a [FabricaDeDocumentStore] que o container
+ * entrega (arquivo em produção, memória no e2e), monta o repositório e os casos de uso, e expõe só o contrato
+ * [GrupoRepository] e os casos de uso: as fábricas de ViewModel da TASK-013 saem daqui. Os geradores e o relógio são
+ * parâmetros para o teste trocá-los; o padrão é o de produção (`SecureRandom`, UUID, relógio de parede).
+ *
+ * O [sorteador] é o contrato `Sorteador`, o mesmo para o sorteio e para a viabilidade. Não conhece `data` de outra
+ * feature, nem outra feature conhece a `data` desta: a feature revelação recebe só [repositorio].
  */
-class GrupoModule
+class GrupoModule(
+    documentos: FabricaDeDocumentStore,
+    sorteador: Sorteador,
+    relogio: Relogio = RelogioDeParede(),
+    geradorDeId: GeradorDeId = GeradorDeIdUuid(),
+    geradorDeSeed: GeradorDeSeed = GeradorDeSeedSeguro(),
+) {
+    val repositorio: GrupoRepository = GrupoRepositoryDataStore(DocumentoDoGrupo.abrir(documentos))
+
+    val criarGrupo = CriarGrupo(repositorio, geradorDeId, relogio)
+    val adicionarParticipante = AdicionarParticipante(repositorio, geradorDeId, relogio)
+    val editarParticipante = EditarParticipante(repositorio, relogio)
+    val removerParticipante = RemoverParticipante(repositorio, relogio)
+    val restaurarParticipante = RestaurarParticipante(repositorio, relogio)
+    val sortearGrupo = SortearGrupo(repositorio, sorteador, geradorDeSeed, relogio)
+    val observarGrupos = ObservarGrupos(repositorio)
+    val observarGrupo = ObservarGrupo(repositorio)
+    val excluirGrupo = ExcluirGrupo(repositorio)
+    val obterEtapaInicial = ObterEtapaInicial()
+    val verificarViabilidade = VerificarViabilidade(repositorio, sorteador)
+}

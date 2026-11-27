@@ -19,7 +19,7 @@ import com.cdi.amigooculto.feature.revelacao.navigation.revelacaoGraph
  * único lugar que conhece as rotas de todas; as features não importam as rotas umas das outras.
  */
 @Composable
-@Suppress("UnusedParameter") // TASK-008: o container passa a alimentar os grafos com os módulos na TASK-012.
+@Suppress("UnusedParameter") // TASK-012: os grafos só consomem os módulos do container a partir da TASK-013/014.
 fun AppNavHost(
     container: AppContainer,
     modifier: Modifier = Modifier,
