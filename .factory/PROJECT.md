@@ -5,14 +5,14 @@ product: App Android de amigo oculto (Kotlin, Jetpack Compose, Material 3), 100%
 users: o organizador de um amigo oculto (família, firma) e os participantes, que usam o mesmo celular passado de mão em mão.
 repo_path: C:\Users\Isaque\Projects\amigo-b
 design_approved: 2026-11-27 · tag: factory/approved-2026-11-27
-waves_done:
+waves_done: W0
 push_after_wave: false
 
 ## Repos
 
 | repo | stack | default_branch | runner | build | lint | test | e2e |
 |------|-------|----------------|--------|-------|------|------|-----|
-| . | android | caminho-b | local | `.\gradlew.bat assembleDebug` | `.\gradlew.bat lint` | `.\gradlew.bat testDebugUnitTest` | — |
+| . | android | caminho-b | local | `.\gradlew.bat assembleDebug` | `.\gradlew.bat lint detekt` | `.\gradlew.bat testDebugUnitTest` | `.\gradlew.bat connectedDebugAndroidTest` |
 
 ## Environment
 
@@ -71,6 +71,9 @@ push_after_wave: false
 - **D10 — Aceitar nos W1/W2 os riscos que só um PIN (W3) previne ou que são físicos: espiar por cima do ombro, TalkBack falando o nome, outra pessoa revelando o par de um ausente, e qualquer um refazer/apagar o grupo depois de "Concluído"** (CEO, 2026-11-27) — Decision: A (recomendação aceita; CEO: "sim").
 - **D11 — Pares e seed ficam em claro no armazenamento privado do app; root, adb em build debug, serviço de acessibilidade malicioso e perda de grupos ao trocar de aparelho (backup desligado) ficam fora do modelo** (CEO, 2026-11-27) — Decision: A (recomendação aceita; CEO: "sim").
 - **D13 — Em que wave entra o PIN para rever (D2 = B, "W1/W2")?** (CEO, 2026-11-27) — Decision: A (inteiro no cake, W2; o cupcake não muda). CEO: "A) Tudo na W2".
+- (tech-lead, W0) O documento do app fica em `noBackupFilesDir/datastore/amigo-oculto.json` (não `files/` do ADR-3) e o `AppContainer` do W0 não instancia store de produto → TASK-008
+- (tech-lead, W0) O "slot de `RelogioMonotonico` falso" é `AmigoOcultoApplication.criarContainer()` aberto, sobrescrito por `AmigoOcultoTestApplication`; o tipo `RelogioMonotonico` nasce no E5a (W2) → TASK-008
+- (tech-lead, W0) `ManifestoMescladoTest` nasce na TASK-006 sem a asserção `allowBackup="false"`; a TASK-008 a acrescenta ao trocar o manifesto; `AmigoOcultoTestRunner` nasce na TASK-006 e a TASK-008 só acrescenta `newApplication` → TASK-006, TASK-008
 - Design spec, prototype, tokens.json and wave plan frozen as of 2026-11-27 (tag factory/approved-2026-11-27).
 
 ## Open decisions
@@ -79,6 +82,7 @@ push_after_wave: false
 - D9 · Depois do sorteio, mostrar a lista (só leitura) das duplas que NÃO podem se tirar, para o grupo conferir que o organizador não manipulou o sorteio? (nunca os pares sorteados; hoje a spec mostra só "N duplas") · opções: A) sim, lista visível a todos B) não, só a contagem (como o protótipo) · recomendação: A (W2, ajuste de design antes de TASK-016) · seguiu: B · origem: TASK-005 (security-analyst, N2) · precisa-até: W2
 - D12 · Distribuição: política de privacidade curta e declaração "nenhum dado coletado" no canal escolhido, e guarda da chave de assinatura fora do repositório · opções: A) publicar política + declaração e guardar a chave só com o CEO B) distribuir APK sem política · recomendação: A · seguiu: A · origem: TASK-005 (security-analyst) · precisa-até: W2
 - D14 · Recusar PIN fácil de adivinhar (0000, 1111, 1234, 9876, 1212…) na hora de criar? · opções: A) aceitar qualquer PIN de 4 números B) recusar as 114 combinações óbvias (4 iguais, sequência de 1 em 1, dois pares) com "Esse PIN é fácil de adivinhar. Tente outro." C) aceitar com um aviso, sem impedir · recomendação: B · seguiu: B · origem: TASK-003 (designer) · precisa-até: W2
+- D15 · osv-scanner acha 5 avisos alto/crítico (guava 33.4.0-jre, bcprov 1.79; 9 achados no total) só na configuração `androidLintTool` do AGP (ferramenta de lint, fora do APK) — o critério N1 "0 alto/crítico com correção" não fecha · opções: A) aceitar e documentar até o próximo AGP B) constraint em `androidLintTool` (guava ≥ 33.7.2, bcprov ≥ 1.86) numa task devops C) subir o AGP · recomendação: B · seguiu: A · origem: TASK-007 (devops, security-analyst) · precisa-até: W1
 
 ## Constraints
 - 100% offline: sem backend e sem permissão de internet.
@@ -98,7 +102,20 @@ push_after_wave: false
 - PIN, segurança (TASK-005 E5a/E5b/E5c): PBKDF2-HMAC-SHA256 ≥ 600 000 it., sal 16 B de `SecureRandom`, `MessageDigest.isEqual`; PIN fácil (114) recusado no domínio, não só na tela; erro de PIN conta antes de conferir e não distingue nada além de "restantes"/"bloqueado até"; o nome do Rever só depois do acerto gravado; `PinField` e o Rever em `TelaSegura`, campo `password()` sem autofill, colar, sugestão nem dígitos na semântica; `StringsTest` só deixa "rever" em copy com PIN (lista fechada).
 
 ## Gotchas
+- build/verificação — regravar `verification-metadata.xml`: `.\gradlew.bat --write-verification-metadata sha256 --no-build-cache --no-configuration-cache assembleDebug assembleRelease assembleDebugAndroidTest testDebugUnitTest lint detekt check`; regravar locks: os mesmos alvos com `--write-locks`; o `buildscript` classpath fica fora do lock (Gradle 9.8 reprova junit/hamcrest do plugin roborazzi) e `osv-scanner` só lê arquivos `gradle.lockfile` (TASK-007@327ce4b)
+- `app/src/main/**/navigation/AppNavHost.kt` — os extras de deep link do Navigation são apagados por chaves em texto (`android-support-nav:controller:deepLinkIds/Args/Extras/Intent`) porque `NavController.KEY_DEEP_LINK_*` é `RestrictedApi`; `AppNavHostTest` acusa mudança de chave num upgrade (TASK-008@ae9b793)
+- `ArquiteturaTest` — mais estrito que o texto de D2: `core` importa só `core` e `R`; feature importa de outra só o pacote `domain`; o app (`MainActivity`, `di`, `navigation`) não importa `data`/`presentation` de feature; `feature/revelacao` proíbe também `Intent` e `TextToSpeech`; exceção da W1 aparece no diff do verificador (TASK-008@ae9b793)
+- `AppContainer`/`AmigoOcultoTestApplication` — TASK-012 passa o `DocumentStore` ao `AppContainer`, remove o `@Suppress("UnusedParameter")` de `AppNavHost` (id TASK-008) e troca o container de teste por um com `DocumentStoreEmMemoria` (TASK-008@ae9b793)
+- `TelaSegura` — falha aberta se não achar a Activity e sem `securePolicy` nos diálogos: W1 (TASK-011/013/014) deve cobrir diálogos que mostrem segredo (TASK-008@ae9b793)
+- `app/src/test/**` Robolectric — `robolectric.properties` fixa `sdk=35` (SDK 36+ exige Java 21, o JDK é 17): testes de `contentSensitivity` (API 35) rodam, nada acima disso (TASK-006@62cefb7)
+- `app/build.gradle.kts`/detekt — `dev.detekt` 2.0.0-alpha.6 é o único que roda com Kotlin 2.4.20; `detekt` depende de `detektMain` (type resolution); `app/lint-baseline.xml` tem 1 entrada (`MissingApplicationIcon`) que sai quando o manifesto ganhar `android:icon` (TASK-006@62cefb7)
+- `.gitignore` — `build/` virou `/build/` e `/app/build/` para não ignorar o pacote `build` dos testes (TASK-006@62cefb7)
 
 ## Follow-ups
+- W0 (TASK-006): trocar detekt para 2.0 estável quando sair; remover `app/lint-baseline.xml` ao dar ícone ao launcher (design/W1); osv-scanner só vale com os lockfiles da TASK-007
 
 ## Learnings
+- W0 (2026-11-27) — validates: AGP 9 + Navigation Compose tipada + DataStore/Okio + detekt + Roborazzi + connectedDebugAndroidTest compõem → confirmed com ressalvas (`check`, `assembleDebug`, `lint`, `detekt` verdes; 2 testes instrumentados no AVD; detekt só na 2.0.0-alpha.6 e Robolectric limitado a sdk=35 pelo JDK 17) · surprises: o `gradle-wrapper.jar` do repo era de outro Gradle (regenerado para 9.8.0); osv-scanner acusa avisos na `androidLintTool` do AGP (D15); DataStore 1.3.0 troca o cache antes do `atomicMove` (o `DataStoreDocumentStore` guarda o último valor gravado)
+- W0 tempos (min, transcripts) — TASK-006: devops 23 (2×) · revisões 4 (2) | TASK-007: devops 15 · revisões 4 (2) | TASK-008: dev 86 (2×) · revisões 5 (2) · e2e no dev 4 | tech-lead 125 · regressão . 2
+- W0 tokens — developer 26,5M · devops 9,0M · tech-lead 3,3M · reviewer 1,8M · security-analyst 1,3M · total 41,8M entrada (95% cache lido) · saída 0,4M
+- e2e_minutes: 0.3 (W0, 2026-11-27)
