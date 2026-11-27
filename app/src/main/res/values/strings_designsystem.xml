@@ -13,4 +13,11 @@
         <item quantity="one">%1$d de %2$d número</item>
         <item quantity="other">%1$d de %2$d números</item>
     </plurals>
+    <!-- TASK-017: seletor de data, menu de opções e resumo da troca (descrições de acessibilidade e rótulos genéricos). -->
+    <string name="ds_cancelar">Cancelar</string>
+    <string name="ds_ok">Ok</string>
+    <string name="ds_mais_opcoes">Mais opções</string>
+    <string name="ds_troca_descricao">Troca: %1$s.</string>
+    <string name="ds_troca_valor_descricao">valor sugerido %1$s</string>
+    <string name="ds_troca_toque_para_editar">Toque para editar.</string>
 </resources>

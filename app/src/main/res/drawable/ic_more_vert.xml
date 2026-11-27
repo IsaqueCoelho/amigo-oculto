@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TASK-017: os três pontos cheios do protótipo (docs/design/TASK-003/prototype/app.js); a cor vem do
+     chamador (tint). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M12,3.9a1.6,1.6 0 1 0 0,3.2a1.6,1.6 0 1 0 0,-3.2zM12,10.4a1.6,1.6 0 1 0 0,3.2a1.6,1.6 0 1 0 0,-3.2zM12,16.9a1.6,1.6 0 1 0 0,3.2a1.6,1.6 0 1 0 0,-3.2z"
+        android:fillColor="#FF000000" />
+</vector>
