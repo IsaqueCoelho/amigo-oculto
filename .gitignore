@@ -14,3 +14,9 @@ local.properties
 .factory/LOCK
 .claude/settings.local.json
 .worktrees/
+
+# assinatura: nunca no repositorio (TASK-007, T20)
+*.jks
+*.keystore
+*.p12
+keystore.properties
