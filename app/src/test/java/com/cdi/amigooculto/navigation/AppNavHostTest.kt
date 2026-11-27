@@ -7,6 +7,7 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -25,8 +26,12 @@ import androidx.navigation.createGraph
 import androidx.navigation.toRoute
 import com.cdi.amigooculto.R
 import com.cdi.amigooculto.core.designsystem.theme.AmigoOcultoTheme
+import com.cdi.amigooculto.core.storage.FabricaDeDocumentStoreEmMemoria
 import com.cdi.amigooculto.di.AppContainer
+import com.cdi.amigooculto.domain.Restricao
+import com.cdi.amigooculto.domain.ResultadoSorteio
 import com.cdi.amigooculto.feature.grupo.domain.MarcaMonotonica
+import com.cdi.amigooculto.feature.grupo.domain.SorteadorFalso
 import com.cdi.amigooculto.feature.grupo.domain.grupoCompleto
 import com.cdi.amigooculto.feature.grupo.domain.participantes
 import com.cdi.amigooculto.feature.grupo.domain.sorteioDeTeste
@@ -233,6 +238,67 @@ class AppNavHostTest {
         voltar()
         assertTrue(navController.currentDestination!!.hasRoute<GrupoRotas.Inicio>())
         assertTexto(R.string.grupo_inicio_comecar_outro)
+    }
+
+    // --- TASK-016: Quem não se tira ---
+
+    @Test
+    fun quem_nao_se_tira_marca_uma_dupla_pela_sheet_e_voltar_leva_ao_grupo_com_o_resumo() {
+        abrir(containerComGrupo("montando"))
+        assertTexto(R.string.grupo_duplas_ninguem)
+
+        clicar(R.string.grupo_restricoes_titulo)
+        assertEquals(listOf("Inicio", "Participantes", "Restricoes"), pilha())
+        val rota = navController.currentBackStackEntry!!.toRoute<GrupoRotas.Restricoes>()
+        assertEquals("só o id viaja na rota", "g1", rota.grupoId)
+        assertTexto(R.string.grupo_restricoes_vazio_titulo)
+
+        clicar(R.string.grupo_restricoes_marcar)
+        compose.onNodeWithText("Ana").performClick()
+        compose.onNodeWithText("Beto").performClick()
+        clicar(R.string.grupo_acao_salvar)
+        compose.onNodeWithText("Ana e Beto").assertIsDisplayed()
+        assertTexto(R.string.grupo_restricoes_dupla_apoio)
+
+        voltar()
+        assertTrue(navController.currentDestination!!.hasRoute<GrupoRotas.Participantes>())
+        compose.onNodeWithText("Ana e Beto").assertIsDisplayed()
+        assertEquals(listOf("Inicio", "Participantes"), pilha())
+    }
+
+    @Test
+    fun conjunto_impossivel_avisa_nas_duas_telas_e_o_ajustar_restricoes_do_dialogo_leva_a_tela_5() {
+        val motivo = "Ana e Beto só podem tirar Carla Souza, e cada pessoa só pode ser tirada uma vez. " +
+            "Desmarque uma dupla de um deles ou chame mais gente."
+        val sorteador = SorteadorFalso { ResultadoSorteio.Falha(motivo) }
+        val container = AppContainer(FabricaDeDocumentStoreEmMemoria(), sorteador)
+        val gente = participantes("Ana", "Beto", "Carla Souza")
+        val dupla = listOf(Restricao("p1", "p2"), Restricao("p2", "p1"))
+        val grupo = grupoCompleto(id = "g1", participantes = gente, restricoes = dupla)
+        runBlocking { container.grupo.repositorio.criar(grupo) }
+        abrir(container)
+
+        assertTexto(R.string.grupo_duplas_travam)
+        assertTexto(R.string.grupo_sortear_motivo_restricoes)
+        compose.onNodeWithText(texto(R.string.grupo_sortear)).assertIsNotEnabled()
+
+        clicar(R.string.grupo_restricoes_titulo)
+        compose.onNodeWithText("${texto(R.string.grupo_restricoes_aviso)} $motivo").assertIsDisplayed()
+    }
+
+    @Test
+    fun depois_do_sorteio_a_linha_abre_a_tela_5_so_leitura_pela_situacao_do_grupo() {
+        abrir(containerComGrupo("pendentes"))
+        voltar()
+        assertTrue(navController.currentDestination!!.hasRoute<GrupoRotas.Participantes>())
+        assertTexto(R.string.grupo_sorteio_feito)
+
+        clicar(R.string.grupo_restricoes_titulo)
+        assertEquals(listOf("Inicio", "Participantes", "Restricoes"), pilha())
+        assertEquals("g1", navController.currentBackStackEntry!!.toRoute<GrupoRotas.Restricoes>().grupoId)
+        assertTexto(R.string.grupo_restricoes_somente_leitura_vazio)
+        assertTrue(semTexto(R.string.grupo_restricoes_marcar))
+        assertTrue(semTexto(R.string.grupo_restricoes_vazio_corpo))
     }
 
     @Test

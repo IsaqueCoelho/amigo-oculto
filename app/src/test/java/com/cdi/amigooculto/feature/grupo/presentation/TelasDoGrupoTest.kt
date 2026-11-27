@@ -22,16 +22,19 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.Density
@@ -102,7 +105,9 @@ private class Bancada(private val compose: ComposeContentTestRule) {
     }
 
     private companion object {
-        const val ALTURA_360 = 740
+        // TASK-016: com a linha "Quem não se tira" depois da lista, 5 pessoas já passam de 740 dp e o alvo fora da
+        // janela mede 0 x 0; 900 dp mantém tudo à vista para o check dos 48 dp (a coluna real rola).
+        const val ALTURA_360 = 900
         const val ALTURA_320 = 640
     }
 }
@@ -468,6 +473,108 @@ class TelasDoGrupoTest {
         bancada.percorrer("grupo-concluido") {
             verificarTextos()
         }
+    }
+
+    // --- TASK-016: a linha "Quem não se tira", o motivo do Sortear e o diálogo com "Ajustar restrições" ---
+
+    private val anaEBeto = DuplaUi("p1", "Ana", "p2", "Beto")
+    private val carlaEDavi = DuplaUi("p3", "Carla Souza", "p4", "Davi")
+    private val elisaEAna = DuplaUi("p5", "Elisa", "p1", "Ana")
+
+    private fun linhaDeDuplas() = compose.onNode(hasText("Quem não se tira").and(hasClickAction()))
+
+    @Test
+    fun a_linha_quem_nao_se_tira_sem_duplas_diz_ninguem_marcado() {
+        montarGrupo(montandoCom { it.copy(duplas = emptyList()) })
+        texto("Ninguém marcado").assertExists()
+        linhaDeDuplas().assertHasClickAction()
+    }
+
+    @Test
+    fun a_linha_com_uma_dupla_lista_os_nomes() {
+        montarGrupo(montandoCom { it.copy(duplas = listOf(anaEBeto)) })
+        texto("Ana e Beto").assertExists()
+    }
+
+    @Test
+    fun a_linha_com_duas_duplas_separa_por_virgula() {
+        montarGrupo(montandoCom { it.copy(duplas = listOf(anaEBeto, carlaEDavi)) })
+        texto("Ana e Beto, Carla Souza e Davi").assertExists()
+    }
+
+    @Test
+    fun a_linha_com_tres_duplas_diz_quantas() {
+        montarGrupo(montandoCom { it.copy(duplas = listOf(anaEBeto, carlaEDavi, elisaEAna)) })
+        texto("3 duplas").assertExists()
+    }
+
+    @Test
+    fun a_linha_vem_depois_da_lista_e_antes_do_sortear_e_leva_a_tela_5() {
+        montarGrupo(montandoCom { it.copy(duplas = listOf(anaEBeto)) })
+        val linha = linhaDeDuplas()
+        linha.assertHasClickAction().performClick()
+        assertEquals(listOf("restricoes"), registro.chamadas)
+        val ultimoParticipante = texto("Ana").getUnclippedBoundsInRoot()
+        assertTrue("a linha fica abaixo da lista", linha.getUnclippedBoundsInRoot().top >= ultimoParticipante.bottom)
+        texto("Sortear").assertIsEnabled()
+        bancada.percorrer("grupo-quem-nao-se-tira") {
+            verificarTextos()
+        }
+    }
+
+    @Test
+    fun com_restricao_impossivel_a_linha_avisa_e_o_sortear_desabilita_com_o_motivo_da_spec() {
+        montarGrupo(montandoCom { it.copy(duplas = listOf(anaEBeto), restricoesTravam = true) })
+        texto("Do jeito que está, não dá para sortear").assertExists()
+        texto("As restrições travam o sorteio. Ajuste em Quem não se tira.").assertExists()
+        texto("Sortear").assertIsNotEnabled()
+        compose.onAllNodesWithText("Ana e Beto").assertCountEquals(0)
+        linhaDeDuplas().performScrollTo().performClick()
+        assertEquals(listOf("restricoes"), registro.chamadas)
+        bancada.percorrer("grupo-restricao-impossivel") {
+            verificarTextos()
+        }
+    }
+
+    @Test
+    fun poucas_pessoas_ainda_dizem_quantas_faltam_e_nao_falam_das_restricoes() {
+        montarGrupo(montando(gente = pessoas().take(2).reversed()))
+        texto("Falta 1 pessoa para sortear.").assertExists()
+        compose.onAllNodesWithText("As restrições travam o sorteio. Ajuste em Quem não se tira.").assertCountEquals(0)
+    }
+
+    @Test
+    fun depois_do_sorteio_a_linha_continua_tocavel_e_leva_a_tela_so_leitura() {
+        montarGrupo(
+            ParticipantesUiState(
+                carregando = false,
+                nomeDoGrupo = "Família 2026",
+                etapa = EtapaDoGrupo.Sorteado,
+                participantes = pessoas(),
+                duplas = listOf(anaEBeto),
+            ),
+        )
+        texto("Ana e Beto").assertExists()
+        compose.onNode(hasText("Quem não se tira").and(hasClickAction())).performClick()
+        assertEquals(listOf("restricoes"), registro.chamadas)
+        bancada.percorrer("grupo-sorteado-quem-nao-se-tira") {
+            verificarTextos()
+        }
+    }
+
+    @Test
+    fun dialogo_nao_deu_para_sortear_com_restricoes_oferece_fechar_e_ajustar_restricoes() {
+        val motivo = "Ana e Beto só podem tirar Carla Souza, e cada pessoa só pode ser tirada uma vez. " +
+            "Desmarque uma dupla de um deles ou chame mais gente."
+        montarGrupo(montandoCom { it.copy(duplas = listOf(anaEBeto), motivoDaFalhaDoSorteio = motivo) })
+        texto("Não deu para sortear").assertExists()
+        texto(motivo).assertExists()
+        compose.onAllNodesWithText("Entendi").assertCountEquals(0)
+        val dialogo = { compose.onNode(isDialog()) }
+        bancada.percorrer("dialogo-nao-deu-para-sortear-com-restricoes", CAPTURAS_NORMAIS, alvo = dialogo)
+        texto("Fechar").performClick()
+        texto("Ajustar restrições").performClick()
+        assertEquals(listOf("fechar-falha", "ajustar-restricoes"), registro.chamadas)
     }
 
     // --- diálogos e sheet ---

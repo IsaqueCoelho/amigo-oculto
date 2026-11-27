@@ -116,6 +116,30 @@ class StringsTest {
         assertEquals(emptyMap<String, String>(), achados)
     }
 
+    // --- TASK-016: Quem não se tira ---
+
+    @Test
+    fun a_copy_das_duplas_nao_promete_rever_e_nao_leva_o_vocabulario_do_sorteio_para_a_tela() {
+        val duplas = textos.filter { (nome, _) ->
+            nome.startsWith("grupo_restricoes_") || nome.startsWith("grupo_duplas") || nome.startsWith("grupo_falha_")
+        }
+        assertTrue(duplas.isNotEmpty())
+        assertEquals(emptyMap<String, String>(), duplas.filterValues { prometeRever(it) })
+        // A tela de duplas só fala de quem não pode se tirar: nada de "tirou" ou "sorteado" (resultado) por par.
+        val deResultado = Regex("\\b(tirou|sorteou|sorteado|sorteada)\\b")
+        assertEquals(emptyMap<String, String>(), duplas.filterValues { deResultado.containsMatchIn(it) })
+    }
+
+    @Test
+    fun o_texto_da_tela_so_leitura_nao_convida_a_marcar_nada() {
+        val leitura = textos.filterKeys { it.startsWith("grupo_restricoes_somente_leitura") }
+        assertEquals(2, leitura.size)
+        leitura.forEach { (nome, texto) ->
+            val convida = Regex("\\b(marque|marcar|desmarque)\\b", RegexOption.IGNORE_CASE).containsMatchIn(texto)
+            assertFalse("$nome convida a marcar: $texto", convida)
+        }
+    }
+
     private companion object {
         /** Recursos cuja copy pode falar em "rever" (só a copy com PIN, W2). Vazia no W1: acrescentar vai ao diff. */
         val COPY_COM_PIN: Set<String> = setOf()
@@ -129,7 +153,7 @@ class StringsTest {
         fun semAcentos(texto: String): String =
             Normalizer.normalize(texto.lowercase(), Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "")
 
-        /** As tabelas de Copy das telas 1, 2, 3, 4, 6 e 12 (só o que é W1), uma linha por recurso. */
+        /** As tabelas de Copy das telas 1, 2, 3, 4, 6 e 12 (W1) e as da tela 5 e da linha de duplas da 3 (W2). */
         val ESPERADO: Map<String, String> = mapOf(
             "grupo_acao_cancelar" to "Cancelar",
             "grupo_acao_salvar" to "Salvar",
@@ -207,6 +231,41 @@ class StringsTest {
             "grupo_sortear_corpo_w1" to "Para mudar alguém, só começando outro grupo.",
             "grupo_sortear_revisar" to "Revisar",
             "grupo_falha_titulo" to "Não deu para sortear",
+            // [W2] Quem não se tira: telas 3 (item 7, motivo do Sortear, snackbar), 5 e 6 (TASK-016)
+            "grupo_restricoes_titulo" to "Quem não se tira",
+            "grupo_restricoes_intro" to
+                "Casal, irmãos, quem mora junto: marque duas pessoas e uma não vai tirar a outra.",
+            "grupo_restricoes_poucos" to "Adicione pelo menos 3 pessoas antes de marcar quem não se tira.",
+            "grupo_restricoes_vazio_titulo" to "Ninguém marcado ainda",
+            "grupo_restricoes_vazio_corpo" to
+                "Casais costumam preferir não se tirar. Marque duas pessoas e o sorteio respeita.",
+            "grupo_restricoes_marcar" to "Marcar duas pessoas",
+            "grupo_restricoes_dupla" to "%1\$s e %2\$s",
+            "grupo_restricoes_dupla_apoio" to "não se tiram",
+            "grupo_restricoes_desmarcar" to "Desmarcar %1\$s e %2\$s",
+            "grupo_restricoes_desmarcada" to "%1\$s e %2\$s podem se tirar de novo.",
+            "grupo_restricoes_aviso" to "Do jeito que está, não dá para sortear.",
+            "grupo_restricoes_sheet_titulo" to "Quem não deve se tirar?",
+            "grupo_restricoes_sheet_apoio" to "Uma não vai tirar a outra.",
+            "grupo_restricoes_sheet_contador" to "%1\$d de 2",
+            "grupo_restricoes_sheet_marcada" to "marcada, %1\$d de 2",
+            "grupo_restricoes_sheet_ja_nao_se_tiram" to "Já não se tiram",
+            "grupo_restricoes_sheet_escolha_2" to "Escolha 2 pessoas.",
+            "grupo_restricoes_sheet_escolha_mais_1" to "Escolha mais 1 pessoa.",
+            "grupo_duplas_ninguem" to "Ninguém marcado",
+            "grupo_duplas#one" to "%d dupla",
+            "grupo_duplas#other" to "%d duplas",
+            "grupo_duplas_travam" to "Do jeito que está, não dá para sortear",
+            "grupo_sortear_motivo_restricoes" to "As restrições travam o sorteio. Ajuste em Quem não se tira.",
+            "grupo_saiu_da_dupla" to "%1\$s saiu do grupo e da dupla com %2\$s.",
+            "grupo_nomes_e" to "%1\$s e %2\$s",
+            "grupo_nomes_e_mais#one" to "%1\$s e mais %2\$d pessoa",
+            "grupo_nomes_e_mais#other" to "%1\$s e mais %2\$d pessoas",
+            "grupo_falha_fechar" to "Fechar",
+            "grupo_falha_ajustar" to "Ajustar restrições",
+            // Depois do sorteio (D9 = A) a tela 5 é só leitura; a spec não traz estes dois textos: ficam à parte.
+            "grupo_restricoes_somente_leitura" to "O sorteio já foi feito, então as duplas não mudam.",
+            "grupo_restricoes_somente_leitura_vazio" to "Nenhuma dupla foi marcada antes do sorteio.",
         )
     }
 }
