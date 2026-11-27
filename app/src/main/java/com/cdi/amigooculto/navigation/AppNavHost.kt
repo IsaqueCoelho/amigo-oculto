@@ -5,7 +5,6 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
@@ -50,6 +49,13 @@ fun AppNavHost(
     }
 }
 
+// As chaves em que o Navigation lê o deep link na Intent. São constantes da biblioteca restritas a ela (RestrictedApi);
+// o `AppNavHostTest` prova, com a Intent real, que apagar estas chaves basta para o app abrir em `Inicio`.
+private const val EXTRA_DEEP_LINK_IDS = "android-support-nav:controller:deepLinkIds"
+private const val EXTRA_DEEP_LINK_ARGS = "android-support-nav:controller:deepLinkArgs"
+private const val EXTRA_DEEP_LINK_EXTRAS = "android-support-nav:controller:deepLinkExtras"
+private const val EXTRA_DEEP_LINK_INTENT = "android-support-nav:controller:deepLinkIntent"
+
 /**
  * T18, MASVS-PLATFORM-1: a `MainActivity` é exportada, e o Navigation leva à rota nomeada nos extras de deep link
  * de uma Intent (`deepLinkIds`, `deepLinkArgs`, `deepLinkExtras`), mesmo sem `navDeepLink` declarado, e assim
@@ -57,9 +63,9 @@ fun AppNavHost(
  * pacote; o app não depende dessa regra da biblioteca: os extras saem da Intent e ele sempre abre em `Inicio`,
  * que decide o destino.
  */
-private fun Intent.descartarDeepLinkDoNavigation() {
-    removeExtra(NavController.KEY_DEEP_LINK_IDS)
-    removeExtra(NavController.KEY_DEEP_LINK_ARGS)
-    removeExtra(NavController.KEY_DEEP_LINK_EXTRAS)
-    removeExtra(NavController.KEY_DEEP_LINK_INTENT)
+private fun Intent.descartarDeepLinkDoNavigation(): Boolean {
+    val chaves = listOf(EXTRA_DEEP_LINK_IDS, EXTRA_DEEP_LINK_ARGS, EXTRA_DEEP_LINK_EXTRAS, EXTRA_DEEP_LINK_INTENT)
+    val tinha = chaves.any { hasExtra(it) }
+    chaves.forEach { removeExtra(it) }
+    return tinha
 }

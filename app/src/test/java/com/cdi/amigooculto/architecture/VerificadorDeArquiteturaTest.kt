@@ -49,7 +49,14 @@ class VerificadorDeArquiteturaTest {
 
     @Test
     fun reprova_selecao_copia_aviso_notificacao_e_intent_na_revelacao() {
-        val proibidos = listOf("SelectionContainer", "ClipboardManager", "ClipData", "Toast", "NotificationManager", "Intent")
+        val proibidos = listOf(
+            "SelectionContainer",
+            "ClipboardManager",
+            "ClipData",
+            "Toast",
+            "NotificationManager",
+            "Intent",
+        )
         for (proibido in proibidos) {
             reprovou("feature/revelacao/presentation/Tela.kt", "fun f() { val x = $proibido }", proibido)
         }
@@ -104,19 +111,28 @@ class VerificadorDeArquiteturaTest {
     fun aceita_dominio_que_importa_so_dominio_e_kotlin() {
         aprovou(
             "feature/grupo/domain/Regra.kt",
-            "import com.cdi.amigooculto.domain.Sorteador\nimport kotlin.random.Random\nimport kotlinx.coroutines.flow.Flow",
+            "import com.cdi.amigooculto.domain.Sorteador\n" +
+                "import kotlin.random.Random\n" +
+                "import kotlinx.coroutines.flow.Flow",
         )
     }
 
     @Test
     fun reprova_core_que_importa_feature_ou_dominio() {
-        reprovou("core/ui/Algo.kt", "import com.cdi.amigooculto.feature.grupo.domain.Grupo", "core importa fora de core")
+        reprovou(
+            "core/ui/Algo.kt",
+            "import com.cdi.amigooculto.feature.grupo.domain.Grupo",
+            "core importa fora de core",
+        )
         reprovou("core/ui/Algo.kt", "import com.cdi.amigooculto.domain.Sorteador", "core importa fora de core")
     }
 
     @Test
     fun aceita_core_que_importa_core_e_recursos() {
-        aprovou("core/ui/Algo.kt", "import com.cdi.amigooculto.core.storage.DocumentStore\nimport com.cdi.amigooculto.R")
+        aprovou(
+            "core/ui/Algo.kt",
+            "import com.cdi.amigooculto.core.storage.DocumentStore\nimport com.cdi.amigooculto.R",
+        )
     }
 
     @Test
@@ -176,7 +192,8 @@ class VerificadorDeArquiteturaTest {
 
     @Test
     fun a_violacao_nomeia_arquivo_e_regra() {
-        val achados = VerificadorDeArquitetura.violacoes(listOf(ArquivoFonte("core/ui/Um.kt", "fun f() { println(1) }")))
+        val fonte = ArquivoFonte("core/ui/Um.kt", "fun f() { println(1) }")
+        val achados = VerificadorDeArquitetura.violacoes(listOf(fonte))
         assertEquals(listOf("core/ui/Um.kt: proibido println"), achados)
     }
 }

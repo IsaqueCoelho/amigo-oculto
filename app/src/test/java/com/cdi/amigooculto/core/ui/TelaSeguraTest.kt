@@ -124,7 +124,10 @@ class TelaSeguraTest {
 
     @Test
     fun no_sdk_35_a_hospedeira_e_marcada_como_sensivel_e_volta_ao_original() {
-        assertTrue("o robolectric.properties fixa sdk=35", Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM)
+        assertTrue(
+            "o robolectric.properties fixa sdk=35",
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM,
+        )
         comTelasSobrepostas()
         compose.waitForIdle()
         val view = hospedeira

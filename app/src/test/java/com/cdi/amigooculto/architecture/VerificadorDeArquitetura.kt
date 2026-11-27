@@ -82,7 +82,7 @@ internal object VerificadorDeArquitetura {
             val alvo = alvoNoApp(import)
             val motivo = when {
                 ehDominio(partes) -> motivoNoDominio(import, alvo)
-                partes.first() == "core" -> motivoNoCore(import, alvo)
+                partes.first() == "core" -> motivoNoCore(alvo)
                 partes.first() == "feature" -> motivoNaFeature(partes[1], alvo)
                 else -> motivoNoApp(alvo)
             }
@@ -106,7 +106,7 @@ internal object VerificadorDeArquitetura {
         else -> null
     }
 
-    private fun motivoNoCore(import: String, alvo: List<String>?): String? = when {
+    private fun motivoNoCore(alvo: List<String>?): String? = when {
         alvo == null -> null
         alvo.first() == "core" || alvo.first() == "R" -> null
         else -> "core importa fora de core"
@@ -134,44 +134,45 @@ internal object VerificadorDeArquitetura {
         val saida = StringBuilder(fonte.length)
         var i = 0
         while (i < fonte.length) {
-            val fimDoComentario = when {
-                fonte.startsWith("//", i) -> fonte.indexOf('\n', i).let { if (it < 0) fonte.length else it }
-                fonte.startsWith("/*", i) -> fimDoComentarioDeBloco(fonte, i)
-                else -> -1
-            }
-            val fimDoTexto = when {
-                fimDoComentario >= 0 -> -1
-                fonte.startsWith("\"\"\"", i) -> fimDoTextoBruto(fonte, i)
-                fonte[i] == '"' || fonte[i] == '\'' -> fimDoTexto(fonte, i)
-                else -> -1
-            }
+            val fimDoComentario = fimDoComentarioEm(fonte, i)
+            val fimDoTexto = if (fimDoComentario < 0) fimDoTextoEm(fonte, i) else -1
             when {
-                fimDoComentario >= 0 -> {
-                    saida.append(branquear(fonte.substring(i, fimDoComentario)))
-                    i = fimDoComentario
-                }
-                fimDoTexto >= 0 -> {
-                    saida.append(fonte, i, fimDoTexto)
-                    i = fimDoTexto
-                }
-                else -> saida.append(fonte[i++])
+                fimDoComentario >= 0 -> saida.append(branquear(fonte.substring(i, fimDoComentario)))
+                fimDoTexto >= 0 -> saida.append(fonte, i, fimDoTexto)
+                else -> saida.append(fonte[i])
             }
+            i = maxOf(fimDoComentario, fimDoTexto, i + 1)
         }
         return saida.toString()
     }
 
     private fun branquear(trecho: String) = trecho.map { if (it == '\n') it else ' ' }.joinToString("")
 
+    /** Se um comentário começa em [i], o índice logo depois dele; senão -1. */
+    private fun fimDoComentarioEm(fonte: String, i: Int): Int = when {
+        fonte.startsWith("//", i) -> fonte.indexOf('\n', i).let { if (it < 0) fonte.length else it }
+        fonte.startsWith("/*", i) -> fimDoComentarioDeBloco(fonte, i)
+        else -> -1
+    }
+
+    /** Se um texto ou caractere começa em [i], o índice logo depois dele; senão -1. */
+    private fun fimDoTextoEm(fonte: String, i: Int): Int = when {
+        fonte.startsWith("\"\"\"", i) -> fimDoTextoBruto(fonte, i)
+        fonte[i] == '"' || fonte[i] == '\'' -> fimDoTexto(fonte, i)
+        else -> -1
+    }
+
     /** Comentário de bloco, que em Kotlin pode ser aninhado: índice logo depois do fecho que o encerra. */
     private fun fimDoComentarioDeBloco(fonte: String, inicio: Int): Int {
         var profundidade = 0
         var i = inicio
         while (i < fonte.length) {
-            when {
-                fonte.startsWith("/*", i) -> { profundidade++; i += 2 }
-                fonte.startsWith("*/", i) -> { profundidade--; i += 2; if (profundidade == 0) return i }
-                else -> i++
-            }
+            val abre = fonte.startsWith("/*", i)
+            val fecha = fonte.startsWith("*/", i)
+            i += if (abre || fecha) 2 else 1
+            if (abre) profundidade++
+            if (fecha) profundidade--
+            if (fecha && profundidade == 0) return i
         }
         return fonte.length
     }
@@ -185,14 +186,15 @@ internal object VerificadorDeArquitetura {
     private fun fimDoTexto(fonte: String, inicio: Int): Int {
         val aspas = fonte[inicio]
         var i = inicio + 1
-        while (i < fonte.length) {
+        var fim = -1
+        while (fim < 0 && i < fonte.length) {
             when {
                 fonte[i] == '\\' -> i += 2
-                fonte[i] == aspas -> return i + 1
-                aspas == '"' && fonte[i] == '\n' -> return i
+                fonte[i] == aspas -> fim = i + 1
+                aspas == '"' && fonte[i] == '\n' -> fim = i
                 else -> i++
             }
         }
-        return fonte.length
+        return if (fim >= 0) fim else fonte.length
     }
 }

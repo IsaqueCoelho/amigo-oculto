@@ -63,7 +63,9 @@ class RegrasDeBackupTest {
 
     @Test
     fun o_verificador_reprova_include() {
-        val regras = amostra("<cloud-backup><include domain='file' path='.'/><exclude domain='root' path='.'/></cloud-backup>")
+        val regras = amostra(
+            "<cloud-backup><include domain='file' path='.'/><exclude domain='root' path='.'/></cloud-backup>",
+        )
         val achados = problemas(regras, "cloud-backup", setOf("root"))
         assertEquals(listOf("<include> proibido: domain=file"), achados)
     }
@@ -84,7 +86,9 @@ class RegrasDeBackupTest {
         val raiz = regras.documentElement
         val alvo = if (raiz.tagName == secao) raiz else raiz.filhos(secao).singleOrNull()
         if (alvo == null) return achados + "$secao: seção ausente"
-        val excluidos = alvo.filhos("exclude").filter { it.getAttribute("path") == "." }.map { it.getAttribute("domain") }
+        val excluidos = alvo.filhos("exclude")
+            .filter { it.getAttribute("path") == "." }
+            .map { it.getAttribute("domain") }
         dominios.filterNot { it in excluidos }.forEach { achados += "$secao: falta <exclude> para o domínio $it" }
         return achados
     }

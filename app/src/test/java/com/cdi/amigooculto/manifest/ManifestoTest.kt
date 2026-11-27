@@ -26,7 +26,8 @@ class ManifestoTest {
 
     @Test
     fun as_duas_regras_de_backup_estao_ligadas_ao_manifesto() {
-        assertEquals("@xml/data_extraction_rules", aplicacao(manifesto).getAttributeNS(NS_ANDROID, "dataExtractionRules"))
+        val atributo = aplicacao(manifesto).getAttributeNS(NS_ANDROID, "dataExtractionRules")
+        assertEquals("@xml/data_extraction_rules", atributo)
         assertEquals("@xml/backup_rules", aplicacao(manifesto).getAttributeNS(NS_ANDROID, "fullBackupContent"))
     }
 

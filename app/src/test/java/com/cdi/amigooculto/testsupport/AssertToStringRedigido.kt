@@ -17,7 +17,8 @@ fun assertToStringRedigido(objeto: Any, vararg segredos: String) {
     val texto = objeto.toString()
     val vazados = segredos.filter { texto.contains(it, ignoreCase = true) }
     if (vazados.isNotEmpty()) {
-        // A mensagem diz quais sentinelas vazaram e o tamanho do texto, nunca o texto: o relatório não repete o vazamento.
-        fail("toString() de ${objeto::class.simpleName} vaza ${vazados.size} segredo(s): $vazados (texto de ${texto.length} caracteres)")
+        // A mensagem cita os sentinelas que vazaram e o tamanho do texto, nunca o texto: não repete o vazamento.
+        val tipo = objeto::class.simpleName
+        fail("toString() de $tipo vaza ${vazados.size} segredo(s): $vazados (texto de ${texto.length} caracteres)")
     }
 }
