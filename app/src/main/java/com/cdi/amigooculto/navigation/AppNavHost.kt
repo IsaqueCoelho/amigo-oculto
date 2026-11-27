@@ -5,6 +5,7 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
@@ -41,10 +42,10 @@ fun AppNavHost(
         navController = navController,
         startDestination = GrupoRotas.Inicio,
         modifier = modifier,
-        enterTransition = { transicoes.entrar(initialState.destination.cena(), targetState.destination.cena(), false) },
-        exitTransition = { transicoes.sair(initialState.destination.cena(), targetState.destination.cena()) },
-        popEnterTransition = { transicoes.entrar(initialState.destination.cena(), targetState.destination.cena(), true) },
-        popExitTransition = { transicoes.sair(initialState.destination.cena(), targetState.destination.cena()) },
+        enterTransition = { transicoes.entrar(initialState.cena(), targetState.cena(), voltando = false) },
+        exitTransition = { transicoes.sair(initialState.cena(), targetState.cena()) },
+        popEnterTransition = { transicoes.entrar(initialState.cena(), targetState.cena(), voltando = true) },
+        popExitTransition = { transicoes.sair(initialState.cena(), targetState.cena()) },
     ) {
         grupoGraph(
             navController = navController,
@@ -82,3 +83,6 @@ private fun Intent.descartarDeepLinkDoNavigation(): Boolean {
     chaves.forEach { removeExtra(it) }
     return tinha
 }
+
+/** A cena (Orla ou palco) em que a tela da entrada vive. */
+private fun NavBackStackEntry.cena(): CenaDaTela = destination.cena()

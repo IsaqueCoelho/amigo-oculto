@@ -13,7 +13,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
-    /** `Inicio` já decidiu a etapa da abertura (S9): a splash fica na tela até aqui, sem nenhum quadro de Meus grupos. */
+    /** `Inicio` já decidiu a etapa da abertura (S9): a splash fica até aqui, sem nenhum quadro de Meus grupos. */
     private var aberturaResolvida = false
 
     override fun onCreate(savedInstanceState: Bundle?) {

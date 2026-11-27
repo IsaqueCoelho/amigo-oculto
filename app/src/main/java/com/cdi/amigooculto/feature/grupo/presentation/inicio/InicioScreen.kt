@@ -28,14 +28,6 @@ import com.cdi.amigooculto.core.designsystem.templates.TemplateOrla
 import com.cdi.amigooculto.core.designsystem.templates.TemplatePalco
 import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
 
-/** O que "Meus grupos" faz para fora dela: o grafo e o `AppNavHost` traduzem cada um em rota. */
-class InicioAcoes(
-    val aoAbrirGrupo: (grupoId: String) -> Unit,
-    val aoAbrirPassagem: (grupoId: String) -> Unit,
-    val aoCriarGrupo: () -> Unit,
-    val aoResolverAbertura: () -> Unit,
-)
-
 /**
  * Liga o [InicioViewModel] à tela: leva à etapa decidida na abertura (S9), abre o Novo grupo depois de "Começar outro
  * grupo" e avisa que a abertura foi resolvida (o splash sai).

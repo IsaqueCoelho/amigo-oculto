@@ -40,6 +40,7 @@ import com.cdi.amigooculto.core.designsystem.componentes.ProgressCount
 import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
 import com.cdi.amigooculto.feature.grupo.domain.TAMANHO_MAXIMO_DO_NOME
 import com.cdi.amigooculto.feature.grupo.presentation.textoDePessoas
+import com.cdi.amigooculto.feature.grupo.presentation.textoDoProgresso
 
 /** A mensagem de [ErroDoCampo], com as strings da spec (tela 3, "erros do campo"). */
 @Composable
@@ -116,7 +117,7 @@ private fun CampoDeParticipante(estado: ParticipantesUiState, acoes: Participant
             aoMudar = acoes.aoMudarCampo,
             rotulo = stringResource(R.string.grupo_campo_rotulo),
             modifier = Modifier.weight(1f).focusRequester(foco),
-            apoio = stringResource(if (estado.limiteAtingido) R.string.grupo_erro_limite else R.string.grupo_campo_apoio),
+            apoio = stringResource(apoioDoCampo(estado)),
             erro = estado.erroDoCampo?.texto(),
             limite = TAMANHO_MAXIMO_DO_NOME,
             enabled = !estado.limiteAtingido,
@@ -166,7 +167,7 @@ private fun BlocoDeStatus(estado: ParticipantesUiState) {
             ProgressCount(
                 feitos = estado.revelaram,
                 total = estado.total.coerceAtLeast(1),
-                rotulo = stringResource(R.string.grupo_progresso, estado.revelaram, estado.total),
+                rotulo = textoDoProgresso(estado.revelaram, estado.total),
                 rotuloDeConclusao = stringResource(R.string.grupo_todos_revelaram),
             )
             Text(
@@ -177,3 +178,6 @@ private fun BlocoDeStatus(estado: ParticipantesUiState) {
         }
     }
 }
+
+private fun apoioDoCampo(estado: ParticipantesUiState): Int =
+    if (estado.limiteAtingido) R.string.grupo_erro_limite else R.string.grupo_campo_apoio

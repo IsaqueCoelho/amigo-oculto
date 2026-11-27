@@ -20,7 +20,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.unit.dp
 import com.cdi.amigooculto.R
 import com.cdi.amigooculto.core.designsystem.componentes.AmigoChipTom
 import com.cdi.amigooculto.core.designsystem.componentes.AmigoIcon
@@ -31,26 +30,12 @@ import com.cdi.amigooculto.core.designsystem.componentes.StatusChip
 import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
 import kotlinx.coroutines.delay
 
-/** Medidas do item de participante que o tema não nomeia. */
-internal object ParticipanteItemDefaults {
-    /** O contorno `error` de 2 dp do item existente que pisca quando se tenta repetir o nome (DS §5.3). */
-    val EspessuraDoDestaque = 2.dp
-
-    /** Quantas vezes o contorno pisca (2 × `base`). */
-    const val PISCADAS = 2
-
-    /** Com "Remover animações" o contorno fica fixo por 1 s. */
-    const val DESTAQUE_FIXO_MS = 1_000L
-
-    /** O item novo entra descendo 8 dp (`space.2`). */
-    val DescidaDaEntrada = 8.dp
-}
-
 /**
  * Item de participante na montagem (DS §5.3): líder `person`, nome e `delete` ("Remover Ana") no final; tocar no nome
  * abre o sheet "Editar nome". Compõe o `AmigoListItem`. Quando [destacar] é este item, ele rola até a tela e o contorno
  * `error` pisca duas vezes (nome repetido); quando [entra], aparece com fade e descendo 8 dp (`base decelerate`).
  */
+@Suppress("LongParameterList") // TASK-013: item Compose, um callback por ação do item.
 @Composable
 internal fun ParticipanteItemMontagem(
     participante: ParticipanteUi,
@@ -91,7 +76,7 @@ private fun entradaDoItem(): EnterTransition {
     }
 }
 
-/** Rola até o item quando [destacar] chega e pisca o contorno `error` duas vezes (fixo por 1 s se reduzir movimento). */
+/** Rola até o item quando [destacar] chega e pisca o contorno `error` 2 vezes (fixo por 1 s se reduzir movimento). */
 @Composable
 private fun ItemQuePisca(destacar: DestaqueDoItem?, conteudo: @Composable () -> Unit) {
     val requisitor = remember { BringIntoViewRequester() }
@@ -146,7 +131,11 @@ internal fun ParticipanteItemSorteado(participante: ParticipanteUi, modifier: Mo
             if (participante.revelou) {
                 StatusChip(stringResource(R.string.grupo_chip_revelou), AmigoIcons.Check, AmigoChipTom.Sucesso)
             } else {
-                StatusChip(stringResource(R.string.grupo_chip_pendente), AmigoIcons.HourglassEmpty, AmigoChipTom.Contorno)
+                StatusChip(
+                    stringResource(R.string.grupo_chip_pendente),
+                    AmigoIcons.HourglassEmpty,
+                    AmigoChipTom.Contorno,
+                )
             }
         },
     )

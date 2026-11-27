@@ -35,7 +35,7 @@ class CasosDeUsoDoGrupo(
  * sorteio são do domínio, que devolve [ErroGrupo]; aqui só se escolhe o que mostrar. Nenhum erro apaga o que a pessoa
  * digitou. Uma falha ao salvar vira o banner "Tentar de novo", que repete a última ação.
  */
-@Suppress("TooManyFunctions") // TASK-013: ViewModel da tela Grupo, uma função por ação (campo, remover, editar, sortear).
+@Suppress("TooManyFunctions") // TASK-013: ViewModel da tela Grupo, uma função por ação da tela.
 class ParticipantesViewModel(private val grupoId: String, private val casos: CasosDeUsoDoGrupo) : ViewModel() {
     private val _estado = MutableStateFlow(ParticipantesUiState())
     val estado: StateFlow<ParticipantesUiState> = _estado.asStateFlow()
@@ -47,12 +47,13 @@ class ParticipantesViewModel(private val grupoId: String, private val casos: Cas
     init {
         viewModelScope.launch {
             casos.observarGrupo(grupoId).collect { grupo ->
-                _estado.update { if (grupo == null) it.copy(carregando = false, naoEncontrado = true) else it.com(grupo) }
+                _estado.update { estadoAtual -> estadoAtual.comOGrupo(grupo) }
             }
         }
     }
 
-    private fun ParticipantesUiState.com(grupo: Grupo): ParticipantesUiState {
+    private fun ParticipantesUiState.comOGrupo(grupo: Grupo?): ParticipantesUiState {
+        if (grupo == null) return copy(carregando = false, naoEncontrado = true)
         val etapa = when (grupo.situacao) {
             Situacao.Montando -> EtapaDoGrupo.Montando
             is Situacao.Sorteado -> EtapaDoGrupo.Sorteado
@@ -172,7 +173,8 @@ class ParticipantesViewModel(private val grupoId: String, private val casos: Cas
     }
 
     fun mudarEdicao(texto: String) = _estado.update {
-        it.copy(edicao = it.edicao?.copy(texto = texto.take(TAMANHO_MAXIMO_DO_NOME), erro = null, falhaAoSalvar = false))
+        val aparado = texto.take(TAMANHO_MAXIMO_DO_NOME)
+        it.copy(edicao = it.edicao?.copy(texto = aparado, erro = null, falhaAoSalvar = false))
     }
 
     fun cancelarEdicao() = _estado.update { it.copy(edicao = null) }
@@ -182,7 +184,6 @@ class ParticipantesViewModel(private val grupoId: String, private val casos: Cas
         viewModelScope.launch {
             when (val resultado = casos.editarParticipante(grupoId, edicao.id, edicao.texto)) {
                 is ResultadoGrupo.Ok -> _estado.update { it.copy(edicao = null) }
-
                 is ResultadoGrupo.Erro -> _estado.update { it.copy(edicao = edicao.comErro(resultado.erro)) }
             }
         }
@@ -190,11 +191,8 @@ class ParticipantesViewModel(private val grupoId: String, private val casos: Cas
 
     private fun EdicaoDeNome.comErro(erro: ErroGrupo): EdicaoDeNome? = when (erro) {
         ErroGrupo.NomeVazio -> copy(erro = ErroDoCampo.Vazio)
-
         ErroGrupo.NomeRepetido -> copy(erro = ErroDoCampo.Repetido(participanteComONome(texto)?.nome ?: texto.trim()))
-
         ErroGrupo.FalhaAoSalvar -> copy(falhaAoSalvar = true)
-
         else -> null
     }
 
@@ -215,9 +213,7 @@ class ParticipantesViewModel(private val grupoId: String, private val casos: Cas
 
                 is ResultadoGrupo.Erro -> when (val erro = resultado.erro) {
                     is ErroGrupo.SorteioImpossivel -> _estado.update { it.copy(motivoDaFalhaDoSorteio = erro.motivo) }
-
                     ErroGrupo.FalhaAoSalvar -> falhouAoSalvar { confirmarSorteio() }
-
                     else -> Unit
                 }
             }

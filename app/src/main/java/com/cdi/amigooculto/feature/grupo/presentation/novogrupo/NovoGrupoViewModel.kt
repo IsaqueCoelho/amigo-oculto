@@ -46,7 +46,7 @@ class NovoGrupoViewModel(private val criarGrupo: CriarGrupo) : ViewModel() {
         it.copy(nome = texto.take(TAMANHO_MAXIMO_DO_NOME), erroDoNome = false, falhaAoSalvar = false)
     }
 
-    /** O campo perdeu o foco: só com espaços o nome é inválido e o erro aparece (validação ao sair, nunca a cada tecla). */
+    /** O campo perdeu o foco: só com espaços o nome é inválido e o erro aparece (ao sair, nunca a cada tecla). */
     fun aoSairDoCampo() = _estado.update {
         it.copy(erroDoNome = it.nome.isNotEmpty() && !it.temTexto)
     }

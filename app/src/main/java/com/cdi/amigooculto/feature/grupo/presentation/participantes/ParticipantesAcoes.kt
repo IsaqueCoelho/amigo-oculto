@@ -1,0 +1,23 @@
+package com.cdi.amigooculto.feature.grupo.presentation.participantes
+
+/**
+ * Tudo o que a tela Grupo pode pedir. As ações de dados vão ao [ParticipantesViewModel]; [aoVoltar] e
+ * [aoAbrirPassagem] são navegação (o grafo e o `AppNavHost` as traduzem em rota).
+ */
+@Suppress("LongParameterList") // TASK-013: uma ação por botão da tela; o agrupamento seria só indireção.
+class ParticipantesAcoes(
+    val aoVoltar: () -> Unit,
+    val aoAbrirPassagem: () -> Unit,
+    val aoMudarCampo: (String) -> Unit,
+    val aoAdicionar: () -> Unit,
+    val aoEditar: (participanteId: String) -> Unit,
+    val aoRemover: (participanteId: String) -> Unit,
+    val aoTentarDeNovo: () -> Unit,
+    val aoPedirSorteio: () -> Unit,
+    val aoCancelarSorteio: () -> Unit,
+    val aoConfirmarSorteio: () -> Unit,
+    val aoFecharFalhaDoSorteio: () -> Unit,
+    val aoMudarEdicao: (String) -> Unit,
+    val aoSalvarEdicao: () -> Unit,
+    val aoCancelarEdicao: () -> Unit,
+)

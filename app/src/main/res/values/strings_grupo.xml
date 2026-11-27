@@ -15,7 +15,10 @@
         <item quantity="one">%d pessoa</item>
         <item quantity="other">%d pessoas</item>
     </plurals>
-    <string name="grupo_progresso">%1$d de %2$d revelaram</string>
+    <plurals name="grupo_progresso">
+        <item quantity="one">%1$d de %2$d revelou</item>
+        <item quantity="other">%1$d de %2$d revelaram</item>
+    </plurals>
     <string name="grupo_todos_revelaram">Todos revelaram</string>
     <string name="grupo_status_montando">Montando</string>
     <string name="grupo_status_sorteado">Sorteado</string>
@@ -30,9 +33,6 @@
     <string name="grupo_inicio_privacidade">Sem conta e sem internet: tudo fica só neste aparelho.</string>
     <string name="grupo_inicio_titulo">Meus grupos</string>
     <string name="grupo_inicio_comecar_outro">Começar outro grupo</string>
-    <string name="grupo_cartao_estado_montando">montando</string>
-    <string name="grupo_cartao_estado_sorteado">sorteado</string>
-    <string name="grupo_cartao_estado_concluido">concluído</string>
 
     <!-- Tela 12 · Começar outro grupo (W1) -->
     <string name="grupo_outro_titulo">Começar outro grupo?</string>
@@ -87,7 +87,10 @@
 
     <!-- Tela 6 · Sortear agora? · Não deu para sortear -->
     <string name="grupo_sortear_titulo">Sortear agora?</string>
-    <string name="grupo_sortear_corpo">%d pessoas entram no sorteio. Depois dele, a lista fica travada.</string>
+    <plurals name="grupo_sortear_corpo">
+        <item quantity="one">%d pessoa entra no sorteio. Depois dele, a lista fica travada.</item>
+        <item quantity="other">%d pessoas entram no sorteio. Depois dele, a lista fica travada.</item>
+    </plurals>
     <string name="grupo_sortear_corpo_w1">Para mudar alguém, só começando outro grupo.</string>
     <string name="grupo_sortear_revisar">Revisar</string>
     <string name="grupo_falha_titulo">Não deu para sortear</string>

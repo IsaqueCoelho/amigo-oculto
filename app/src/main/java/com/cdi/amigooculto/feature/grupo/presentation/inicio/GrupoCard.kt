@@ -21,7 +21,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.cdi.amigooculto.R
 import com.cdi.amigooculto.core.designsystem.componentes.AmigoChipTom
 import com.cdi.amigooculto.core.designsystem.componentes.AmigoIcons
@@ -31,20 +30,7 @@ import com.cdi.amigooculto.core.designsystem.componentes.StatusChip
 import com.cdi.amigooculto.core.designsystem.componentes.anelDeFoco
 import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
 import com.cdi.amigooculto.feature.grupo.presentation.textoDePessoas
-
-/** Medidas do cartão do grupo (DS §5.3) que o tema não nomeia. */
-internal object GrupoCardDefaults {
-    /** A faixa da orla no topo do cartão: 4 dp de degradê `primary → secondary → tertiary`, decorativa. */
-    val AlturaDaFaixa = 4.dp
-
-    /** Borda de 1 dp `outline-variant`, só no tema claro. */
-    val EspessuraDaBorda = 1.dp
-
-    /** Nível 2 do §4.5: sombra só no claro; no escuro o tom `surface-container` já separa. */
-    const val NIVEL_DE_ELEVACAO = 2
-
-    const val LINHAS_DO_NOME = 2
-}
+import com.cdi.amigooculto.feature.grupo.presentation.textoDoProgresso
 
 /**
  * Cartão do grupo (DS §5.3, feature `grupo`): `surface-container`, raio `lg`, padding 20, borda de 1 dp só no claro,
@@ -84,7 +70,7 @@ internal fun GrupoCard(grupo: GrupoResumo, aoClicar: () -> Unit, modifier: Modif
                     ProgressCount(
                         feitos = grupo.revelaram,
                         total = grupo.pessoas,
-                        rotulo = stringResource(R.string.grupo_progresso, grupo.revelaram, grupo.pessoas),
+                        rotulo = textoDoProgresso(grupo.revelaram, grupo.pessoas),
                         rotuloDeConclusao = stringResource(R.string.grupo_todos_revelaram),
                     )
                 }
@@ -137,7 +123,7 @@ private fun descricaoDoCartao(grupo: GrupoResumo): String {
 
         SituacaoDoCartao.Sorteado -> {
             partes += stringResource(R.string.grupo_status_sorteado).lowercase()
-            partes += stringResource(R.string.grupo_progresso, grupo.revelaram, grupo.pessoas)
+            partes += textoDoProgresso(grupo.revelaram, grupo.pessoas)
         }
 
         SituacaoDoCartao.Concluido -> partes += stringResource(R.string.grupo_status_concluido).lowercase()

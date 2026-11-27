@@ -18,6 +18,7 @@ internal enum class CenaDaTela { Orla, Palco }
 /** A cena do destino: Passagem, Vez e Fim são o palco; o resto é Orla. */
 internal fun NavDestination?.cena(): CenaDaTela = when {
     this == null -> CenaDaTela.Orla
+
     hasRoute<RevelacaoRotas.Passagem>() || hasRoute<RevelacaoRotas.Vez>() || hasRoute<RevelacaoRotas.Fim>() ->
         CenaDaTela.Palco
 

@@ -22,3 +22,15 @@ internal fun Resources.plural(@PluralsRes id: Int, quantidade: Int, vararg argum
 @ReadOnlyComposable
 internal fun textoDePessoas(quantidade: Int): String =
     LocalResources.current.plural(R.plurals.grupo_pessoas, quantidade, quantidade)
+
+/** "3 de 7 revelaram" (o plural vem do total de pessoas). */
+@Composable
+@ReadOnlyComposable
+internal fun textoDoProgresso(revelaram: Int, total: Int): String =
+    LocalResources.current.plural(R.plurals.grupo_progresso, total, revelaram, total)
+
+/** "7 pessoas entram no sorteio. Depois dele, a lista fica travada." */
+@Composable
+@ReadOnlyComposable
+internal fun textoDoSorteio(total: Int): String =
+    LocalResources.current.plural(R.plurals.grupo_sortear_corpo, total, total)

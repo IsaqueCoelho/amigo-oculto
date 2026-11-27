@@ -113,7 +113,11 @@ private fun CampoDoNome(
         modifier = Modifier
             .focusRequester(foco)
             .onFocusChanged {
-                if (it.isFocused) jaTeveFoco = true else if (jaTeveFoco) aoSairDoCampo()
+                if (it.isFocused) {
+                    jaTeveFoco = true
+                } else if (jaTeveFoco) {
+                    aoSairDoCampo()
+                }
             },
         apoio = stringResource(R.string.grupo_novo_apoio),
         erro = if (estado.erroDoNome) stringResource(R.string.grupo_novo_erro_vazio) else null,
