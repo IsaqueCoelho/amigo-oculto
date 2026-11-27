@@ -11,20 +11,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
 import kotlin.math.min
 
-/** Anel de foco do sistema (DS §4.7): traço de 2 dp, folga de 2 dp e o raio do componente mais a folga. */
-object AnelDeFocoDefaults {
-    val Espessura: Dp = 2.dp
-    val Folga: Dp = 2.dp
-}
-
 /**
- * Anel `focus-ring` em volta do componente quando ele tem o foco (teclado, D-pad, switch access): 2 dp de traço com 2 dp
- * de folga e o mesmo raio mais a folga. A camada de 10 % do foco sozinha não basta (DS §4.7). [raio] é o raio dos
- * cantos do componente (use `AmigoTheme.radius.full` para pílula); o anel é desenhado fora dos limites do componente.
+ * Anel `focus-ring` em volta do componente quando ele tem o foco (teclado, D-pad, switch access): 2 dp de traço
+ * com 2 dp de folga e o mesmo raio mais a folga. A camada de 10 % do foco sozinha não basta (DS §4.7). [raio] é o
+ * raio dos cantos do componente (`AmigoTheme.radius.full` para pílula); o anel é desenhado fora dos limites dele.
  */
 @Composable
 fun Modifier.anelDeFoco(interactionSource: InteractionSource, raio: Dp): Modifier {

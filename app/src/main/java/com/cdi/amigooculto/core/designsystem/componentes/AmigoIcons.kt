@@ -70,6 +70,7 @@ fun AmigoIcon(
  * Ícone sozinho = botão de 48 dp com [contentDescription] no verbo ("Remover Ana"), alvo mínimo do sistema e o anel
  * `focus-ring` no foco por teclado/D-pad (DS §5.1).
  */
+@Suppress("LongParameterList") // TASK-010: API de componente Compose, todos os parametros nomeados e com padrao.
 @Composable
 fun AmigoIconButton(
     @DrawableRes icone: Int,

@@ -24,28 +24,15 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
 import com.cdi.amigooculto.core.designsystem.theme.GlowMode
 import com.cdi.amigooculto.core.designsystem.theme.brilhoDeCaixa
 import kotlin.math.roundToInt
 
-/** Medidas do estado vazio (DS §5.2 e adição "EmptyState compacto" da spec de telas). */
-object EmptyStateDefaults {
-    /** Arte do estado vazio padrão. */
-    val Arte: Dp = 120.dp
-
-    /** Arte da variante compacta, para quando o campo que resolve o vazio está logo acima. */
-    val ArteCompacta: Dp = 72.dp
-
-    /** Onde o conteúdo se ancora na altura livre. */
-    const val ANCORAGEM_VERTICAL: Float = 0.4f
-}
-
 /**
  * Arte de linha do estado vazio (sol retrô e palmeira): decorativa (sem `contentDescription`), traço de 3 dp em
- * `letreiro-primary` e brilho `soft` em `glow-primary`: aceso no escuro, pintado (deslocado 2 dp) no claro, sem brilho no
- * modo plano.
+ * `letreiro-primary` e brilho `soft` em `glow-primary`: aceso no escuro, pintado (deslocado 2 dp) no claro, sem
+ * brilho no modo plano.
  */
 @Composable
 fun AmigoArteDoVazio(tamanho: Dp, modifier: Modifier = Modifier) {
@@ -56,7 +43,13 @@ fun AmigoArteDoVazio(tamanho: Dp, modifier: Modifier = Modifier) {
             .size(tamanho)
             .then(
                 if (glow.mode == GlowMode.Lit) {
-                    Modifier.brilhoDeCaixa(glow, glow.soft, AmigoTheme.colors.glowPrimary, CircleShape, AmigoTheme.escuro)
+                    Modifier.brilhoDeCaixa(
+                        glow = glow,
+                        nivel = glow.soft,
+                        cor = AmigoTheme.colors.glowPrimary,
+                        forma = CircleShape,
+                        escuro = AmigoTheme.escuro,
+                    )
                 } else {
                     Modifier
                 },
@@ -89,6 +82,7 @@ private fun ArteDeLinha(cor: Color, modifier: Modifier) {
  * Centralizado e ancorado a 40 % da altura livre; o [compacto] tem padding 16/24 e arte de 72 dp, para quando o campo
  * que resolve o vazio está logo acima. A arte é decorativa e o brilho nunca pulsa.
  */
+@Suppress("LongParameterList") // TASK-010: API de componente Compose, todos os parametros nomeados e com padrao.
 @Composable
 fun EmptyState(
     arte: @Composable (Dp) -> Unit,

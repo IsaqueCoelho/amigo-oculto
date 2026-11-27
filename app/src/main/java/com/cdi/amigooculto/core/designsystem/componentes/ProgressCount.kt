@@ -11,9 +11,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.progressBarRangeInfo
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
@@ -24,17 +24,11 @@ import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
  * [total], o ícone `check_circle` com o [rotuloDeConclusao] no lugar do rótulo. Os textos vêm do chamador
  * ([rotulo] = "3 de 7 revelaram", [rotuloDeConclusao] = "Todos revelaram"): o componente não conhece o produto.
  *
- * Semântica: `progressBarRangeInfo` e `stateDescription` = [rotulo] num único nó. Ao mudar, a barra anima e o texto troca
- * com fade de 120 ms.
+ * Semântica: `progressBarRangeInfo` e `stateDescription` = [rotulo] num único nó. Ao mudar, a barra anima e o
+ * texto troca com fade de 120 ms.
  */
 @Composable
-fun ProgressCount(
-    feitos: Int,
-    total: Int,
-    rotulo: String,
-    rotuloDeConclusao: String,
-    modifier: Modifier = Modifier,
-) {
+fun ProgressCount(feitos: Int, total: Int, rotulo: String, rotuloDeConclusao: String, modifier: Modifier = Modifier) {
     val c = AmigoTheme.componentColors
     val concluido = feitos == total
     Column(

@@ -1,6 +1,5 @@
 package com.cdi.amigooculto.core.designsystem.componentes
 
-import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.RowScope
@@ -17,14 +16,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import com.cdi.amigooculto.R
 import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
-
-/** O que o ícone de navegação da app bar faz: voltar (`arrow_back`) ou fechar (`close`). */
-enum class AmigoNavegacao(@get:DrawableRes val icone: Int, val descricao: Int) {
-    Voltar(AmigoIcons.ArrowBack, R.string.ds_voltar),
-    Fechar(AmigoIcons.Close, R.string.ds_fechar),
-}
 
 /**
  * App bar pequena (DS §5.2): 64 dp, [titulo] em `titleLarge` à esquerda como título de tela, ícone de navegação de
@@ -32,6 +24,7 @@ enum class AmigoNavegacao(@get:DrawableRes val icone: Int, val descricao: Int) {
  * transparente sobre a faixa de céu e vira `surface-container` com [rolado] (o conteúdo rolou por baixo), em `fast`.
  * Nunca é letreiro: o letreiro é do palco.
  */
+@Suppress("LongParameterList") // TASK-010: API de componente Compose, todos os parametros nomeados e com padrao.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AmigoTopBar(

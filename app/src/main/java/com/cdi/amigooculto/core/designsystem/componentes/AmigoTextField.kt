@@ -18,10 +18,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.platform.PlatformTextInputInterceptor
 import androidx.compose.ui.platform.PlatformTextInputMethodRequest
 import androidx.compose.ui.platform.PlatformTextInputSession
-import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.error
@@ -109,7 +109,6 @@ fun AmigoTextField(
     val componentes = AmigoTheme.componentColors
     val comErro = erro != null
     val alturaMinima = AmigoTheme.layout.buttonHeight
-    val borda = AnelDoCampo
     val cursor = if (comErro) componentes.textfieldOutlineError else componentes.textfieldOutlineFocused
     val campo: @Composable () -> Unit = {
         BasicTextField(
@@ -148,22 +147,30 @@ fun AmigoTextField(
                         null
                     },
                     colors = cores,
-                    container = {
-                        OutlinedTextFieldDefaults.Container(
-                            enabled = enabled,
-                            isError = comErro,
-                            interactionSource = interacao,
-                            colors = cores,
-                            shape = MaterialTheme.shapes.medium,
-                            focusedBorderThickness = borda.focado,
-                            unfocusedBorderThickness = if (comErro) borda.focado else borda.repouso,
-                        )
-                    },
+                    container = { ContornoDoCampo(enabled, comErro, interacao, cores) },
                 )
             },
         )
     }
     InterceptPlatformTextInput(SemAprendizadoPersonalizado, campo)
+}
+
+@Composable
+private fun ContornoDoCampo(
+    enabled: Boolean,
+    comErro: Boolean,
+    interacao: MutableInteractionSource,
+    cores: TextFieldColors,
+) {
+    OutlinedTextFieldDefaults.Container(
+        enabled = enabled,
+        isError = comErro,
+        interactionSource = interacao,
+        colors = cores,
+        shape = MaterialTheme.shapes.medium,
+        focusedBorderThickness = AnelDoCampo.focado,
+        unfocusedBorderThickness = if (comErro) AnelDoCampo.focado else AnelDoCampo.repouso,
+    )
 }
 
 /** Espessuras do contorno: 1 dp em repouso e 2 dp com foco ou erro (DS §5.1). */
@@ -198,6 +205,7 @@ private fun FimDoCampo(comErro: Boolean, comTexto: Boolean, aoLimpar: () -> Unit
 
 @Composable
 private fun ApoioDoCampo(erro: String?, apoio: String?, tamanho: Int, limite: Int?) {
+    val c = AmigoTheme.componentColors
     Row(modifier = Modifier.fillMaxWidth()) {
         val mensagem = erro ?: apoio
         if (mensagem != null) {
@@ -212,7 +220,7 @@ private fun ApoioDoCampo(erro: String?, apoio: String?, tamanho: Int, limite: In
             Text(
                 text = "$tamanho/$limite",
                 style = MaterialTheme.typography.labelSmall,
-                color = if (tamanho > limite) AmigoTheme.componentColors.textfieldError else AmigoTheme.componentColors.textfieldSupporting,
+                color = if (tamanho > limite) c.textfieldError else c.textfieldSupporting,
             )
         }
     }
@@ -228,13 +236,16 @@ internal object SemAprendizadoPersonalizado : PlatformTextInputInterceptor {
     override suspend fun interceptStartInputMethod(
         request: PlatformTextInputMethodRequest,
         nextHandler: PlatformTextInputSession,
-    ): Nothing = nextHandler.startInputMethod(
-        object : PlatformTextInputMethodRequest {
-            override fun createInputConnection(outAttributes: EditorInfo): InputConnection {
-                val conexao = request.createInputConnection(outAttributes)
-                outAttributes.imeOptions = outAttributes.imeOptions or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
-                return conexao
-            }
-        },
-    )
+    ): Nothing = nextHandler.startInputMethod(PedidoSemAprendizado(request))
+}
+
+/** O pedido original do Compose com `IME_FLAG_NO_PERSONALIZED_LEARNING` somado ao `EditorInfo`. */
+@OptIn(ExperimentalComposeUiApi::class)
+private class PedidoSemAprendizado(private val original: PlatformTextInputMethodRequest) :
+    PlatformTextInputMethodRequest {
+    override fun createInputConnection(outAttributes: EditorInfo): InputConnection {
+        val conexao = original.createInputConnection(outAttributes)
+        outAttributes.imeOptions = outAttributes.imeOptions or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
+        return conexao
+    }
 }

@@ -16,21 +16,7 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
-
-/** Medidas da barra de progresso (DS §5.1). */
-object ProgressoBarraDefaults {
-    /** Altura da barra, raio total. */
-    val Altura: Dp = 8.dp
-
-    /** Até este total a barra é segmentada (um segmento por item); acima, contínua. */
-    const val MAXIMO_SEGMENTADO: Int = 12
-
-    /** Folga entre segmentos. */
-    val FolgaDosSegmentos: Dp = 4.dp
-}
 
 /**
  * Barra de progresso do sistema (DS §5.1): 8 dp, trilho `surface-container-highest`, indicador `primary`. Até
@@ -78,7 +64,8 @@ fun ProgressoBarra(feitos: Int, total: Int, modifier: Modifier = Modifier, descr
         Canvas(base) {
             val raio = CornerRadius(size.height / 2f)
             drawRoundRect(color = c.progressTrack, cornerRadius = raio)
-            drawRoundRect(color = c.progressIndicator, size = Size(size.width * preenchido, size.height), cornerRadius = raio)
+            val largura = size.width * preenchido
+            drawRoundRect(color = c.progressIndicator, size = Size(largura, size.height), cornerRadius = raio)
         }
     }
 }

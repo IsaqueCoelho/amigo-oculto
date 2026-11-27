@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LocalContentColor
@@ -132,7 +132,7 @@ object AmigoButtonDefaults {
  *   a largura, ignora toques e anuncia o estado. O indicador só aparece se a operação passar de 150 ms.
  * - **Foco**: anel `focus-ring` de 2 dp com 2 dp de folga; **pressionado**: escala 0,98 com `spring.press`, parada com
  *   "Remover animações".
- * - [brilho] liga o `glow.soft` na variante Primário, só no tema escuro: use no foco do palco, nunca em dois botões.
+ * - [brilho] liga o `glow.soft` na variante Primário, só no tema escuro: use no foco do palco, nunca em dois.
  *
  * O [tamanho] `L` ocupa a largura da coluna; `M` ajusta ao conteúdo. A altura cresce com a escala da fonte.
  */
@@ -196,6 +196,42 @@ private fun rememberCarregandoVisivel(carregando: Boolean): Boolean {
     return visivel && carregando
 }
 
+/** Aparência dinâmica do botão: escala ao pressionar, largura travada ao carregar, brilho, anel de foco e semântica. */
+@Composable
+private fun Modifier.estiloDoBotao(
+    cheio: Boolean,
+    brilho: Boolean,
+    carregando: Boolean,
+    rotuloCarregando: String?,
+    interacao: MutableInteractionSource,
+): Modifier {
+    val motion = AmigoTheme.motion
+    val pressionado by interacao.collectIsPressedAsState()
+    val escala by animateFloatAsState(
+        targetValue = if (pressionado && !motion.reduceMotion) AmigoButtonDefaults.ESCALA_PRESSIONADO else 1f,
+        animationSpec = motion.springPress(),
+        label = "escalaDoBotao",
+    )
+    val densidade = LocalDensity.current
+    var larguraNatural by remember { mutableStateOf<Dp?>(null) }
+    val travada = larguraNatural?.takeIf { carregando }
+    val altura = if (cheio) AmigoTheme.layout.buttonHeight else AmigoTheme.layout.buttonHeightCompact
+    return this
+        .then(if (cheio) Modifier.fillMaxWidth() else Modifier)
+        .then(if (brilho && AmigoTheme.escuro) brilhoDoBotao() else Modifier)
+        .graphicsLayer {
+            scaleX = escala
+            scaleY = escala
+        }
+        .anelDeFoco(interacao, AmigoTheme.radius.full)
+        .onSizeChanged { if (!carregando) larguraNatural = with(densidade) { it.width.toDp() } }
+        .then(if (travada != null) Modifier.width(travada) else Modifier)
+        .heightIn(min = altura)
+        .defaultMinSize(minWidth = AmigoButtonDefaults.LarguraMinima)
+        .semantics { if (carregando) stateDescription = rotuloCarregando.orEmpty() }
+}
+
+@Suppress("LongParameterList") // TASK-010: composable privado que junta os estados do botao num so lugar.
 @Composable
 private fun CorpoDoBotao(
     texto: String,
@@ -209,31 +245,8 @@ private fun CorpoDoBotao(
     brilho: Boolean,
     interacao: MutableInteractionSource,
 ) {
-    val motion = AmigoTheme.motion
-    val pressionado by interacao.collectIsPressedAsState()
-    val escala by animateFloatAsState(
-        targetValue = if (pressionado && !motion.reduceMotion) AmigoButtonDefaults.ESCALA_PRESSIONADO else 1f,
-        animationSpec = motion.springPress(),
-        label = "escalaDoBotao",
-    )
-    val densidade = LocalDensity.current
-    var larguraNatural by remember { mutableStateOf<Dp?>(null) }
     val cheio = tamanho == AmigoButtonSize.L
-    val altura = if (cheio) AmigoTheme.layout.buttonHeight else AmigoTheme.layout.buttonHeightCompact
-    val travada = larguraNatural?.takeIf { carregando }
-    val modificador = Modifier
-        .then(if (cheio) Modifier.fillMaxWidth() else Modifier)
-        .then(if (brilho && AmigoTheme.escuro) brilhoDoBotao() else Modifier)
-        .graphicsLayer {
-            scaleX = escala
-            scaleY = escala
-        }
-        .anelDeFoco(interacao, AmigoTheme.radius.full)
-        .onSizeChanged { if (!carregando) larguraNatural = with(densidade) { it.width.toDp() } }
-        .then(if (travada != null) Modifier.width(travada) else Modifier)
-        .heightIn(min = altura)
-        .defaultMinSize(minWidth = AmigoButtonDefaults.LarguraMinima)
-        .semantics { if (carregando) stateDescription = rotuloCarregando.orEmpty() }
+    val modificador = Modifier.estiloDoBotao(cheio, brilho, carregando, rotuloCarregando, interacao)
     val espacamento = AmigoTheme.spacing
     val margem = if (variante == AmigoButtonVariant.Texto) {
         PaddingValues(espacamento.s3)
@@ -241,37 +254,41 @@ private fun CorpoDoBotao(
         PaddingValues(horizontal = if (cheio) espacamento.s6 else espacamento.s5, vertical = espacamento.s3)
     }
     val cores = AmigoButtonDefaults.cores(variante)
-    val conteudo: @Composable () -> Unit = { RotuloDoBotao(texto, icone, carregando, rotuloCarregando) }
+    val conteudo: @Composable RowScope.() -> Unit = { RotuloDoBotao(texto, icone, carregando, rotuloCarregando) }
+    val forma = AmigoButtonDefaults.Shape
     when (variante) {
         AmigoButtonVariant.Secundario -> FilledTonalButton(
             onClick = onClick,
             modifier = modificador,
             enabled = enabled,
-            shape = AmigoButtonDefaults.Shape,
+            shape = forma,
             colors = cores,
             contentPadding = margem,
             interactionSource = interacao,
-        ) { conteudo() }
+            content = conteudo,
+        )
 
         AmigoButtonVariant.Texto -> TextButton(
             onClick = onClick,
             modifier = modificador,
             enabled = enabled,
-            shape = AmigoButtonDefaults.Shape,
+            shape = forma,
             colors = cores,
             contentPadding = margem,
             interactionSource = interacao,
-        ) { conteudo() }
+            content = conteudo,
+        )
 
         else -> Button(
             onClick = onClick,
             modifier = modificador,
             enabled = enabled,
-            shape = AmigoButtonDefaults.Shape,
+            shape = forma,
             colors = cores,
             contentPadding = margem,
             interactionSource = interacao,
-        ) { conteudo() }
+            content = conteudo,
+        )
     }
 }
 

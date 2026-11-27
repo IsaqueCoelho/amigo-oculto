@@ -18,21 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
-
-/** Medidas do item de lista (DS §5.2). */
-object AmigoListItemDefaults {
-    /** Tamanho do slot líder. */
-    val TamanhoDoLider: Dp = 24.dp
-
-    /** Elevação do item: nível 1 (sombra de 1 dp no claro; no escuro o tom `surface-container-low` já separa). */
-    const val NIVEL_DE_ELEVACAO: Int = 1
-
-    /** Linhas do título antes das reticências. */
-    const val LINHAS_DO_TITULO: Int = 2
-}
 
 /**
  * Item de lista base (DS §5.2): no mínimo 64 dp, container `surface-container-low`, raio `md`, padding 16/12 e

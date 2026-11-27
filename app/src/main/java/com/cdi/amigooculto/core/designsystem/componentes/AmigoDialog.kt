@@ -34,29 +34,15 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
 
-/** Medidas e forma do diálogo (DS §5.3). */
-object AmigoDialogDefaults {
-    /** Largura mínima do container: 280 dp. */
-    val LarguraMinima: Dp = 280.dp
-
-    /** Forma do diálogo: `extraLarge` (raio `xl`, 32 dp). */
-    val shape
-        @Composable get() = MaterialTheme.shapes.extraLarge
-
-    /** Escala inicial da entrada (fade + escala 0,92 → 1). */
-    const val ESCALA_DE_ENTRADA: Float = 0.92f
-}
-
 /**
- * Diálogo do sistema (DS §5.3): container `surface-container-high`, raio `xl`, padding 24, largura de 280 a 560 dp, ícone
- * opcional de 24 dp, [titulo] em `headlineSmall`, [corpo] em `bodyMedium` `on-surface-variant` e as ações à direita
- * (Texto "Cancelar" + Primário ou Perigo). Voltar e o toque fora (o `scrim` de 56 %) cancelam: [aoCancelar].
+ * Diálogo do sistema (DS §5.3): container `surface-container-high`, raio `xl`, padding 24, largura de 280 a 560 dp,
+ * ícone opcional de 24 dp, [titulo] em `headlineSmall`, [corpo] em `bodyMedium` `on-surface-variant` e as ações
+ * à direita (Texto "Cancelar" + Primário ou Perigo). Voltar e o toque fora (o `scrim` de 56 %) cancelam: [aoCancelar].
  *
  * **Destrutivo** ([destrutivo]): o botão de confirmação é o Perigo (`error`/`on-error`), o ícone padrão é `warning` e o
  * foco inicial vai para "Cancelar". O [titulo] deve nomear o objeto e a consequência ("Apagar o grupo Família 2026?"),
@@ -131,6 +117,7 @@ private fun CenaDoDialogo(aoCancelar: () -> Unit, conteudo: @Composable () -> Un
     }
 }
 
+@Suppress("LongParameterList") // TASK-010: API de componente Compose, todos os parametros nomeados e com padrao.
 @Composable
 private fun ContainerDoDialogo(
     modifier: Modifier,

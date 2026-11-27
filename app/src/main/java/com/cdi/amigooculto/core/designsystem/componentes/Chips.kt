@@ -39,6 +39,9 @@ object AmigoChipDefaults {
 
     /** Folga entre o ícone e o texto. */
     val Folga: Dp = 6.dp
+
+    /** Espessura do contorno do chip de tom [AmigoChipTom.Contorno]. */
+    val EspessuraDoContorno: Dp = 1.dp
 }
 
 private class CoresDoChip(val container: Color, val conteudo: Color, val contorno: BorderStroke?)
@@ -47,13 +50,20 @@ private class CoresDoChip(val container: Color, val conteudo: Color, val contorn
 private fun coresDoChip(tom: AmigoChipTom): CoresDoChip {
     val c = AmigoTheme.componentColors
     return when (tom) {
-        AmigoChipTom.Contorno -> CoresDoChip(Color.Transparent, c.chipPendenteLabel, BorderStroke(1.dp, c.chipPendenteOutline))
+        AmigoChipTom.Contorno -> CoresDoChip(
+            container = Color.Transparent,
+            conteudo = c.chipPendenteLabel,
+            contorno = BorderStroke(AmigoChipDefaults.EspessuraDoContorno, c.chipPendenteOutline),
+        )
+
         AmigoChipTom.Sucesso -> CoresDoChip(c.chipRevelouContainer, c.chipRevelouLabel, null)
+
         AmigoChipTom.Contagem -> CoresDoChip(c.chipContagemContainer, c.chipContagemLabel, null)
+
         AmigoChipTom.Destaque -> CoresDoChip(
-            MaterialTheme.colorScheme.tertiaryContainer,
-            MaterialTheme.colorScheme.onTertiaryContainer,
-            null,
+            container = MaterialTheme.colorScheme.tertiaryContainer,
+            conteudo = MaterialTheme.colorScheme.onTertiaryContainer,
+            contorno = null,
         )
     }
 }

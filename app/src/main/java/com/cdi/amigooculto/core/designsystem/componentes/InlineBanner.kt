@@ -46,11 +46,13 @@ private fun coresDoBanner(tom: AmigoBannerTom): CoresDoBanner {
 }
 
 /**
- * Banner embutido (adição da spec de telas, molécula): container `{tom}-container` (info = `secondary-container`), ícone
- * de 20 dp, [texto] em `bodySmall` `on-{tom}-container`, raio `md`, padding 12/16 e a [acao] textual de 48 dp. O ícone é
- * decorativo: o texto diz o mesmo que a cor. Com [anunciar] (quando aparece por um evento, como uma falha ao salvar)
+ * Banner embutido (adição da spec de telas, molécula): container `{tom}-container` (info = `secondary-container`),
+ * ícone de 20 dp, [texto] em `bodySmall` `on-{tom}-container`, raio `md`, padding 12/16 e a [acao] textual de 48 dp.
+ * O ícone é decorativo: o texto diz o mesmo que a cor. Com [anunciar] (quando aparece por um evento, como uma falha
+ * ao salvar)
  * vira região viva educada para o leitor de tela.
  */
+@Suppress("LongParameterList") // TASK-010: API de componente Compose, todos os parametros nomeados e com padrao.
 @Composable
 fun InlineBanner(
     tom: AmigoBannerTom,
