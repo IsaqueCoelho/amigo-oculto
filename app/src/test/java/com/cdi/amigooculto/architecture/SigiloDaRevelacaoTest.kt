@@ -154,6 +154,14 @@ class SigiloDaRevelacaoTest {
             "val r = casos.revelarAmigo(grupoId, participanteId)",
         )
         assertEquals(emptyList<String>(), violacoesDaCredencial(listOf(semPin)))
+        // O núcleo do PIN (domínio e dados) cita; o módulo de DI e a navegação não.
+        val nucleo = ArquivoFonte("feature/revelacao/domain/Pin.kt", "value class Pin(private val d: String)")
+        assertEquals(emptyList<String>(), violacoesDaCredencial(listOf(nucleo)))
+        val fora = listOf("feature/revelacao/di/RevelacaoModule.kt", "feature/revelacao/navigation/RevelacaoGraph.kt")
+        for (caminho in fora) {
+            val cita = ArquivoFonte(caminho, "val h: HasherDePin? = null; val p: Pin? = null")
+            assertTrue("$caminho não pode citar o PIN", violacoesDaCredencial(listOf(cita)).isNotEmpty())
+        }
     }
 }
 
@@ -218,14 +226,28 @@ private fun violacoesDeToString(fontes: List<ArquivoFonte>): List<String> = font
 private val DE_CREDENCIAL = Regex("\\b(CredencialPin|credencial|Pin|PinField)\\b")
 
 /**
+ * Quem pode citar PIN ou credencial na revelação (ADR-13): o caso de uso `RevelarAmigo`, que repassa a credencial ao
+ * grupo, e o núcleo do PIN para rever (TASK-021), só de domínio e de dados. Nenhuma tela, ViewModel, rota nem módulo
+ * de DI cita (a tela do PIN nasce na TASK-022/023, que amplia esta lista com os arquivos dela).
+ */
+private val QUE_PODEM_CITAR_O_PIN = setOf(
+    "feature/revelacao/domain/RevelarAmigo.kt",
+    "feature/revelacao/domain/Pin.kt",
+    "feature/revelacao/domain/PrepararPin.kt",
+    "feature/revelacao/domain/HasherDePin.kt",
+    "feature/revelacao/domain/ReverAmigo.kt",
+    "feature/revelacao/domain/ConsultarRever.kt",
+    "feature/revelacao/data/HasherDePinPbkdf2.kt",
+)
+
+/**
  * W1 (ADR-13): nenhuma tela, ViewModel ou módulo da revelação conhece PIN ou credencial, e a chamada a `revelarAmigo`
- * leva só o grupo e o participante (a credencial é `null` por padrão). O único arquivo que cita a credencial é o caso
- * de uso `RevelarAmigo`, que a repassa ao grupo.
+ * leva só o grupo e o participante (a credencial é `null` por padrão). Só os arquivos de [QUE_PODEM_CITAR_O_PIN] citam.
  */
 private fun violacoesDaCredencial(fontes: List<ArquivoFonte>): List<String> {
     val achados = mutableListOf<String>()
     fontes.filter { it.caminho.startsWith("feature/revelacao/") }
-        .filterNot { it.caminho == "feature/revelacao/domain/RevelarAmigo.kt" }
+        .filterNot { it.caminho in QUE_PODEM_CITAR_O_PIN }
         .forEach { fonte ->
             if (DE_CREDENCIAL.containsMatchIn(codigoDe(fonte))) achados += "${fonte.caminho}: cita PIN ou credencial"
             Regex("\\brevelarAmigo\\s*\\(([^)]*)\\)").findAll(codigoDe(fonte)).forEach { chamada ->

@@ -1,16 +1,30 @@
 package com.cdi.amigooculto.feature.grupo.data
 
+import com.cdi.amigooculto.core.storage.DataStoreDocumentStore
 import com.cdi.amigooculto.core.storage.DocumentStore
 import com.cdi.amigooculto.core.storage.FabricaDeDocumentStoreEmArquivo
 import com.cdi.amigooculto.feature.grupo.domain.Alteracao
 import com.cdi.amigooculto.feature.grupo.domain.ErroGrupo
 import com.cdi.amigooculto.feature.grupo.domain.Grupo
 import com.cdi.amigooculto.feature.grupo.domain.GrupoCompleto
+import com.cdi.amigooculto.feature.grupo.domain.GrupoRepositoryFalso
+import com.cdi.amigooculto.feature.grupo.domain.MarcaMonotonica
+import com.cdi.amigooculto.feature.grupo.domain.RelogioFalso
 import com.cdi.amigooculto.feature.grupo.domain.ResultadoGrupo
 import com.cdi.amigooculto.feature.grupo.domain.Situacao
 import com.cdi.amigooculto.feature.grupo.domain.grupoCompleto
 import com.cdi.amigooculto.feature.grupo.domain.participantes
 import com.cdi.amigooculto.feature.grupo.domain.sorteioDeTeste
+import com.cdi.amigooculto.feature.revelacao.domain.AmigoRevelado
+import com.cdi.amigooculto.feature.revelacao.domain.HasherDePinFalso
+import com.cdi.amigooculto.feature.revelacao.domain.PIN_SENTINELA
+import com.cdi.amigooculto.feature.revelacao.domain.PinPreparado
+import com.cdi.amigooculto.feature.revelacao.domain.PrepararPin
+import com.cdi.amigooculto.feature.revelacao.domain.RelogioMonotonicoFalso
+import com.cdi.amigooculto.feature.revelacao.domain.ResultadoRever
+import com.cdi.amigooculto.feature.revelacao.domain.RevelarAmigo
+import com.cdi.amigooculto.feature.revelacao.domain.ReverAmigo
+import com.cdi.amigooculto.feature.revelacao.domain.pinDe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -31,6 +45,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Base64
 
 /** O datasource do grupo sobre o documento JSON: atômico, sem rastro depois de excluir, sem exceção para cima. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -353,6 +368,89 @@ class GrupoRepositoryDataStoreTest {
 
     private fun ByteArray.indexOf(trecho: ByteArray): Int =
         (0..size - trecho.size).firstOrNull { inicio -> trecho.indices.all { this[inicio + it] == trecho[it] } } ?: -1
+
+    // PIN para rever com o arquivo de verdade (TASK-021, ADR-13, RN11, RN12, T17, T21, T22, T24)
+
+    private val hasherFalso = HasherDePinFalso()
+    private val relogioMonotonico = RelogioMonotonicoFalso(boot = 5, ms = 40_000L)
+
+    private suspend fun GrupoRepositoryDataStore.comUmGrupoRevelandoComPin(): List<String> {
+        val gente = participantes("Ana", "Beto", "Carla Souza")
+        criar(grupoCompleto(id = "g1", participantes = gente, sorteio = sorteioDeTeste(gente)))
+        val pronto = PrepararPin(hasherFalso)(pinDe(PIN_SENTINELA)) as PinPreparado.Pronto
+        RevelarAmigo(this, RelogioFalso()).invoke("g1", "p1", pronto.credencial)
+        return listOf(
+            Base64.getEncoder().encodeToString(pronto.credencial.hash),
+            Base64.getEncoder().encodeToString(pronto.credencial.sal),
+        )
+    }
+
+    @Test
+    fun documento_nao_contem_o_pin() = runTest {
+        val repositorio = repositorio()
+        val (hash, sal) = repositorio.comUmGrupoRevelandoComPin()
+
+        val bytes = disco.read(arquivo) { readByteArray() }
+        for (codificacao in listOf(Charsets.UTF_8, Charsets.UTF_16LE, Charsets.UTF_16BE)) {
+            val achado = bytes.indexOf(PIN_SENTINELA.toByteArray(codificacao))
+            assertFalse("o PIN está no arquivo em $codificacao", achado >= 0)
+        }
+        val texto = bytes.toString(Charsets.UTF_8)
+        val persistiuACredencial = texto.contains(hash) && texto.contains(sal) && texto.contains("\"pins\"")
+        assertTrue("só a credencial persiste", persistiuACredencial)
+    }
+
+    @Test
+    fun a_contagem_de_erros_vai_para_o_arquivo_e_sobrevive_ao_processo_morto() = runTest {
+        val repositorio = repositorio()
+        repositorio.comUmGrupoRevelandoComPin()
+        val rever = ReverAmigo(repositorio, hasherFalso, relogioMonotonico)
+        repeat(3) { rever("g1", "p1", pinDe("1357")) }
+
+        val texto = conteudoDoArquivo()
+        assertTrue(texto, texto.contains("\"tentativas\":{\"p1\":{\"erros\":3,\"boot\":5,\"ms\":40000}}"))
+        // "Processo morto": um repositório novo, montado só do que está no arquivo, continua bloqueado.
+        val doArquivo = DataStoreDocumentStore.JSON_PADRAO.decodeFromString(DocumentoSerializer, texto)
+        val novo = GrupoRepositoryFalso(doArquivo.grupos.map { it.paraCompleto() })
+        val depois = ReverAmigo(novo, hasherFalso, relogioMonotonico)("g1", "p1", pinDe(PIN_SENTINELA))
+        assertEquals(ResultadoRever.Bloqueado(MarcaMonotonica(5, 70_000L)), depois)
+    }
+
+    @Test
+    fun rever_de_verdade_no_arquivo_acerta_zera_e_nao_mexe_em_revelados_nem_atualizadoEm() = runTest {
+        val repositorio = repositorio()
+        repositorio.comUmGrupoRevelandoComPin()
+        val antes = repositorio.observar("g1").first()!!
+        val rever = ReverAmigo(repositorio, hasherFalso, relogioMonotonico)
+
+        assertEquals(ResultadoRever.PinIncorreto(2), rever("g1", "p1", pinDe("1357")))
+        assertEquals(ResultadoRever.Revisto(AmigoRevelado("Beto")), rever("g1", "p1", pinDe(PIN_SENTINELA)))
+
+        assertEquals(antes, repositorio.observar("g1").first())
+        assertFalse(conteudoDoArquivo().contains("\"tentativas\""))
+    }
+
+    @Test
+    fun refazer_e_excluir_apagam_pins() = runTest {
+        val repositorio = repositorio()
+        val (hash, sal) = repositorio.comUmGrupoRevelandoComPin()
+        ReverAmigo(repositorio, hasherFalso, relogioMonotonico)("g1", "p1", pinDe("1357"))
+        assertTrue(conteudoDoArquivo().contains("\"pins\"") && conteudoDoArquivo().contains("\"tentativas\""))
+
+        // Refazer o sorteio (D8): o sorteio volta a nulo e leva credenciais e tentativas junto.
+        repositorio.alterar("g1") { Alteracao.Aplicar(it.copy(sorteio = null), Unit) }
+        for (rastro in listOf("pins", "tentativas", hash, sal, "pbkdf2")) {
+            assertFalse("depois de refazer o arquivo ainda tem «$rastro»", conteudoDoArquivo().contains(rastro))
+        }
+        val rever = ReverAmigo(repositorio, hasherFalso, relogioMonotonico)
+        assertEquals(ResultadoRever.NaoEncontrado, rever("g1", "p1", pinDe("1357")))
+
+        // Excluir o grupo (RN11) leva tudo, inclusive um sorteio novo com credenciais e tentativas montadas.
+        repositorio.excluir("g1")
+        repositorio.criar(grupoSecretoCompleto())
+        repositorio.excluir(Sentinelas.ID_DO_GRUPO)
+        assertSemRastro()
+    }
 
     // Documento bruto
 

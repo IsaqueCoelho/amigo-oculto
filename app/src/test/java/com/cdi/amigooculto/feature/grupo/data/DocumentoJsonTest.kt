@@ -3,7 +3,9 @@ package com.cdi.amigooculto.feature.grupo.data
 import com.cdi.amigooculto.core.storage.DataStoreDocumentStore
 import com.cdi.amigooculto.domain.Participante
 import com.cdi.amigooculto.feature.grupo.domain.CredencialPin
+import com.cdi.amigooculto.feature.grupo.domain.MarcaMonotonica
 import com.cdi.amigooculto.feature.grupo.domain.Situacao
+import com.cdi.amigooculto.feature.grupo.domain.TentativasPin
 import com.cdi.amigooculto.feature.grupo.domain.VezEmAndamento
 import com.cdi.amigooculto.testsupport.assertToStringRedigido
 import kotlinx.serialization.SerializationException
@@ -317,5 +319,64 @@ class DocumentoJsonTest {
         assertToStringRedigido(sorteio.pins!!.getValue("id-ana"), *segredos)
         assertToStringRedigido(sorteio.tentativas!!.getValue("id-ana"), *segredos)
         assertToStringRedigido(listOf(documento), *segredos)
+    }
+
+    // v1-com-pin.json (TASK-021): imutável, como v1.json; o documento com PINs reais da ADR-13.
+
+    @Test
+    fun v1_com_pin_decodifica_e_o_dominio_le_as_credenciais_e_as_tentativas() {
+        val familia = decodificar(fixture("v1-com-pin.json")).grupos.first().paraCompleto()
+
+        assertEquals(setOf("p-ana", "p-beto"), familia.sorteio!!.credenciais.keys)
+        val credencialDeAna = familia.sorteio!!.credenciais.getValue("p-ana")
+        assertEquals(600_000, credencialDeAna.iteracoes)
+        assertEquals(32, credencialDeAna.hash.size)
+        assertEquals(16, credencialDeAna.sal.size)
+        assertEquals(
+            mapOf(
+                "p-ana" to TentativasPin(erros = 3, ultimoErro = null),
+                "p-beto" to TentativasPin(erros = 4, ultimoErro = MarcaMonotonica(boot = 12, ms = 987_654L)),
+            ),
+            familia.sorteio!!.tentativas,
+        )
+    }
+
+    @Test
+    fun v1_com_pin_faz_ida_e_volta_com_o_mesmo_texto() {
+        val original = fixture("v1-com-pin.json")
+
+        assertEquals(original, codificar(decodificar(original)))
+        assertEquals(
+            decodificar(original).grupos.map { it.paraCompleto() },
+            decodificar(codificar(decodificar(original))).grupos.map { it.paraCompleto() },
+        )
+    }
+
+    @Test
+    fun v1_com_pin_no_modelo_de_leitura_so_diz_quem_tem_pin() {
+        val leitura = decodificar(fixture("v1-com-pin.json")).grupos.first().paraLeitura()
+
+        assertEquals(
+            Situacao.Sorteado(revelados = setOf("p-ana", "p-beto"), comPin = setOf("p-ana", "p-beto")),
+            leitura.situacao,
+        )
+    }
+
+    @Test
+    fun v1_json_e_v1_com_pin_json_decodificam_os_dois_com_o_mesmo_codigo() {
+        assertEquals(2, decodificar(fixture("v1.json")).grupos.size)
+        assertEquals(2, decodificar(fixture("v1-com-pin.json")).grupos.size)
+        assertNull(decodificar(fixture("v1.json")).grupos.first().sorteio!!.pins)
+        assertNotNull(decodificar(fixture("v1-com-pin.json")).grupos.first().sorteio!!.pins)
+    }
+
+    @Test
+    fun credencial_gravada_com_menos_iteracoes_decodifica_como_esta_porque_o_it_e_por_credencial() {
+        // `it` é gravado por credencial: subir o padrão depois não migra nada, e a conferência usa o gravado.
+        val texto = comPin("""{"alg":"pbkdf2-sha256","it":1000,"sal":"AAAA","hash":"AAAA"}""")
+
+        val credencial = decodificar(texto).grupos.first().paraCompleto().sorteio!!.credenciais.getValue("p-ana")
+
+        assertEquals(1000, credencial.iteracoes)
     }
 }

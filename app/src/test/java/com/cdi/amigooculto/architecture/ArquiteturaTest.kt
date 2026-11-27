@@ -42,4 +42,30 @@ class ArquiteturaTest {
     fun producao_respeita_as_fronteiras_de_camada_e_as_proibicoes_de_sigilo() {
         assertEquals(emptyList<String>(), VerificadorDeArquitetura.violacoes(fontes))
     }
+
+    /**
+     * O hash do PIN é o `SecretKeyFactory` da plataforma (T21, T20): nenhuma biblioteca de criptografia entra no
+     * que vai no APK. O lockfile do módulo é o que o Gradle trava (versões estritas), então ele é a fonte do que o
+     * `releaseRuntimeClasspath` resolve; as ferramentas de build e de teste (Tink, BC, Conscrypt nos testes) ficam
+     * de fora porque não estão nessa configuração.
+     */
+    @Test
+    fun release_nao_traz_biblioteca_de_criptografia_nem_de_hash_de_senha() {
+        val modulo = File(requireNotNull(System.getProperty("amigo.src.main"))).resolve("../../../").canonicalFile
+        val travadas = modulo.resolve("gradle.lockfile").readLines()
+            .filter { it.isNotBlank() && !it.startsWith("#") && it.contains('=') }
+        val doRelease = travadas
+            .filter { linha -> "releaseRuntimeClasspath" in linha.substringAfter('=').split(',') }
+            .map { it.substringBefore('=') }
+
+        assertTrue("o lockfile do release veio vazio: ${modulo.path}", doRelease.size > 20)
+        val proibidas = listOf(
+            "org.bouncycastle:", "org.conscrypt:", "com.google.crypto.tink:", "androidx.security:",
+            "com.lambdapioneer.argon2kt:", "de.mkammerer:", "org.signal:", "com.password4j:", "at.favre.lib:",
+            "org.mindrot:", "net.i2p.crypto:", "com.goterl:", "dev.whyoleg.cryptography:",
+            "com.ionspin.kotlin:multiplatform-crypto", "org.jasypt:", "org.apache.commons:commons-crypto",
+        )
+        val achadas = doRelease.filter { coordenada -> proibidas.any { coordenada.startsWith(it) } }
+        assertEquals("criptografia nova no releaseRuntimeClasspath", emptyList<String>(), achadas)
+    }
 }

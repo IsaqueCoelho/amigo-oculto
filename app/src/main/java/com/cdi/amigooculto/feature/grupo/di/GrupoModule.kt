@@ -43,7 +43,7 @@ import com.cdi.amigooculto.feature.grupo.presentation.participantes.Participante
 class GrupoModule(
     documentos: FabricaDeDocumentStore,
     sorteador: Sorteador,
-    relogio: Relogio = RelogioDeParede(),
+    val relogio: Relogio = RelogioDeParede(),
     geradorDeId: GeradorDeId = GeradorDeIdUuid(),
     geradorDeSeed: GeradorDeSeed = GeradorDeSeedSeguro(),
 ) {

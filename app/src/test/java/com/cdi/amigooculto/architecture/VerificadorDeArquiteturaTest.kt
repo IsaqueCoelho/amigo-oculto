@@ -104,7 +104,7 @@ class VerificadorDeArquiteturaTest {
             "import java.security.SecureRandom\nclass G(private val a: SecureRandom = SecureRandom())",
         )
         aprovou("feature/grupo/domain/Regra.kt", "import kotlin.random.Random\nfun f() = Random(1).nextLong()")
-        aprovou("feature/revelacao/data/Algo.kt", "fun f() = System.currentTimeMillis()")
+        aprovou("feature/grupo/presentation/Algo.kt", "fun f() = System.currentTimeMillis()")
     }
 
     @Test
@@ -213,6 +213,84 @@ class VerificadorDeArquiteturaTest {
         reprovou("core/Um.kt", "/* ok */ fun f() { println(\"x\") }", "println")
         reprovou("core/Um.kt", "// uma linha\nimport java.net.URL", "java.net")
         reprovou("core/Um.kt", "val a = \"//\"\nfun f() { println(a) }", "println")
+    }
+
+    // PIN para rever (TASK-021, E5a): relógio monotônico no bloqueio, hasher sem comparação fraca, PIN fora de texto
+
+    @Test
+    fun reprova_relogio_de_parede_na_revelacao_e_nos_arquivos_do_bloqueio() {
+        val parede = listOf(
+            "val a = System.currentTimeMillis()" to "System.currentTimeMillis",
+            "val a = java.time.Instant.now()" to "Instant.now",
+            "val a = Clock.systemUTC()" to "Clock.",
+            "val a: LocalDateTime? = null" to "LocalDateTime",
+            "val a: ZonedDateTime? = null" to "ZonedDateTime",
+            "val a = java.util.Date(0L)" to "Date(",
+        )
+        val lugares = listOf(
+            "feature/revelacao/domain/ReverAmigo.kt",
+            "feature/revelacao/data/RelogioMonotonicoAndroid.kt",
+            "feature/revelacao/di/RevelacaoModule.kt",
+            "feature/grupo/domain/PoliticaDeBloqueio.kt",
+            "feature/grupo/domain/TentativasDePin.kt",
+        )
+        for (lugar in lugares) {
+            for ((codigo, trecho) in parede) reprovou(lugar, codigo, trecho)
+        }
+        // Fora do PIN o relógio de parede é permitido (`atualizadoEm`), e `SystemClock` não é `Clock.`.
+        aprovou("feature/grupo/domain/CriarGrupo.kt", "val a = System.currentTimeMillis()")
+        val monotonico = "val a = android.os.SystemClock.elapsedRealtime()"
+        aprovou("feature/revelacao/data/RelogioMonotonicoAndroid.kt", monotonico)
+    }
+
+    @Test
+    fun reprova_a_porta_relogio_de_parede_so_onde_se_decide_o_bloqueio() {
+        for (caminho in listOf(
+            "feature/revelacao/domain/ReverAmigo.kt",
+            "feature/revelacao/domain/ConsultarRever.kt",
+            "feature/revelacao/data/Qualquer.kt",
+            "feature/grupo/domain/PoliticaDeBloqueio.kt",
+            "feature/grupo/domain/TentativasDePin.kt",
+        )) {
+            reprovou(caminho, "class A(private val relogio: Relogio)", "a porta Relogio")
+        }
+        // `RevelarAmigo` carimba `atualizadoEm` com o relógio de parede: é o uso legítimo da porta.
+        aprovou("feature/revelacao/domain/RevelarAmigo.kt", "class A(private val relogio: Relogio)")
+        aprovou("feature/revelacao/domain/ReverAmigo.kt", "class A(private val relogio: RelogioMonotonico)")
+    }
+
+    @Test
+    fun hasher_do_pin_exige_message_digest_is_equal_e_reprova_comparacao_fraca_e_aleatorio_previsivel() {
+        val hasher = "feature/revelacao/data/HasherDePinPbkdf2.kt"
+        reprovou(hasher, "fun f() = 1", "exigido MessageDigest.isEqual")
+        aprovou(hasher, "fun f(a: ByteArray, b: ByteArray) = MessageDigest.isEqual(a, b)")
+        val ruins = listOf(
+            "a.contentEquals(b)" to "contentEquals",
+            "a == b" to "== ou !=",
+            "a != b" to "== ou !=",
+            "val r = kotlin.random.Random.Default" to "kotlin.random",
+            "val r = java.util.Random()" to "java.util.Random",
+            "val r = Random(1)" to "Random(",
+        )
+        for ((codigo, trecho) in ruins) {
+            reprovou(hasher, "fun f() = MessageDigest.isEqual(a, b)\n$codigo", trecho)
+        }
+        aprovou(hasher, "val r = SecureRandom()\nval ok = MessageDigest.isEqual(a, b) && x >= y")
+        // Em outro arquivo a comparação não é regra do hasher.
+        aprovou("feature/revelacao/data/Outro.kt", "val ok = a == b")
+    }
+
+    @Test
+    fun reprova_pin_e_credencial_em_template_ou_format_no_dominio_e_nos_dados_da_revelacao() {
+        for (caminho in listOf("feature/revelacao/domain/Um.kt", "feature/revelacao/data/Um.kt")) {
+            reprovou(caminho, "fun f(pin: Pin) = \"o pin é ${'$'}pin\"", "template com pin")
+            reprovou(caminho, "fun f(pin: Pin) = \"o pin é ${'$'}{pin}\"", "template com pin")
+            reprovou(caminho, "fun f(credencial: Int) = \"${'$'}credencial\"", "template com credencial")
+            reprovou(caminho, "fun f(c: Int) = String.format(\"%d\", c)", "String.format")
+            reprovou(caminho, "fun f(c: Int) = \"%d\".format(c)", "String.format")
+        }
+        aprovou("feature/revelacao/domain/Um.kt", "fun f(pinField: Int) = \"campo ${'$'}pinField\"")
+        aprovou("feature/revelacao/domain/Um.kt", "fun f(pin: Pin) = pin.toString()")
     }
 
     @Test

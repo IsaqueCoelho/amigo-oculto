@@ -118,4 +118,49 @@ class SorteioSeladoTest {
             parcial.paraLeitura().situacao,
         )
     }
+
+    @Test
+    fun nao_existe_funcao_que_grave_credencial_sem_revelar() {
+        // Qualquer método que receba uma credencial para guardá-la tem de chamar-se `revelar`: nenhuma API "definir
+        // PIN depois" (T21, T23), nem no sorteio selado nem no contrato do repositório.
+        val tipos = listOf(SorteioSelado::class.java, GrupoRepository::class.java, GrupoCompleto::class.java)
+        val recebemCredencial = tipos
+            .flatMap { tipo -> tipo.methods.toList() + tipo.declaredMethods.toList() }
+            .filter { metodo -> metodo.parameterTypes.any { it == CredencialPin::class.java } }
+            .map { it.name.substringBefore('$') }
+            .toSet()
+
+        assertEquals(setOf("revelar"), recebemCredencial)
+    }
+
+    @Test
+    fun a_selagem_nao_mexe_nas_tentativas_nem_apaga_outras_credenciais() {
+        val comUma = selado.revelar("p1", credencial).valor()
+            .copy(tentativas = mapOf("p1" to TentativasPin(2, MarcaMonotonica(1, 5L))))
+
+        val depois = comUma.revelar("p2", CredencialPin(byteArrayOf(4), byteArrayOf(5), 600_000)).valor()
+
+        assertEquals(setOf("p1", "p2"), depois.credenciais.keys)
+        assertEquals(credencial, depois.credenciais.getValue("p1"))
+        assertEquals(comUma.tentativas, depois.tentativas)
+    }
+
+    @Test
+    fun refazer_e_excluir_apagam_pins_porque_credenciais_e_tentativas_moram_no_sorteio() {
+        val montado = selado.revelar("p1", credencial).valor()
+            .copy(tentativas = mapOf("p1" to TentativasPin(2, MarcaMonotonica(1, 5L))))
+        val grupo = grupoCompleto(participantes = lista, sorteio = montado)
+
+        // Refazer devolve o sorteio a nulo (D8): sem sorteio, não há onde guardar credencial nem tentativa.
+        val refeito = grupo.copy(sorteio = null)
+
+        assertEquals(Situacao.Montando, refeito.paraLeitura().situacao)
+        assertEquals(null, refeito.sorteio?.credenciais)
+        assertEquals(null, refeito.sorteio?.tentativas)
+        assertTrue(GrupoCompleto::class.java.declaredFields.none { it.type == CredencialPin::class.java })
+        assertTrue(
+            "credenciais só no SorteioSelado, nunca solta no grupo",
+            GrupoCompleto::class.java.declaredFields.none { it.name.contains("credencia") || it.name == "tentativas" },
+        )
+    }
 }

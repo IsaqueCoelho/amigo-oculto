@@ -10,6 +10,7 @@ import com.cdi.amigooculto.feature.grupo.domain.grupoCompleto
 import com.cdi.amigooculto.feature.grupo.domain.participantes
 import com.cdi.amigooculto.feature.grupo.domain.sorteioDeTeste
 import com.cdi.amigooculto.feature.grupo.domain.valor
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -265,5 +266,51 @@ class AvisosDaPassagemTest {
 
         avisos.recadoMostrado("p3")
         assertNull(avisos.jaRevelou.value)
+    }
+}
+
+/** ADR-13, RN14: ter PIN, errar o PIN ou estar bloqueado não muda a Passagem nem a vez, nem vira nome ou par. */
+class PassagemEVezComPinTest {
+    private val gente = participantes("Ana", "Beto", "Carla")
+    private val hasher = HasherDePinFalso()
+    private val relogio = RelogioMonotonicoFalso()
+
+    private fun repositorio(com: SorteioSeladoMutavel.() -> Unit = {}): GrupoRepositoryFalso {
+        val selado = sorteioDeTeste(gente, revelados = setOf("p1", "p2"))
+        val montado = SorteioSeladoMutavel(selado).apply(com).selado
+        return GrupoRepositoryFalso(listOf(grupoCompleto(participantes = gente, sorteio = montado)))
+    }
+
+    class SorteioSeladoMutavel(var selado: com.cdi.amigooculto.feature.grupo.domain.SorteioSelado) {
+        fun pin(id: String, texto: String, hasher: HasherDePinFalso) {
+            selado = selado.copy(credenciais = selado.credenciais + (id to hasher.credencialDe(texto)))
+        }
+    }
+
+    @Test
+    fun a_passagem_tem_a_mesma_contagem_com_ou_sem_pin_e_so_a_leitura_sabe_quem_tem_pin() = runTest {
+        val sem = repositorio()
+        val com = repositorio { pin("p1", PIN_SENTINELA, hasher) }
+
+        val passagemSem = ObterPassagem().emCurso(sem.observar("g1").first()!!)
+        val passagemCom = ObterPassagem().emCurso(com.observar("g1").first()!!)
+
+        assertEquals(passagemSem, passagemCom)
+        assertEquals(
+            Situacao.Sorteado(revelados = setOf("p1", "p2"), comPin = setOf("p1")),
+            com.observar("g1").first()!!.situacao,
+        )
+    }
+
+    @Test
+    fun errar_o_pin_ou_estar_bloqueado_nao_muda_a_passagem_nem_a_vez() = runTest {
+        val repositorio = repositorio { pin("p1", PIN_SENTINELA, hasher) }
+        val antes = ObterPassagem().emCurso(repositorio.observar("g1").first()!!)
+
+        repeat(3) { ReverAmigo(repositorio, hasher, relogio)("g1", "p1", pinDe("1357")) }
+
+        assertEquals(antes, ObterPassagem().emCurso(repositorio.observar("g1").first()!!))
+        assertEquals(DadosDaVez.Pronta("Carla", ultimaPendente = true), ObterVez(repositorio)("g1", "p3"))
+        assertEquals(DadosDaVez.JaRevelou("Ana"), ObterVez(repositorio)("g1", "p1"))
     }
 }
