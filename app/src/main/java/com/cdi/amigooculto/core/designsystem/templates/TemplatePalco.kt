@@ -33,7 +33,8 @@ import kotlin.math.max
  * [SkyBackdrop] com o peso que sobra e, embaixo, o calçadão (superfície com borda de ondas) onde ficam as ações.
  *
  * - [corpo] vai no céu, centrado nos 58 % de cima (80 % no [compacto]): um letreiro ou título e uma instrução
- *   (`bodyLarge` `on-sky`, centralizada). Nada de botão aqui: o piso decorativo de baixo (sol, horizonte, mar) fica livre.
+ *   (`bodyLarge` `on-sky`, centralizada). Nada de botão aqui: o piso decorativo de baixo (sol, horizonte, mar) fica
+ *   livre.
  * - [acoes] vai no calçadão: uma Primária L e, no máximo, uma Texto (o chamador respeita o limite).
  * - [aoNavegar] mostra o `close`/`arrow_back` (conforme [navegacao]) de 48 dp no topo do céu.
  * - [compacto] é a revelação: piso de 20 %, texto e raspadinha nos 80 % de cima.

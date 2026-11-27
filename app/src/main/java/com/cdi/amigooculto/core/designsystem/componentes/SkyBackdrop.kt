@@ -42,8 +42,8 @@ private const val ID_DO_CORPO = "ceu-corpo"
  *   mais [SkyBackdropDefaults.MinFloor] de piso: com a fonte a 200 % o calçadão cresce, o céu encolhe e, no limite, o
  *   pai passa a rolar. Se o pai fixar uma altura menor que isso, o degradê e o sol continuam medidos pela altura que o
  *   texto exige (o texto nunca cai no horizonte); o que não cabe é recortado.
- * - O sol do `Palco` sobe [SkyBackdropDefaults.SUN_RISE_DP] dp uma vez (`slow decelerate`) se [animateSun]; com "Remover
- *   animações" ou `animateSun = false` ele já nasce no lugar.
+ * - O sol do `Palco` sobe [SkyBackdropDefaults.SUN_RISE_DP] dp uma vez (`slow decelerate`) se [animateSun]; com
+ *   "Remover animações" ou `animateSun = false` ele já nasce no lugar.
  * - [palmeiras] liga as palmeiras laterais (arte de linha, opcionais); [bordaDeCalcadao] desenha, no pé do céu, a borda
  *   de ondas do calçadão (`pattern_ondas_calcadao`) para quando o calçadão começa logo abaixo.
  * - Acessibilidade: o céu é arte decorativa, sem semântica. O texto só nos [SkyVariant.textFraction] de cima garante o
@@ -79,7 +79,9 @@ fun SkyBackdrop(
         content = {
             Box(Modifier.layoutId(ID_DA_ARTE).then(desenho))
             if (top != null) {
-                Box(Modifier.layoutId(ID_DO_TOPO)) { CompositionLocalProvider(LocalContentColor provides corDoTexto, top) }
+                Box(Modifier.layoutId(ID_DO_TOPO)) {
+                    CompositionLocalProvider(LocalContentColor provides corDoTexto, top)
+                }
             }
             Box(Modifier.layoutId(ID_DO_CORPO)) {
                 CompositionLocalProvider(LocalContentColor provides corDoTexto) {
@@ -115,7 +117,11 @@ private fun rememberSubidaDoSol(variant: SkyVariant, animar: Boolean): Animatabl
  * piso mínimo pedirem mais, essa. A arte é medida na altura de referência `max(céu, conteúdo ÷ fração de texto)`: assim
  * o conteúdo cabe sempre na zona de texto da arte, mesmo quando o céu visível é menor.
  */
-private fun MeasureScope.medirCeu(variant: SkyVariant, medidas: List<Measurable>, restricoes: Constraints): MeasureResult {
+private fun MeasureScope.medirCeu(
+    variant: SkyVariant,
+    medidas: List<Measurable>,
+    restricoes: Constraints,
+): MeasureResult {
     val largura = if (restricoes.hasBoundedWidth) restricoes.maxWidth else restricoes.minWidth
     val livre = Constraints(minWidth = largura, maxWidth = largura, minHeight = 0, maxHeight = Constraints.Infinity)
     val topo = medidas.firstOrNull { it.layoutId == ID_DO_TOPO }?.measure(livre)

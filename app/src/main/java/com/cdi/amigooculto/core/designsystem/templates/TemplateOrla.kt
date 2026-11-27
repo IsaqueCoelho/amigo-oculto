@@ -17,6 +17,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -39,6 +42,7 @@ import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
  *   próprio `AmigoButton`. O conteúdo rola por baixo do degradê de 24 dp que antecede o rodapé.
  * - O teclado empurra só o rodapé e a coluna (`imePadding`): o céu e a barra ficam parados.
  * - A barra vira `surface-container` assim que a coluna rola.
+ * - [arranjo] é o espaço entre os blocos da coluna (padrão: 8 dp, o espaço entre itens de lista).
  */
 @Suppress("LongParameterList") // TASK-011: API de componente Compose, todos os parametros nomeados e com padrao.
 @Composable
@@ -49,9 +53,11 @@ fun TemplateOrla(
     aoNavegar: (() -> Unit)? = null,
     acoesDaBarra: @Composable RowScope.() -> Unit = {},
     rodape: (@Composable ColumnScope.() -> Unit)? = null,
+    arranjo: Arrangement.Vertical = Arrangement.spacedBy(AmigoTheme.spacing.s2),
     conteudo: @Composable ColumnScope.() -> Unit,
 ) {
     val rolagem = rememberScrollState()
+    val rolado by remember { derivedStateOf { rolagem.value > 0 } }
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val gutter = AmigoTheme.layout.gutterPara(maxWidth)
         SkyBackdrop(variant = SkyVariant.Orla, modifier = Modifier.matchParentSize())
@@ -60,14 +66,14 @@ fun TemplateOrla(
                 titulo = titulo,
                 navegacao = navegacao,
                 aoNavegar = aoNavegar,
-                rolado = rolagem.value > 0,
+                rolado = rolado,
                 acoes = acoesDaBarra,
             )
             Column(modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rolagem)) {
                 ColunaCentral(
                     gutter = gutter,
                     modifier = Modifier.padding(bottom = AmigoTheme.spacing.s4),
-                    arranjo = Arrangement.Top,
+                    arranjo = arranjo,
                     alinhamento = Alignment.Start,
                     conteudo = conteudo,
                 )

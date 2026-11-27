@@ -237,9 +237,13 @@ class SkyBackdropTest {
         val topo = 1_200f * 0.80f - diametro / 2f
         val y = topo + 0.27f * diametro
         val fundo = bm.pixelEm(4f, y, densidade)
-        val colunas = (0 until bm.width).count { distanciaEntre(bm.getPixel(it, (y * densidade).toInt()), fundo) > DIFERENCA_DO_SOL }
+        val linha = (y * densidade).toInt()
+        val colunas = (0 until bm.width).count { distanciaEntre(bm.getPixel(it, linha), fundo) > DIFERENCA_DO_SOL }
         val esperado = 2f * 0.4438f * diametro * densidade
-        assertTrue("largura do sol a 27 %: $colunas px, esperado ~$esperado", colunas > esperado * 0.9f && colunas < esperado * 1.1f)
+        assertTrue(
+            "largura do sol a 27 %: $colunas px, esperado ~$esperado",
+            colunas > esperado * 0.9f && colunas < esperado * 1.1f,
+        )
     }
 
     @Test
@@ -248,7 +252,10 @@ class SkyBackdropTest {
             montar(SkyVariant.Orla, escuro)
             val bm = bitmap()
             val c = cores(escuro)
-            assertTrue("topo é o zênite", distanciaDeCor(bm.pixelEm(4f, 0.25f, densidade), c.skyZenith) <= TOLERANCIA_DE_COR)
+            assertTrue(
+                "topo é o zênite",
+                distanciaDeCor(bm.pixelEm(4f, 0.25f, densidade), c.skyZenith) <= TOLERANCIA_DE_COR,
+            )
             val meio = bm.pixelEm(4f, 100f, densidade)
             val esperado = misturar(c.skyZenith, superficie(escuro), 0.5f)
             assertTrue(
@@ -394,10 +401,10 @@ class SkyBackdropTest {
     @Test
     fun o_ceu_e_arte_decorativa_sem_semantica() {
         montar(SkyVariant.Palco, palmeiras = true, borda = true)
-        compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription), useUnmergedTree = true)
-            .assertCountEquals(0)
-        compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Role), useUnmergedTree = true)
-            .assertCountEquals(0)
+        val comDescricao = SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription)
+        val comPapel = SemanticsMatcher.keyIsDefined(SemanticsProperties.Role)
+        compose.onAllNodes(comDescricao, useUnmergedTree = true).assertCountEquals(0)
+        compose.onAllNodes(comPapel, useUnmergedTree = true).assertCountEquals(0)
     }
 
     @Test
@@ -469,7 +476,7 @@ class SkyBackdropTest {
     @Test
     fun o_texto_nunca_cai_no_horizonte_nem_com_o_conteudo_maior_que_a_zona_de_texto() {
         // Pai de 200 dp fixos e conteúdo de 160 dp: a zona de texto de 58 % só tem 116 dp. O degradê é medido pela
-        // altura que o texto exige (160 ÷ 0,58 ≈ 276 dp), então no pé do conteúdo a cor ainda é a de 58 % (alto → baixo).
+        // altura que o texto exige (160 ÷ 0,58 ≈ 276 dp), então no pé do conteúdo a cor ainda é a de 58 %.
         compose.setContent {
             AmigoOcultoTheme(escuro = false) {
                 Box(modifier = Modifier.width(360.dp).height(200.dp).testTag(CEU)) {
@@ -512,7 +519,7 @@ class SkyBackdropTest {
                     )
                 } else {
                     assertTrue(
-                        "${config.nome} $marca: o texto termina nos ${fracao * 100} % de cima ($ate de ${amostra.height})",
+                        "${config.nome} $marca: texto até ${fracao * 100} % do céu ($ate de ${amostra.height})",
                         ate <= amostra.height.value * fracao + 0.6f,
                     )
                 }
@@ -532,7 +539,6 @@ class SkyBackdropTest {
         const val PIXELS_DE_PALMEIRA = 200
     }
 }
-
 
 private data class ConfigDoCeu(
     val variant: SkyVariant = SkyVariant.Palco,

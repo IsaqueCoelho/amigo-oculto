@@ -40,8 +40,8 @@ internal class ArteDoCeu(
 /**
  * Céu do palco desenhado numa tela de altura de **referência** (a altura deste nó): degradê, sol com cortes, mar e
  * palmeiras. A referência pode ser maior que o céu visível (o `SkyBackdrop` recorta): assim o texto nunca cai no
- * horizonte quando a fonte cresce. Degradê, sol e mar são montados uma vez por tamanho (`drawWithCache`); só a subida do
- * sol é lida a cada quadro, sem recomposição.
+ * horizonte quando a fonte cresce. Degradê, sol e mar são montados uma vez por tamanho (`drawWithCache`); só a
+ * subida do sol é lida a cada quadro, sem recomposição.
  */
 internal fun Modifier.ceuDePalco(variant: SkyVariant, arte: ArteDoCeu): Modifier = drawWithCache {
     val largura = size.width

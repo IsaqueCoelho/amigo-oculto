@@ -16,7 +16,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items as itensDoLazy
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -28,6 +27,7 @@ import com.cdi.amigooculto.core.designsystem.componentes.SkyBackdrop
 import com.cdi.amigooculto.core.designsystem.componentes.SkyBackdropDefaults
 import com.cdi.amigooculto.core.designsystem.componentes.SkyVariant
 import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
+import androidx.compose.foundation.lazy.items as itensDoLazy
 
 private const val CHAVE_DO_CABECALHO = "palco-lista-cabecalho"
 private const val CHAVE_DA_FOLGA = "palco-lista-folga"
@@ -86,8 +86,8 @@ fun TemplatePalcoLista(
  */
 class PalcoListaScope internal constructor(private val escopo: LazyListScope, private val gutter: Dp) {
     /** Um item da lista. */
-    fun item(key: Any? = null, contentType: Any? = null, content: @Composable LazyItemScope.() -> Unit) {
-        escopo.item(key = key, contentType = contentType) {
+    fun item(key: Any? = null, content: @Composable LazyItemScope.() -> Unit) {
+        escopo.item(key) {
             ColunaCentral(gutter = gutter, alinhamento = Alignment.Start) { content() }
         }
     }
@@ -103,4 +103,3 @@ class PalcoListaScope internal constructor(private val escopo: LazyListScope, pr
         }
     }
 }
-
