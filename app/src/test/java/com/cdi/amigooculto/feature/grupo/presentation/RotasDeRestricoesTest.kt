@@ -110,7 +110,13 @@ class RotasDeRestricoesTest {
         )
         compose.setContent {
             AmigoOcultoTheme {
-                ParticipantesRoute(modelo, aoVoltar = {}, aoAbrirPassagem = {}, aoAbrirRestricoes = {})
+                ParticipantesRoute(
+                    modelo,
+                    aoVoltar = {},
+                    aoAbrirPassagem = {},
+                    aoAbrirRestricoes = {},
+                    aoEditarGrupo = {},
+                )
             }
         }
         compose.mainClock.autoAdvance = false
@@ -145,7 +151,13 @@ class RotasDeRestricoesTest {
         )
         compose.setContent {
             AmigoOcultoTheme {
-                ParticipantesRoute(modelo, aoVoltar = {}, aoAbrirPassagem = {}, aoAbrirRestricoes = {})
+                ParticipantesRoute(
+                    modelo,
+                    aoVoltar = {},
+                    aoAbrirPassagem = {},
+                    aoAbrirRestricoes = {},
+                    aoEditarGrupo = {},
+                )
             }
         }
         compose.mainClock.autoAdvance = false
