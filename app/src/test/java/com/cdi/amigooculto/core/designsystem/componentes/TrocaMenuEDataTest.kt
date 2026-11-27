@@ -393,7 +393,8 @@ class TrocaMenuEDataTest {
     private fun botoesDeMesInteirosEm(dataInicial: LocalDate) {
         seletor(dataInicial)
 
-        val escala = (320f - 2 * AmigoDatePickerDefaults.FOLGA_DA_TELA_DP) / AmigoDatePickerDefaults.LARGURA_DO_SELETOR_DP
+        val disponivel = 320f - 2 * AmigoDatePickerDefaults.FOLGA_DA_TELA_DP
+        val escala = disponivel / AmigoDatePickerDefaults.LARGURA_DO_SELETOR_DP
         val minimo = 48f * escala - 0.5f
         val minimoDoDesenho = 40f * escala - 0.5f
         val densidade = compose.density.density
