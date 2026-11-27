@@ -4,7 +4,7 @@ import com.cdi.amigooculto.core.designsystem.theme.AmigoMotion
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** As regras de movimento entre telas (DS §4.8, check 12): eixo X em Orla → Orla, "a luz muda" no palco, só fade se reduzir. */
+/** O movimento entre telas (DS §4.8, check 12): eixo X em Orla → Orla, "a luz muda" no palco, só fade se reduzir. */
 class TransicoesDeTelaTest {
     private val normal = TransicoesDeTela(AmigoMotion(reduceMotion = false))
     private val reduzido = TransicoesDeTela(AmigoMotion(reduceMotion = true))

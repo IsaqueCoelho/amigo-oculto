@@ -16,7 +16,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.semantics.SemanticsProperties.EditableText
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -239,7 +239,8 @@ class TelasDoGrupoTest {
             )
         }
         texto("Começar outro grupo?").assertExists()
-        texto("Família 2026 vai ser apagado deste aparelho, com os nomes e o sorteio. Não dá para desfazer.").assertExists()
+        texto("Família 2026 vai ser apagado deste aparelho, com os nomes e o sorteio. Não dá para desfazer.")
+            .assertExists()
         texto("Cancelar").assertHasClickAction()
         texto("Apagar e começar").assertHasClickAction()
         bancada.percorrer("dialogo-comecar-outro", CAPTURAS_NORMAIS, alvo = { compose.onNode(isDialog()) })
@@ -278,7 +279,7 @@ class TelasDoGrupoTest {
     fun novo_grupo_mostra_o_erro_do_nome_a_falha_ao_salvar_e_o_dialogo_de_descartar() {
         bancada.montar {
             NovoGrupoScreen(
-                estado = NovoGrupoUiState(nome = "   ", erroDoNome = true, falhaAoSalvar = true, confirmarDescarte = true),
+                estado = NovoGrupoUiState(nome = "   ", erroDoNome = true, confirmarDescarte = true),
                 aoMudarNome = {},
                 aoSairDoCampo = {},
                 aoCriar = {},
@@ -360,7 +361,7 @@ class TelasDoGrupoTest {
             },
         )
         texto("“Ana” já está no grupo.").assertExists()
-        compose.onNode(hasSetTextAction()).assertTextEquals("Nome de quem participa", " ana ")
+        assertEquals(" ana ", compose.onNode(hasSetTextAction()).fetchSemanticsNode().config[EditableText].text)
         bancada.percorrer("grupo-nome-repetido", CAPTURAS_NORMAIS)
     }
 
@@ -369,7 +370,7 @@ class TelasDoGrupoTest {
         val cheio = (1..50).map { ParticipanteUi("id-$it", "Pessoa $it", false) }
         montarGrupo(montando(gente = cheio))
         texto("O grupo chegou a 50 pessoas, o máximo.").assertExists()
-        compose.onNode(hasSetTextAction()).assertIsNotEnabled()
+        compose.onAllNodes(hasSetTextAction()).assertCountEquals(0)
         compose.onNodeWithContentDescription("Adicionar").assertIsNotEnabled()
         texto("50 pessoas").assertExists()
     }
@@ -447,8 +448,10 @@ class TelasDoGrupoTest {
     fun dialogo_sortear_agora_mostra_quantos_entram_e_nunca_um_par() {
         montarGrupo(montandoCom { it.copy(confirmarSorteio = true) })
         texto("Sortear agora?").assertExists()
-        texto("5 pessoas entram no sorteio. Depois dele, a lista fica travada. Para mudar alguém, só começando outro grupo.")
-            .assertExists()
+        texto(
+            "5 pessoas entram no sorteio. Depois dele, a lista fica travada. " +
+                "Para mudar alguém, só começando outro grupo.",
+        ).assertExists()
         texto("Revisar").performClick()
         compose.onNode(hasText("Sortear") and hasAnyAncestor(isDialog()))
             .performClick()

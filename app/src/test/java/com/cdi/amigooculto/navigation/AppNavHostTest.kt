@@ -12,7 +12,6 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -47,7 +46,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 
 /**
- * O app navega Meus grupos → Novo grupo → Grupo → Passagem → Vez → Fim → Meus grupos por callbacks (ADR-8), agora com as
+ * O app navega Meus grupos → Novo grupo → Grupo → Passagem → Vez → Fim → Meus grupos por callbacks (ADR-8), com as
  * telas reais do grupo; a revelação segue com os placeholders até a TASK-014. A pilha depois do sorteio é a da spec:
  * Meus grupos › Grupo (Sorteado) › Passagem.
  */
@@ -125,11 +124,13 @@ class AppNavHostTest {
     private fun containerComGrupo(situacao: String): AppContainer {
         val container = containerDeTeste()
         val gente = participantes("Ana", "Beto", "Carla Souza")
-        val grupo = when (situacao) {
-            "montando" -> grupoCompleto(id = "g1", participantes = gente)
-            "pendentes" -> grupoCompleto(id = "g1", participantes = gente, sorteio = sorteioDeTeste(gente, revelados = setOf("p1")))
-            else -> grupoCompleto(id = "g1", participantes = gente, sorteio = sorteioDeTeste(gente, revelados = gente.map { it.id }.toSet()))
+        val todos = gente.map { it.id }.toSet()
+        val sorteio = when (situacao) {
+            "montando" -> null
+            "pendentes" -> sorteioDeTeste(gente, revelados = setOf("p1"))
+            else -> sorteioDeTeste(gente, revelados = todos)
         }
+        val grupo = grupoCompleto(id = "g1", participantes = gente, sorteio = sorteio)
         runBlocking { container.grupo.repositorio.criar(grupo) }
         return container
     }
@@ -166,7 +167,8 @@ class AppNavHostTest {
 
         assertEquals(listOf("Inicio", "Participantes", "Passagem"), pilha())
         val grupoId = navController.currentBackStackEntry!!.toRoute<RevelacaoRotas.Passagem>().grupoId
-        assertEquals(grupoId, navController.getBackStackEntry<GrupoRotas.Participantes>().toRoute<GrupoRotas.Participantes>().grupoId)
+        val grupo = navController.getBackStackEntry<GrupoRotas.Participantes>().toRoute<GrupoRotas.Participantes>()
+        assertEquals(grupoId, grupo.grupoId)
     }
 
     @Test
@@ -188,7 +190,7 @@ class AppNavHostTest {
         abrir()
         criarOGrupo()
         assertEquals(listOf("Inicio", "Participantes"), pilha())
-        assertTexto(R.string.grupo_vazio_titulo)
+        compose.onNodeWithText(texto(R.string.grupo_vazio_titulo)).assertExists()
     }
 
     @Test
@@ -247,7 +249,7 @@ class AppNavHostTest {
         abrir(containerComGrupo("concluido"))
         assertEquals(listOf("Inicio"), pilha())
         assertTexto(R.string.grupo_inicio_comecar_outro)
-        assertTrue(compose.onAllNodesWithText(texto(R.string.grupo_status_concluido)).fetchSemanticsNodes().isNotEmpty())
+        compose.onNodeWithContentDescription("Família 2026, 3 pessoas, concluído").assertExists()
     }
 
     @Test

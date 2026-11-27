@@ -16,8 +16,8 @@ import com.cdi.amigooculto.feature.grupo.domain.ObterEtapaInicial
 import com.cdi.amigooculto.feature.grupo.domain.RelogioFalso
 import com.cdi.amigooculto.feature.grupo.domain.RemoverParticipante
 import com.cdi.amigooculto.feature.grupo.domain.RestaurarParticipante
-import com.cdi.amigooculto.feature.grupo.domain.SortearGrupo
 import com.cdi.amigooculto.feature.grupo.domain.SorteadorFalso
+import com.cdi.amigooculto.feature.grupo.domain.SortearGrupo
 import com.cdi.amigooculto.feature.grupo.domain.grupoCompleto
 import com.cdi.amigooculto.feature.grupo.domain.participantes
 import com.cdi.amigooculto.feature.grupo.domain.sorteioDeTeste
@@ -27,8 +27,8 @@ import com.cdi.amigooculto.feature.grupo.presentation.inicio.SituacaoDoCartao
 import com.cdi.amigooculto.feature.grupo.presentation.novogrupo.NovoGrupoViewModel
 import com.cdi.amigooculto.feature.grupo.presentation.participantes.CasosDeUsoDoGrupo
 import com.cdi.amigooculto.feature.grupo.presentation.participantes.DestaqueDoItem
-import com.cdi.amigooculto.feature.grupo.presentation.participantes.EtapaDoGrupo
 import com.cdi.amigooculto.feature.grupo.presentation.participantes.ErroDoCampo
+import com.cdi.amigooculto.feature.grupo.presentation.participantes.EtapaDoGrupo
 import com.cdi.amigooculto.feature.grupo.presentation.participantes.ParticipantesViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -53,7 +53,7 @@ private fun usarMainImediato() = Dispatchers.setMain(UnconfinedTestDispatcher())
 @OptIn(ExperimentalCoroutinesApi::class)
 private fun soltarMain() = Dispatchers.resetMain()
 
-/** A abertura (S9) e "Meus grupos": decide a etapa uma vez, ordena por `atualizadoEm` e apaga com "Começar outro grupo". */
+/** A abertura (S9) e "Meus grupos": decide a etapa uma vez, ordena por `atualizadoEm` e apaga com "Começar outro". */
 @RunWith(RobolectricTestRunner::class)
 class InicioViewModelTest {
     private val repositorio = GrupoRepositoryFalso()

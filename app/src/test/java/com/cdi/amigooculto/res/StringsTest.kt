@@ -16,7 +16,7 @@ import java.text.Normalizer
  * a igualdade com as tabelas de Copy de `docs/design/TASK-003/DESIGN.md` (check 5).
  */
 class StringsTest {
-    /** Nome do recurso → texto. Plurais viram `nome#quantidade`. Varre **todos** os `strings*.xml`, os de depois também. */
+    /** Nome do recurso → texto (plurais: `nome#quantidade`). Varre todos os `strings*.xml`, os futuros também. */
     private val textos: Map<String, String> by lazy {
         val pasta = File(raizDoMain(), "res/values")
         val arquivos = pasta.listFiles { arquivo -> arquivo.name.startsWith("strings") && arquivo.extension == "xml" }
@@ -25,19 +25,21 @@ class StringsTest {
 
     private fun lerTextos(arquivo: File): List<Pair<String, String>> {
         val raiz = carregarXml(arquivo).documentElement
-        val filhos = (0 until raiz.childNodes.length).mapNotNull { raiz.childNodes.item(it) as? Element }
-        return filhos.flatMap { elemento ->
+        return filhosDe(raiz).flatMap { elemento ->
             val nome = elemento.getAttribute("name")
             when (elemento.tagName) {
                 "string" -> listOf(nome to elemento.textContent)
 
-                "plurals" -> (0 until elemento.childNodes.length).mapNotNull { elemento.childNodes.item(it) as? Element }
+                "plurals" -> filhosDe(elemento)
                     .map { "$nome#${it.getAttribute("quantity")}" to it.textContent }
 
                 else -> emptyList()
             }
         }
     }
+
+    private fun filhosDe(pai: Element): List<Element> =
+        (0 until pai.childNodes.length).mapNotNull { pai.childNodes.item(it) as? Element }
 
     @Test
     fun a_varredura_enxerga_todos_os_arquivos_de_texto() {
@@ -112,7 +114,7 @@ class StringsTest {
     }
 
     private companion object {
-        /** Nomes de recurso cuja copy pode falar em "rever" (só a copy com PIN, W2). Vazia no W1: acrescentar aqui aparece no diff. */
+        /** Recursos cuja copy pode falar em "rever" (só a copy com PIN, W2). Vazia no W1: acrescentar aparece no diff. */
         val COPY_COM_PIN: Set<String> = setOf()
 
         val PROMETE_REVER = Regex("\\b(rever|ver de novo|ver novamente|ver outra vez|consultar depois|voltar a ver|reve)\\b")
