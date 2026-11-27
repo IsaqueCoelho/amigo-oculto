@@ -29,6 +29,57 @@ internal object VerificadorDeArquitetura {
     private fun porPalavra(onde: String, vale: (String) -> Boolean, vararg palavras: String) =
         palavras.map { RegraDeTexto("$it $onde", palavra(it), vale) }
 
+    /** O bloqueio do PIN só lê o relógio monotônico (RN13, T24): estas duas regras de domínio do grupo valem como as de feature/revelacao. */
+    private val arquivosDoBloqueio = setOf(
+        "feature/grupo/domain/PoliticaDeBloqueio.kt",
+        "feature/grupo/domain/TentativasDePin.kt",
+    )
+
+    private val arquivosDoPinNoDominio = setOf(
+        "feature/revelacao/domain/ReverAmigo.kt",
+        "feature/revelacao/domain/ConsultarRever.kt",
+        "feature/revelacao/domain/PrepararPin.kt",
+        "feature/revelacao/domain/Pin.kt",
+        "feature/revelacao/domain/HasherDePin.kt",
+        "feature/revelacao/domain/RelogioMonotonico.kt",
+    )
+
+    private val semRelogioDeParede: (String) -> Boolean = { it.startsWith("feature/revelacao/") || it in arquivosDoBloqueio }
+
+    /** Onde nem a porta `Relogio` (a de parede, de `atualizadoEm`) entra: tudo que decide, mede ou guarda o bloqueio. */
+    private val soRelogioMonotonico: (String) -> Boolean = {
+        it in arquivosDoBloqueio || it in arquivosDoPinNoDominio || it.startsWith("feature/revelacao/data/")
+    }
+
+    private const val HASHER_DO_PIN = "feature/revelacao/data/HasherDePinPbkdf2.kt"
+
+    private val noHasherDoPin: (String) -> Boolean = { it == HASHER_DO_PIN }
+
+    private val noDominioEnoDadoDaRevelacao: (String) -> Boolean = {
+        it.startsWith("feature/revelacao/domain/") || it.startsWith("feature/revelacao/data/")
+    }
+
+    private val regrasDoPin = listOf(
+        // Bloqueio só por relógio monotônico, nunca de parede (T24).
+        RegraDeTexto("System.currentTimeMillis no PIN", Regex("""\bSystem\.currentTimeMillis\b"""), semRelogioDeParede),
+        RegraDeTexto("Instant.now no PIN", Regex("""\bInstant\.now\b"""), semRelogioDeParede),
+        RegraDeTexto("Clock. no PIN", Regex("""\bClock\."""), semRelogioDeParede),
+        RegraDeTexto("LocalDateTime no PIN", Regex("""\bLocalDateTime\b"""), semRelogioDeParede),
+        RegraDeTexto("ZonedDateTime no PIN", Regex("""\bZonedDateTime\b"""), semRelogioDeParede),
+        RegraDeTexto("Date( no PIN", Regex("""\bDate\("""), semRelogioDeParede),
+        RegraDeTexto("a porta Relogio (de parede) no PIN", Regex("""\bRelogio\b"""), soRelogioMonotonico),
+        // O hash compara com MessageDigest.isEqual e sorteia só com SecureRandom (T21, MASVS-CRYPTO-1).
+        RegraDeTexto("contentEquals no HasherDePinPbkdf2", Regex("""\bcontentEquals\b"""), noHasherDoPin),
+        RegraDeTexto("== ou != no HasherDePinPbkdf2", Regex("""(?<![=!<>])==|!="""), noHasherDoPin),
+        RegraDeTexto("kotlin.random no HasherDePinPbkdf2", Regex("""\bkotlin\.random\b"""), noHasherDoPin),
+        RegraDeTexto("java.util.Random no HasherDePinPbkdf2", Regex("""\bjava\.util\.Random\b"""), noHasherDoPin),
+        RegraDeTexto("Random( no HasherDePinPbkdf2", Regex("""\bRandom\("""), noHasherDoPin),
+        // O PIN e a credencial fora de template e de format (T22).
+        RegraDeTexto("template com pin", Regex("""[$]\{?\s*pin\b"""), noDominioEnoDadoDaRevelacao),
+        RegraDeTexto("template com credencial", Regex("""[$]\{?\s*credencial\b"""), noDominioEnoDadoDaRevelacao),
+        RegraDeTexto("String.format no PIN", Regex("""\bString\.format\b|\.format\("""), noDominioEnoDadoDaRevelacao),
+    )
+
     private val regrasDeTexto = listOf(
         RegraDeTexto("android.util.Log", Regex("\\bandroid\\.util\\.Log\\b|\\bLog\\.(v|d|i|w|e|wtf)\\(")),
         RegraDeTexto("println", palavra("println")),
@@ -65,7 +116,7 @@ internal object VerificadorDeArquitetura {
             Regex("\\bSystem\\.currentTimeMillis\\b"),
             nosDadosDoGrupo,
         ),
-    )
+    ) + regrasDoPin
 
     /** Todas as violações de [arquivos], uma linha cada: `caminho: regra`. Lista vazia = aprovado. */
     fun violacoes(arquivos: List<ArquivoFonte>): List<String> = arquivos.flatMap { arquivo ->
@@ -73,8 +124,16 @@ internal object VerificadorDeArquitetura {
         val achados = regrasDeTexto
             .filter { it.vale(arquivo.caminho) && it.padrao.containsMatchIn(codigo) }
             .map { "${arquivo.caminho}: proibido ${it.nome}" }
-        achados + importsProibidos(arquivo.caminho, importsDe(codigo))
+        achados + exigenciasDoPin(arquivo.caminho, codigo) + importsProibidos(arquivo.caminho, importsDe(codigo))
     }
+
+    /** O que um arquivo do PIN precisa ter, não só o que não pode ter: o hash compara por `MessageDigest.isEqual`. */
+    private fun exigenciasDoPin(caminho: String, codigo: String): List<String> =
+        if (caminho == HASHER_DO_PIN && !codigo.contains("MessageDigest.isEqual")) {
+            listOf("$caminho: exigido MessageDigest.isEqual")
+        } else {
+            emptyList()
+        }
 
     /** Lê os `.kt` e `.java` sob [raiz] (`src/main/java`); falha se não achar a pasta do app. */
     fun lerFontes(raiz: File): List<ArquivoFonte> {

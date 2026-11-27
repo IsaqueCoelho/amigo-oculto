@@ -90,4 +90,16 @@ class SegredoDoGrupoTest {
         assertTrue(grupo == grupo.copy())
         assertFalse(grupo == grupo.copy(sorteio = selado.copy(seed = 1L)))
     }
+
+    @Test
+    fun toString_nao_vaza_os_tipos_do_pin_para_rever() {
+        val tentativas = TentativasPin(erros = 2, ultimoErro = marca)
+        val avaliacao = PoliticaDeBloqueio.avaliar(tentativas, marca)
+
+        assertToStringRedigido(avaliacao, *segredos, "4242", "777888")
+        assertToStringRedigido(EstadoDoBloqueio.Bloqueado(marca), *segredos, "4242", "777888")
+        assertToStringRedigido(TentativaDePin.Bloqueada(marca), *segredos, "4242", "777888")
+        assertToStringRedigido(TentativaDePin.Contada(credencial, EstadoDoBloqueio.Livre(2)), *segredos)
+        assertToStringRedigido(Alteracao.Aplicar(grupo, TentativaDePin.Contada(credencial, EstadoDoBloqueio.Livre(1))), *segredos)
+    }
 }

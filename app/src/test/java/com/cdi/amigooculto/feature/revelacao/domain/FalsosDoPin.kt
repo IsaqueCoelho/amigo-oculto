@@ -45,12 +45,14 @@ class HasherDePinFalso : HasherDePin {
         private set
     var conferencias = 0
         private set
+    var aoCriar: suspend () -> Unit = {}
     var aoConferir: suspend () -> Unit = {}
     var falhaAoCriar: Throwable? = null
     var falhaAoConferir: Throwable? = null
 
     override suspend fun criar(pin: Pin): CredencialPin {
         criacoes++
+        aoCriar()
         falhaAoCriar?.let { throw it }
         return CredencialPin(hash = hashDe(pin), sal = SAL_FIXO.copyOf(), iteracoes = ITERACOES_FALSAS)
     }

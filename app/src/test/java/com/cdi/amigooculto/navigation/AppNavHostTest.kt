@@ -26,11 +26,13 @@ import androidx.navigation.toRoute
 import com.cdi.amigooculto.R
 import com.cdi.amigooculto.core.designsystem.theme.AmigoOcultoTheme
 import com.cdi.amigooculto.di.AppContainer
+import com.cdi.amigooculto.feature.grupo.domain.MarcaMonotonica
 import com.cdi.amigooculto.feature.grupo.domain.grupoCompleto
 import com.cdi.amigooculto.feature.grupo.domain.participantes
 import com.cdi.amigooculto.feature.grupo.domain.sorteioDeTeste
 import com.cdi.amigooculto.feature.grupo.navigation.GrupoRotas
 import com.cdi.amigooculto.feature.grupo.navigation.grupoGraph
+import com.cdi.amigooculto.feature.revelacao.domain.RelogioMonotonicoFalso
 import com.cdi.amigooculto.feature.revelacao.navigation.RevelacaoRotas
 import com.cdi.amigooculto.feature.revelacao.navigation.revelacaoGraph
 import com.cdi.amigooculto.testsupport.containerDeTeste
@@ -417,6 +419,15 @@ class AppNavHostTest {
             .putExtra("android-support-nav:controller:deepLinkIds", idsDoCaminhoAteAVez())
             .putExtra("android-support-nav:controller:deepLinkArgs", arrayListOf(Bundle(), argumentos))
             .putExtra("android-support-nav:controller:deepLinkExtras", argumentos)
+    }
+
+    @Test
+    fun o_container_liga_o_slot_do_relogio_monotonico_e_o_modulo_de_revelacao_o_usa() {
+        val relogio = RelogioMonotonicoFalso(boot = 9, ms = 123L)
+        val container = containerDeTeste(relogio)
+
+        assertEquals(relogio, container.revelacao.relogioMonotonico)
+        assertEquals(MarcaMonotonica(9, 123L), container.revelacao.relogioMonotonico.agora())
     }
 
     /** Ids que o Navigation dá ao grafo raiz e ao destino `Vez`: o caminho que um deep link de outro app nomearia. */

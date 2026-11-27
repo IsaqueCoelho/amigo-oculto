@@ -125,4 +125,31 @@ class GrupoModeloDeLeituraTest {
         // `alterar` recebe a função que lê o grupo completo; `criar`, o grupo novo. Nenhuma leitura.
         assertEquals(setOf("alterar", "criar"), comGrupoCompleto)
     }
+
+    @Test
+    fun com_pin_vem_das_credenciais_reais_so_com_ids_nunca_hash_sal_ou_tentativas() {
+        val gente = participantes("Ana", "Beto", "Carla Souza")
+        val credencial = CredencialPin(ByteArray(32) { 9 }, ByteArray(16) { 8 }, iteracoes = 600_000)
+        val selado = sorteioDeTeste(gente).revelar("p1", credencial).valor()
+            .copy(tentativas = mapOf("p1" to TentativasPin(2, MarcaMonotonica(3, 4L))))
+
+        val situacao = grupoCompleto(participantes = gente, sorteio = selado).paraLeitura().situacao
+
+        assertEquals(Situacao.Sorteado(revelados = setOf("p1"), comPin = setOf("p1")), situacao)
+        val concluido = grupoCompleto(
+            participantes = gente,
+            sorteio = selado.revelar("p2").valor().revelar("p3", credencial).valor(),
+        ).paraLeitura().situacao
+        assertEquals(Situacao.Concluido(comPin = setOf("p1", "p3")), concluido)
+    }
+
+    @Test
+    fun quem_nao_criou_pin_nao_aparece_em_com_pin() {
+        val gente = participantes("Ana", "Beto", "Carla Souza")
+        val selado = sorteioDeTeste(gente).revelar("p1").valor()
+
+        val situacao = grupoCompleto(participantes = gente, sorteio = selado).paraLeitura().situacao
+
+        assertEquals(Situacao.Sorteado(revelados = setOf("p1"), comPin = emptySet()), situacao)
+    }
 }

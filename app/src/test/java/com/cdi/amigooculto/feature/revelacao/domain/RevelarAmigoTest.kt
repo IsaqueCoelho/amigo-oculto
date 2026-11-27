@@ -16,10 +16,14 @@ import com.cdi.amigooculto.feature.grupo.domain.participantes
 import com.cdi.amigooculto.feature.grupo.domain.sorteioDeTeste
 import com.cdi.amigooculto.feature.grupo.domain.valor
 import com.cdi.amigooculto.testsupport.assertToStringRedigido
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -177,5 +181,85 @@ class RevelarAmigoTest {
         assertTrue(
             AmigoRevelado::class.java.declaredMethods.none { it.name == "copy" || it.name.startsWith("component") },
         )
+    }
+
+    @Test
+    fun pin_nao_e_exigido_na_primeira_revelacao() = runTest {
+        val resultado = revelarAmigo("g1", "p1", credencial = null)
+
+        assertEquals(AmigoRevelado(SENTINELA), resultado.valor())
+        assertEquals(emptyMap<String, CredencialPin>(), repositorio.completo("g1")!!.sorteio!!.credenciais)
+        assertEquals(setOf("p1"), repositorio.completo("g1")!!.sorteio!!.revelados)
+    }
+
+    @Test
+    fun revelar_sela_credencial_na_mesma_gravacao() = runTest {
+        val credencial = HasherDePinFalso().credencialDe(PIN_SENTINELA)
+
+        revelarAmigo("g1", "p1", credencial).valor()
+
+        val selado = repositorio.completo("g1")!!.sorteio!!
+        assertEquals("um só alterar, uma só gravação", 1, repositorio.chamadasDeAlterar)
+        assertEquals(1, repositorio.gravacoes)
+        assertEquals(setOf("p1"), selado.revelados)
+        assertEquals(mapOf("p1" to credencial), selado.credenciais)
+        assertEquals(emptyMap<String, Any>(), selado.tentativas)
+    }
+
+    @Test
+    fun sem_primeiro_toque_nenhum_pin() = runTest {
+        val hasher = HasherDePinFalso()
+        val deferido = async(start = CoroutineStart.LAZY) { PrepararPin(hasher)(pinDe(PIN_SENTINELA)) }
+
+        // A pessoa cria o PIN, a credencial é derivada (ou nem isso), mas sai antes do 1º toque: ninguém grava.
+        deferido.start()
+        deferido.await()
+        deferido.cancel()
+
+        assertEquals(1, hasher.criacoes)
+        assertEquals(0, repositorio.gravacoes)
+        assertEquals(0, repositorio.chamadasDeAlterar)
+        assertEquals(emptyMap<String, CredencialPin>(), repositorio.completo("g1")!!.sorteio!!.credenciais)
+        assertEquals(emptySet<String>(), repositorio.completo("g1")!!.sorteio!!.revelados)
+    }
+
+    @Test
+    fun cancelar_o_deferred_antes_do_hash_acabar_deixa_o_documento_sem_pins() = runTest {
+        val hasher = HasherDePinFalso()
+        hasher.aoCriar = { awaitCancellation() }
+        val deferido = async(start = CoroutineStart.UNDISPATCHED) { PrepararPin(hasher)(pinDe(PIN_SENTINELA)) }
+
+        deferido.cancelAndJoin()
+
+        assertEquals(0, repositorio.gravacoes)
+        assertEquals(emptyMap<String, CredencialPin>(), repositorio.completo("g1")!!.sorteio!!.credenciais)
+    }
+
+    @Test
+    fun revelar_ja_revelado_nao_troca_credencial() = runTest {
+        val hasher = HasherDePinFalso()
+        val primeira = hasher.credencialDe(PIN_SENTINELA)
+        val outra = hasher.credencialDe("1357")
+        revelarAmigo("g1", "p1", primeira).valor()
+
+        val segunda = revelarAmigo("g1", "p1", outra)
+
+        assertEquals(ErroGrupo.JaRevelado, segunda.erro())
+        val guardada = repositorio.completo("g1")!!.sorteio!!.credenciais.getValue("p1")
+        assertEquals(primeira, guardada)
+        assertArrayEquals(primeira.hash, guardada.hash)
+        assertArrayEquals(primeira.sal, guardada.sal)
+        assertFalse(segunda.toString().contains(SENTINELA))
+    }
+
+    @Test
+    fun falha_ao_gravar_nao_deixa_credencial_orfa() = runTest {
+        repositorio.falharAoGravar = true
+
+        val resultado = revelarAmigo("g1", "p1", HasherDePinFalso().credencialDe(PIN_SENTINELA))
+
+        assertEquals(ErroGrupo.FalhaAoSalvar, resultado.erro())
+        assertEquals(emptyMap<String, CredencialPin>(), repositorio.completo("g1")!!.sorteio!!.credenciais)
+        assertEquals(emptySet<String>(), repositorio.completo("g1")!!.sorteio!!.revelados)
     }
 }
