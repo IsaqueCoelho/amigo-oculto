@@ -33,9 +33,12 @@ class HasherDePinPbkdf2Test {
         }
     }
 
-    /** PBKDF2-HMAC-SHA256 escrito à mão sobre `Mac("HmacSHA256")`: o laço de reserva do ADR-13, como oráculo. */
+    /**
+     * PBKDF2-HMAC-SHA256 escrito à mão sobre `Mac("HmacSHA256")`: o laço de reserva do ADR-13, como oráculo. Fixa o
+     * provedor da JDK (`SunJCE`): o Robolectric põe o Conscrypt na frente na mesma JVM e a JDK não o verifica.
+     */
     private fun pbkdf2ComMac(senha: ByteArray, sal: ByteArray, iteracoes: Int, tamanho: Int): ByteArray {
-        val mac = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(senha, "HmacSHA256")) }
+        val mac = Mac.getInstance("HmacSHA256", "SunJCE").apply { init(SecretKeySpec(senha, "HmacSHA256")) }
         val saida = ByteArray(tamanho)
         var copiados = 0
         var bloco = 1

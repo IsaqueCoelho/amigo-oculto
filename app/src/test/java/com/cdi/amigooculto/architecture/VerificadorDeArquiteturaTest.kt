@@ -104,7 +104,7 @@ class VerificadorDeArquiteturaTest {
             "import java.security.SecureRandom\nclass G(private val a: SecureRandom = SecureRandom())",
         )
         aprovou("feature/grupo/domain/Regra.kt", "import kotlin.random.Random\nfun f() = Random(1).nextLong()")
-        aprovou("feature/revelacao/data/Algo.kt", "fun f() = System.currentTimeMillis()")
+        aprovou("feature/grupo/presentation/Algo.kt", "fun f() = System.currentTimeMillis()")
     }
 
     @Test
