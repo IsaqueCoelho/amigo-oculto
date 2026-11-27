@@ -11,7 +11,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties.EditableText
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
@@ -28,6 +30,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.cdi.amigooculto.core.designsystem.componentes.AmigoSnackbarState
@@ -151,6 +154,12 @@ class TelasDoGrupoTest {
 
     private fun texto(valor: String) = compose.onNodeWithText(valor)
 
+    /** Check 11: nenhum texto cortado, sobreposto ou para fora da tela, e nenhuma palavra quebrada no meio. */
+    private fun verificarTextos() {
+        compose.assertTextosInteiros { compose.onNodeWithTag(TELA).fetchSemanticsNode().boundsInRoot }
+        compose.assertNenhumaPalavraQuebrada()
+    }
+
     private fun montarGrupo(estado: ParticipantesUiState) = bancada.montar {
         ParticipantesScreen(estado, AmigoSnackbarState(), registro.acoes())
     }
@@ -199,7 +208,7 @@ class TelasDoGrupoTest {
         assertEquals(1, pediu)
         compose.assertAlvosTocaveis()
         bancada.percorrer("inicio-um-grupo") {
-            compose.assertTextosInteiros { compose.onNodeWithTag(TELA).fetchSemanticsNode().boundsInRoot }
+            verificarTextos()
         }
     }
 
@@ -312,7 +321,7 @@ class TelasDoGrupoTest {
         texto("Não deu para guardar. Tente de novo.").assertExists()
         texto("Tentar de novo").assertHasClickAction()
         bancada.percorrer("novo-grupo-erro") {
-            compose.assertTextosInteiros { compose.onNodeWithTag(TELA).fetchSemanticsNode().boundsInRoot }
+            verificarTextos()
         }
     }
 
@@ -327,7 +336,7 @@ class TelasDoGrupoTest {
         texto("Sortear").assertIsNotEnabled()
         texto("0 pessoas").assertExists()
         bancada.percorrer("grupo-vazio") {
-            compose.assertTextosInteiros { compose.onNodeWithTag(TELA).fetchSemanticsNode().boundsInRoot }
+            verificarTextos()
         }
     }
 
@@ -345,7 +354,7 @@ class TelasDoGrupoTest {
         compose.onNode(hasSetTextAction()).assertExists()
         compose.assertAlvosTocaveis()
         bancada.percorrer("grupo-montando") {
-            compose.assertTextosInteiros { compose.onNodeWithTag(TELA).fetchSemanticsNode().boundsInRoot }
+            verificarTextos()
         }
     }
 
@@ -404,7 +413,7 @@ class TelasDoGrupoTest {
         texto("Continuar a passagem").performClick()
         assertEquals(listOf("passagem"), registro.chamadas)
         bancada.percorrer("grupo-sorteado") {
-            compose.assertTextosInteiros { compose.onNodeWithTag(TELA).fetchSemanticsNode().boundsInRoot }
+            verificarTextos()
         }
     }
 
@@ -438,7 +447,7 @@ class TelasDoGrupoTest {
         compose.onNodeWithText("Começar a passagem").assertDoesNotExist()
         compose.onNodeWithText("Continuar a passagem").assertDoesNotExist()
         bancada.percorrer("grupo-concluido") {
-            compose.assertTextosInteiros { compose.onNodeWithTag(TELA).fetchSemanticsNode().boundsInRoot }
+            verificarTextos()
         }
     }
 
@@ -496,3 +505,23 @@ class TelasDoGrupoTest {
 
 private fun ComposeContentTestRule.onAllNodesWithRemover() =
     onAllNodes(hasContentDescription("Remover", substring = true))
+
+/** Nenhuma linha termina no meio de uma palavra: ao quebrar, o texto quebra entre palavras (spec, check 11). */
+private fun ComposeContentTestRule.assertNenhumaPalavraQuebrada() {
+    val nos = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
+        .fetchSemanticsNodes()
+    nos.forEach { no ->
+        val resultados = mutableListOf<TextLayoutResult>()
+        no.config[SemanticsActions.GetTextLayoutResult].action?.invoke(resultados)
+        resultados.forEach { layout ->
+            val texto = layout.layoutInput.text.text
+            for (linha in 0 until layout.lineCount - 1) {
+                val fim = layout.getLineEnd(linha)
+                val noMeioDaPalavra = fim in 1 until texto.length &&
+                    texto[fim - 1].isLetterOrDigit() &&
+                    texto[fim].isLetterOrDigit()
+                assertTrue("palavra quebrada no meio em \"$texto\" (linha ${linha + 1})", !noMeioDaPalavra)
+            }
+        }
+    }
+}

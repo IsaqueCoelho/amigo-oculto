@@ -3,6 +3,7 @@ package com.cdi.amigooculto.feature.grupo.presentation.participantes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -50,13 +51,17 @@ internal fun ErroDoCampo.texto(): String = when (this) {
     ErroDoCampo.Limite -> stringResource(R.string.grupo_erro_limite)
 }
 
-/** O cabeçalho "Participantes" com a contagem, anunciada quando muda ("4 pessoas"). */
+/**
+ * O cabeçalho "Participantes" com a contagem, anunciada quando muda ("4 pessoas"). Com fonte grande o chip desce para a
+ * linha de baixo em vez de espremer a palavra (protótipo: `.sec{flex-wrap:wrap}`).
+ */
 @Composable
 private fun CabecalhoDaLista(total: Int) {
-    Row(
+    FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(AmigoTheme.spacing.s1),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = stringResource(R.string.grupo_participantes_cabecalho),
