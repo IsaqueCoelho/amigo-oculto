@@ -2,6 +2,7 @@ package com.cdi.amigooculto.core.designsystem.componentes
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -50,7 +51,7 @@ private fun coresDoBanner(tom: AmigoBannerTom): CoresDoBanner {
  * ícone de 20 dp, [texto] em `bodySmall` `on-{tom}-container`, raio `md`, padding 12/16 e a [acao] textual de 48 dp.
  * O ícone é decorativo: o texto diz o mesmo que a cor. Com [anunciar] (quando aparece por um evento, como uma falha
  * ao salvar)
- * vira região viva educada para o leitor de tela.
+ * vira região viva educada para o leitor de tela. Com a fonte a partir de 130 % a ação desce para baixo do texto.
  */
 @Suppress("LongParameterList") // TASK-010: API de componente Compose, todos os parametros nomeados e com padrao.
 @Composable
@@ -72,25 +73,35 @@ fun InlineBanner(
         color = cores.container,
         contentColor = cores.conteudo,
     ) {
-        Row(
+        val empilhar = fonteGrande()
+        Column(
             modifier = Modifier.padding(horizontal = espacamento.s4, vertical = espacamento.s3),
-            horizontalArrangement = Arrangement.spacedBy(espacamento.s3),
-            verticalAlignment = Alignment.CenterVertically,
+            horizontalAlignment = Alignment.End,
         ) {
-            AmigoIcon(icone, contentDescription = null, tamanho = InlineBannerIcone)
-            Text(
-                text = texto,
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.bodySmall,
-            )
-            if (acao != null) {
-                AmigoButton(
-                    texto = acao.rotulo,
-                    onClick = acao.aoClicar,
-                    variante = AmigoButtonVariant.Texto,
-                    tamanho = AmigoButtonSize.M,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(espacamento.s3),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AmigoIcon(icone, contentDescription = null, tamanho = InlineBannerIcone)
+                Text(
+                    text = texto,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodySmall,
                 )
+                if (acao != null && !empilhar) AcaoDoBanner(acao)
             }
+            if (acao != null && empilhar) AcaoDoBanner(acao)
         }
     }
+}
+
+@Composable
+private fun AcaoDoBanner(acao: AmigoBannerAcao) {
+    AmigoButton(
+        texto = acao.rotulo,
+        onClick = acao.aoClicar,
+        variante = AmigoButtonVariant.Texto,
+        tamanho = AmigoButtonSize.M,
+    )
 }

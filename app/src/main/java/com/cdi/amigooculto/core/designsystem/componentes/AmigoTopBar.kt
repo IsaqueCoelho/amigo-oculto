@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -21,7 +22,9 @@ import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
 
 /**
  * App bar pequena (DS §5.2): 64 dp, [titulo] em `titleLarge` à esquerda como título de tela, ícone de navegação de
- * 48 dp opcional ([aoNavegar] nulo = sem ícone), até 2 [acoes] e respeito ao inset da status bar. O container é
+ * 48 dp opcional ([aoNavegar] nulo = sem ícone), até 2 [acoes] e respeito ao inset da status bar. O [titulo] ocupa
+ * até 2 linhas e a barra cresce com a escala da fonte (64 dp × escala, nunca menos de 64 dp): com a fonte a 200 % o
+ * título não é cortado. O container é
  * transparente sobre a faixa de céu e vira `surface-container` com [rolado] (o conteúdo rolou por baixo), em `fast`.
  * Nunca é letreiro: o letreiro é do palco.
  */
@@ -47,7 +50,7 @@ fun AmigoTopBar(
             Text(
                 text = titulo,
                 modifier = Modifier.semantics { heading() },
-                maxLines = 1,
+                maxLines = LINHAS_DO_TITULO,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.titleLarge,
             )
@@ -66,6 +69,7 @@ fun AmigoTopBar(
             }
         },
         actions = acoes,
+        expandedHeight = AmigoTheme.layout.appBar * LocalDensity.current.fontScale.coerceAtLeast(1f),
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = container,
             scrolledContainerColor = container,
@@ -78,3 +82,5 @@ fun AmigoTopBar(
 
 /** Nível 2 do §4.5: app bar rolada, 3 dp de sombra no claro e nenhuma no escuro (o tom `surface-container` separa). */
 private const val NIVEL_DE_ELEVACAO = 2
+
+private const val LINHAS_DO_TITULO = 2

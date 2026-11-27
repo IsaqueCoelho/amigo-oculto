@@ -70,30 +70,57 @@ fun AmigoDialog(
     ) {
         SemDimDaJanela()
         CenaDoDialogo(aoCancelar) {
-            ContainerDoDialogo(
-                modifier = modifier,
+            CorpoDoDialogo(
                 titulo = titulo,
                 corpo = corpo,
-                icone = icone,
+                rotuloConfirmar = rotuloConfirmar,
+                aoConfirmar = aoConfirmar,
+                rotuloCancelar = rotuloCancelar,
+                aoCancelar = aoCancelar,
+                modifier = modifier,
                 destrutivo = destrutivo,
-                acoes = { foco ->
-                    AmigoButton(
-                        texto = rotuloCancelar,
-                        onClick = aoCancelar,
-                        modifier = if (destrutivo) Modifier.focusRequester(foco) else Modifier,
-                        variante = AmigoButtonVariant.Texto,
-                        tamanho = AmigoButtonSize.M,
-                    )
-                    AmigoButton(
-                        texto = rotuloConfirmar,
-                        onClick = aoConfirmar,
-                        variante = if (destrutivo) AmigoButtonVariant.Perigo else AmigoButtonVariant.Primario,
-                        tamanho = AmigoButtonSize.M,
-                    )
-                },
+                icone = icone,
             )
         }
     }
+}
+
+/** O cartão do diálogo (container, texto e ações), sem a janela nem o `scrim`: é o que `AmigoDialog` põe no centro. */
+@Suppress("LongParameterList") // TASK-010: composable interno que repassa os parametros do AmigoDialog.
+@Composable
+internal fun CorpoDoDialogo(
+    titulo: String,
+    corpo: String,
+    rotuloConfirmar: String,
+    aoConfirmar: () -> Unit,
+    rotuloCancelar: String,
+    aoCancelar: () -> Unit,
+    modifier: Modifier,
+    destrutivo: Boolean,
+    @DrawableRes icone: Int?,
+) {
+    ContainerDoDialogo(
+        modifier = modifier,
+        titulo = titulo,
+        corpo = corpo,
+        icone = icone,
+        destrutivo = destrutivo,
+        acoes = { foco ->
+            AmigoButton(
+                texto = rotuloCancelar,
+                onClick = aoCancelar,
+                modifier = if (destrutivo) Modifier.focusRequester(foco) else Modifier,
+                variante = AmigoButtonVariant.Texto,
+                tamanho = AmigoButtonSize.M,
+            )
+            AmigoButton(
+                texto = rotuloConfirmar,
+                onClick = aoConfirmar,
+                variante = if (destrutivo) AmigoButtonVariant.Perigo else AmigoButtonVariant.Primario,
+                tamanho = AmigoButtonSize.M,
+            )
+        },
+    )
 }
 
 /** O `scrim` do tema (56 %) substitui o escurecimento padrão da janela do diálogo. */
@@ -131,10 +158,7 @@ private fun ContainerDoDialogo(
     val motion = AmigoTheme.motion
     val foco = remember { FocusRequester() }
     var visivel by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        visivel = true
-        if (destrutivo) foco.requestFocus()
-    }
+    LaunchedEffect(Unit) { visivel = true }
     val entrada = fadeIn(tween(motion.base.coerceAtLeast(motion.fade), easing = motion.emphasizedDecelerate)) +
         if (motion.reduceMotion) {
             EnterTransition.None
@@ -145,6 +169,8 @@ private fun ContainerDoDialogo(
             )
         }
     AnimatedVisibility(visible = visivel, enter = entrada) {
+        // O foco só pode ser pedido com o botão já composto; vale no teclado e no D-pad (no toque, botões não focam).
+        LaunchedEffect(Unit) { if (destrutivo) foco.requestFocus() }
         Surface(
             modifier = modifier
                 .widthIn(min = AmigoDialogDefaults.LarguraMinima, max = AmigoTheme.layout.contentMax)

@@ -2,6 +2,7 @@ package com.cdi.amigooculto.core.designsystem.componentes
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,7 +26,8 @@ import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
  * slots [lider] (24 dp), [titulo] em `titleMedium` (até 2 linhas, depois reticências), [apoio] em `bodySmall` e [final]
  * (chip, ícone de 48 dp ou `chevron_right`). Com [aoClicar] o item todo é o alvo: ripple de 10 % ao pressionar e anel
  * de foco; sem ele (ou [habilitado] falso) não é clicável e o título continua legível em `on-surface`, porque o chip
- * carrega o estado. Os organismos de objeto (item de participante, cartão de grupo) são das features e compõem este.
+ * carrega o estado. Com a fonte a partir de 130 % o [final] desce para baixo do texto, para o título não ser espremido.
+ * Os organismos de objeto (item de participante, cartão de grupo) são das features e compõem este.
  */
 @Suppress("LongParameterList") // TASK-010: API de componente Compose, todos os parametros nomeados e com padrao.
 @Composable
@@ -78,6 +80,8 @@ private fun ConteudoDoItem(
 ) {
     val c = AmigoTheme.componentColors
     val espacamento = AmigoTheme.spacing
+    val empilhar = fonteGrande()
+    val cor = LocalContentColor provides c.listitemParticipanteIcon
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -85,12 +89,7 @@ private fun ConteudoDoItem(
         horizontalArrangement = Arrangement.spacedBy(espacamento.s3),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (lider != null) {
-            CompositionLocalProvider(
-                LocalContentColor provides c.listitemParticipanteIcon,
-                content = lider,
-            )
-        }
+        if (lider != null) CompositionLocalProvider(cor, content = lider)
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = titulo,
@@ -106,12 +105,10 @@ private fun ConteudoDoItem(
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
+            if (empilhar && final != null) {
+                Box(modifier = Modifier.padding(top = espacamento.s2)) { CompositionLocalProvider(cor, content = final) }
+            }
         }
-        if (final != null) {
-            CompositionLocalProvider(
-                LocalContentColor provides c.listitemParticipanteIcon,
-                content = final,
-            )
-        }
+        if (!empilhar && final != null) CompositionLocalProvider(cor, content = final)
     }
 }

@@ -1,9 +1,11 @@
 package com.cdi.amigooculto.core.designsystem.componentes
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -17,8 +19,8 @@ import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
 @Composable
 internal fun GaleriaDeBarras() {
     Column(verticalArrangement = Arrangement.spacedBy(AmigoTheme.spacing.s3)) {
-        AmigoTopBar(titulo = "Amigo oculto da família", aoNavegar = {})
-        AmigoTopBar(titulo = "Amigo oculto da família", aoNavegar = {}, rolado = true)
+        AmigoTopBar(titulo = "Novo grupo", aoNavegar = {})
+        AmigoTopBar(titulo = "Participantes", aoNavegar = {}, rolado = true)
         AmigoTopBar(
             titulo = "Editar nome",
             navegacao = AmigoNavegacao.Fechar,
@@ -62,10 +64,11 @@ internal fun GaleriaDeItens() {
 internal fun GaleriaDeSnackbar() {
     val estado = rememberAmigoSnackbarState()
     LaunchedEffect(estado) { estado.mostrar(mensagem = "Beto removido", rotuloDaAcao = "Desfazer") }
-    AmigoSnackbarHost(estado = estado, modifier = Modifier.fillMaxWidth().height(AlturaDoSnackbar))
+    AmigoSnackbarHost(estado = estado, modifier = Modifier.fillMaxWidth().heightIn(min = AlturaDoSnackbar))
 }
 
 private val AlturaDoSnackbar = 72.dp
+private val AlturaDoEstadoVazio = 560.dp
 
 /** Nota de privacidade: o texto é de cada tela. */
 @Composable
@@ -77,12 +80,15 @@ internal fun GaleriaDePrivacidade() {
 @Composable
 internal fun GaleriaDeEstadosVazios() {
     Column(verticalArrangement = Arrangement.spacedBy(AmigoTheme.spacing.s4)) {
-        EmptyState(
-            arte = { AmigoArteDoVazio(it) },
-            titulo = "Nenhum grupo ainda",
-            corpo = "Crie um grupo para sortear o amigo oculto.",
-            acao = { AmigoButton(texto = "Criar grupo", onClick = {}, tamanho = AmigoButtonSize.M) },
-        )
+        // A variante cheia ancora o conteúdo na altura que recebe: na galeria, uma altura de tela de celular pequena.
+        Box(modifier = Modifier.height(AlturaDoEstadoVazio)) {
+            EmptyState(
+                arte = { AmigoArteDoVazio(it) },
+                titulo = "Nenhum grupo ainda",
+                corpo = "Crie um grupo para sortear o amigo oculto.",
+                acao = { AmigoButton(texto = "Criar grupo", onClick = {}, tamanho = AmigoButtonSize.M) },
+            )
+        }
         EmptyState(
             arte = { AmigoArteDoVazio(it) },
             titulo = "Ninguém por aqui",

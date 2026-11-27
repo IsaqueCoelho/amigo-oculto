@@ -85,7 +85,7 @@ internal fun GaleriaDeBotoes() {
 /** Campo de texto: vazio, preenchido, contador, erro com texto mantido e desabilitado. */
 @Composable
 internal fun GaleriaDeCampos() {
-    Column(verticalArrangement = Arrangement.spacedBy(AmigoTheme.spacing.s3)) {
+    Column(verticalArrangement = Arrangement.spacedBy(AmigoTheme.spacing.s5)) {
         AmigoTextField(valor = "", aoMudar = {}, rotulo = "Nome do grupo")
         AmigoTextField(valor = "Ana Souza", aoMudar = {}, rotulo = "Nome", apoio = "Como aparece na lista.")
         AmigoTextField(
