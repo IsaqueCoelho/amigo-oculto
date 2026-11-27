@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!-- O plugin de serialização acompanha a versão do Kotlin já fixada no projeto. -->
+    <issue id="NewerVersionAvailable">
+        <ignore regexp="kotlin\.plugin\.serialization" />
+    </issue>
+</lint>

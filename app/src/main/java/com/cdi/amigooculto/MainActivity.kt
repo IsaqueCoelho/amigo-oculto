@@ -1,41 +1,35 @@
 package com.cdi.amigooculto
 
+import android.content.Context
+import android.content.res.Configuration
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import com.cdi.amigooculto.ui.Navegacao
+import com.cdi.amigooculto.ui.tema.AmigoOcultoTheme
+import java.util.Locale
+
+private val PT_BR: Locale = Locale.forLanguageTag("pt-BR")
 
 class MainActivity : ComponentActivity() {
+    /** O app só tem textos em pt-BR; os componentes do sistema (calendário, relógio) seguem o mesmo idioma. */
+    override fun attachBaseContext(novoContexto: Context) {
+        val configuracao = Configuration(novoContexto.resources.configuration).apply { setLocale(PT_BR) }
+        super.attachBaseContext(novoContexto.createConfigurationContext(configuracao))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // O topo de todas as telas é um céu escuro: ícones da barra de status sempre claros.
+        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT))
+        val container = (application as AmigoOcultoApp).container
         setContent {
-            MaterialTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Ola(modifier = Modifier.padding(innerPadding))
-                }
+            AmigoOcultoTheme {
+                Navegacao(container)
             }
         }
-    }
-}
-
-@Composable
-fun Ola(modifier: Modifier = Modifier) {
-    Text(text = "Olá, Amigo Oculto!", modifier = modifier)
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun OlaPreview() {
-    MaterialTheme {
-        Ola()
     }
 }

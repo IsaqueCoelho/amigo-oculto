@@ -1,3 +1,183 @@
-<resources>
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="pt">
     <string name="app_name">Amigo Oculto</string>
+
+    <!-- Ações comuns -->
+    <string name="acao_adicionar">Adicionar</string>
+    <string name="acao_cancelar">Cancelar</string>
+    <string name="acao_concluir">Concluir</string>
+    <string name="acao_entendi">Entendi</string>
+    <string name="acao_ok">OK</string>
+    <string name="acao_salvar">Salvar</string>
+    <string name="acao_tentar_de_novo">Tentar de novo</string>
+    <string name="acao_voltar">Voltar</string>
+    <string name="carregando">Carregando</string>
+    <string name="contador">%1$d/%2$d</string>
+
+    <!-- Erros gerais -->
+    <string name="erro_leitura_titulo">Não deu para abrir seus grupos</string>
+    <string name="erro_leitura_texto">Os dados salvos neste aparelho não puderam ser lidos. Nada foi apagado. Tente de novo.</string>
+    <string name="erro_salvar">Não foi possível salvar no aparelho. Tente de novo.</string>
+    <string name="erro_nome_vazio">Digite um nome.</string>
+    <string name="erro_nome_longo">Use no máximo %1$d letras.</string>
+    <string name="erro_nome_repetido">Já existe alguém com esse nome. Use um apelido ou sobrenome para diferenciar.</string>
+    <string name="erro_limite_participantes">O grupo pode ter no máximo %1$d pessoas.</string>
+    <string name="erro_participante_inexistente">Essa pessoa não está mais no grupo.</string>
+    <string name="erro_restricao_consigo">Escolha duas pessoas diferentes.</string>
+    <string name="erro_restricao_repetida">Essa restrição já existe.</string>
+
+    <!-- Lista de grupos -->
+    <string name="lista_slogan">Sorteio de mão em mão, sem internet</string>
+    <string name="lista_novo_grupo">Novo grupo</string>
+    <string name="lista_seus_grupos">Seus grupos</string>
+    <string name="lista_abrir_grupo">abrir o grupo</string>
+    <string name="lista_vazia_titulo">Nenhum grupo ainda</string>
+    <string name="lista_vazia_texto">Crie um grupo, adicione a galera e faça o sorteio. Depois é só passar o celular de mão em mão.</string>
+    <string name="lista_situacao_rascunho">Falta sortear</string>
+    <string name="lista_situacao_sorteado">Sorteado · %1$d de %2$d já viram</string>
+
+    <plurals name="participantes">
+        <item quantity="one">%1$d participante</item>
+        <item quantity="many">%1$d participantes</item>
+        <item quantity="other">%1$d participantes</item>
+    </plurals>
+
+    <!-- Grupo -->
+    <string name="grupo_titulo">Grupo</string>
+    <string name="grupo_editar">Editar grupo</string>
+    <string name="grupo_mais_opcoes">Mais opções</string>
+    <string name="grupo_refazer">Refazer sorteio</string>
+    <string name="grupo_excluir">Excluir grupo</string>
+    <string name="grupo_nao_encontrado_titulo">Grupo não encontrado</string>
+    <string name="grupo_nao_encontrado_texto">Este grupo foi excluído ou não existe mais neste aparelho.</string>
+    <string name="grupo_sorteio_pendente">Sorteio</string>
+    <string name="grupo_pronto_para_sortear">Pronto para sortear. Ninguém vai saber o resultado, nem você.</string>
+    <string name="grupo_sortear">Sortear agora</string>
+    <string name="grupo_sorteando">Sorteando…</string>
+    <string name="grupo_sorteio_feito">Sorteio feito</string>
+    <string name="grupo_sorteio_feito_em">Em %1$s às %2$s</string>
+    <string name="grupo_progresso">%1$d de %2$d já viram quem tiraram</string>
+    <string name="grupo_como_revelar">Passe o celular para cada pessoa. Ela toca no próprio nome e vê só quem tirou.</string>
+    <string name="grupo_comecar_revelacao">Começar a revelação</string>
+    <string name="grupo_continuar_revelacao">Continuar a revelação</string>
+    <string name="grupo_aviso_sorteio_feito">Sorteio feito! Agora passe o celular.</string>
+    <string name="grupo_secao_troca">Troca de presentes</string>
+    <string name="grupo_sem_detalhes">Ainda sem data, local ou valor sugerido.</string>
+    <string name="grupo_adicionar_detalhes">Adicionar detalhes</string>
+    <string name="grupo_data_hora">%1$s, às %2$s</string>
+    <string name="grupo_valor_sugerido">Valor sugerido: %1$s</string>
+    <string name="grupo_sem_participantes">Ninguém no grupo ainda. Toque em editar para adicionar pessoas.</string>
+    <string name="grupo_ja_viu">já viu</string>
+    <string name="grupo_participante_ja_viu">%1$s, já viu quem tirou</string>
+    <string name="grupo_participante_nao_viu">%1$s, ainda não viu</string>
+    <string name="grupo_secao_restricoes">Quem não pode tirar quem</string>
+    <string name="grupo_refazer_titulo">Refazer o sorteio?</string>
+    <string name="grupo_refazer_texto">O sorteio atual será apagado e todo mundo vai precisar ver de novo quem tirou. Os PINs criados também serão apagados.</string>
+    <string name="grupo_refazer_confirmar">Refazer</string>
+    <string name="grupo_excluir_titulo">Excluir “%1$s”?</string>
+    <string name="grupo_excluir_texto">O grupo e o sorteio serão apagados deste aparelho. Não dá para desfazer.</string>
+    <string name="grupo_excluir_confirmar">Excluir</string>
+
+    <plurals name="grupo_faltam">
+        <item quantity="one">Adicione mais %1$d pessoa para poder sortear.</item>
+        <item quantity="many">Adicione mais %1$d pessoas para poder sortear.</item>
+        <item quantity="other">Adicione mais %1$d pessoas para poder sortear.</item>
+    </plurals>
+
+    <string name="restricao_mutua">%1$s e %2$s não se tiram</string>
+    <string name="restricao_simples">%1$s não pode tirar %2$s</string>
+
+    <!-- Edição -->
+    <string name="editar_titulo_novo">Novo grupo</string>
+    <string name="editar_titulo">Editar grupo</string>
+    <string name="editar_indisponivel_texto">Não foi possível abrir este grupo para edição. Ele pode ter sido excluído.</string>
+    <string name="editar_secao_grupo">Grupo</string>
+    <string name="editar_nome_grupo">Nome do grupo</string>
+    <string name="editar_nome_grupo_exemplo">Ex.: Família 2026</string>
+    <string name="editar_nome_grupo_obrigatorio">Dê um nome ao grupo.</string>
+    <string name="editar_secao_troca">Troca de presentes</string>
+    <string name="editar_troca_opcional">Tudo opcional. Aparece para o grupo na tela do sorteio.</string>
+    <string name="editar_data">Data</string>
+    <string name="editar_escolher_data">Escolher data</string>
+    <string name="editar_limpar_data">Limpar data</string>
+    <string name="editar_hora">Hora</string>
+    <string name="editar_escolher_hora">Escolher hora</string>
+    <string name="editar_limpar_hora">Limpar hora</string>
+    <string name="editar_local">Local</string>
+    <string name="editar_local_exemplo">Ex.: Quiosque da praia</string>
+    <string name="editar_valor">Valor sugerido</string>
+    <string name="editar_valor_prefixo">R$ </string>
+    <string name="editar_valor_exemplo">50,00</string>
+    <string name="editar_valor_invalido">Valor inválido. Use, por exemplo, 50 ou 49,90.</string>
+    <string name="editar_nome_participante">Nome do participante</string>
+    <string name="editar_adicionar_participante">Adicionar participante</string>
+    <string name="editar_renomear">Renomear %1$s</string>
+    <string name="editar_remover">Remover %1$s</string>
+    <string name="editar_renomear_titulo">Renomear participante</string>
+    <string name="editar_restricoes_explicacao">Por exemplo, para um casal não se tirar. Ninguém tira a si mesmo, isso já é automático.</string>
+    <string name="editar_restricoes_precisa_participantes">Adicione pelo menos 2 pessoas para criar restrições.</string>
+    <string name="editar_adicionar_restricao">Adicionar restrição</string>
+    <string name="editar_remover_restricao">Remover restrição: %1$s</string>
+    <string name="editar_nova_restricao">Nova restrição</string>
+    <string name="editar_restricao_quem">Quem</string>
+    <string name="editar_restricao_nao_pode_tirar">Não pode tirar</string>
+    <string name="editar_escolher_pessoa">Escolha uma pessoa</string>
+    <string name="editar_restricao_dois_sentidos">Nos dois sentidos (um não tira o outro)</string>
+    <string name="editar_salvar_grupo">Salvar grupo</string>
+    <string name="editar_apagar_sorteio_titulo">Apagar o sorteio atual?</string>
+    <string name="editar_apagar_sorteio_texto">Você mudou os participantes ou as restrições. O sorteio feito deixa de valer e será preciso sortear de novo. Quem já viu vai precisar ver outra vez.</string>
+    <string name="editar_apagar_sorteio_confirmar">Salvar e apagar sorteio</string>
+    <string name="editar_descartar_titulo">Descartar alterações?</string>
+    <string name="editar_descartar_texto">O que você mudou ainda não foi salvo.</string>
+    <string name="editar_descartar_confirmar">Descartar</string>
+    <string name="editar_continuar">Continuar editando</string>
+
+    <!-- Revelação -->
+    <string name="revelar_titulo">Revelação</string>
+    <string name="revelar_quem_e_voce">Quem é você?</string>
+    <string name="revelar_instrucao">Toque no seu próprio nome. Depois de ver, esconda e passe o celular para a próxima pessoa.</string>
+    <string name="revelar_situacao_nao_viu">Ainda não viu</string>
+    <string name="revelar_situacao_viu">Já viu</string>
+    <string name="revelar_situacao_viu_pin">Já viu · pode rever com PIN</string>
+    <string name="revelar_sou_eu_rotulo">ver quem tirou</string>
+    <string name="revelar_todos_viram_titulo">Todo mundo já viu!</string>
+    <string name="revelar_todos_viram_texto">Agora é só guardar segredo até o dia da troca.</string>
+    <string name="revelar_voce_e">Você é %1$s?</string>
+    <string name="revelar_confirmar_texto">Se não for, toque em “Não sou eu” e devolva o celular sem espiar.</string>
+    <string name="revelar_sim_sou_eu">Sim, sou eu</string>
+    <string name="revelar_nao_sou">Não sou eu</string>
+    <string name="revelar_ja_viu_titulo">%1$s já viu quem tirou</string>
+    <string name="revelar_ja_viu_texto">Para manter o segredo, só dá para ver uma vez sem PIN. Se não foi você que viu, avise o organizador para refazer o sorteio.</string>
+    <string name="revelar_voltar_lista">Voltar para a lista</string>
+    <string name="revelar_pin_titulo">Oi, %1$s! Digite seu PIN para ver de novo.</string>
+    <string name="revelar_pin_rotulo">PIN</string>
+    <string name="revelar_pin_confirmar">Repita o PIN</string>
+    <string name="revelar_pin_ajuda">%1$d números</string>
+    <string name="revelar_pin_incompleto">O PIN tem 4 números.</string>
+    <string name="revelar_pin_nao_confere">Os dois PINs não são iguais.</string>
+    <string name="revelar_ver_resultado">Ver meu resultado</string>
+    <string name="revelar_voce_tirou">%1$s, você tirou…</string>
+    <string name="revelar_raspe_aqui">RASPE AQUI</string>
+    <string name="revelar_raspadinha_descricao">Raspadinha com o nome de quem você tirou</string>
+    <string name="revelar_sem_raspar">Revelar sem raspar</string>
+    <string name="revelar_dica_raspar">Raspe o cartão com o dedo.</string>
+    <string name="revelar_segredo">Guarde segredo! Quando terminar, esconda antes de passar o celular.</string>
+    <string name="revelar_criar_pin">Criar PIN para rever depois</string>
+    <string name="revelar_criar_pin_titulo">Criar PIN</string>
+    <string name="revelar_criar_pin_texto">Com um PIN de 4 números, você pode rever quem tirou. Sem ele, não dá para ver de novo.</string>
+    <string name="revelar_pin_salvo">PIN salvo. Use-o para ver de novo.</string>
+    <string name="revelar_esconder">Esconder e passar o celular</string>
+    <string name="revelar_sem_sorteio_titulo">Sem sorteio</string>
+    <string name="revelar_sem_sorteio_texto">O sorteio deste grupo foi apagado ou ainda não foi feito.</string>
+
+    <plurals name="revelar_pin_incorreto">
+        <item quantity="one">PIN incorreto. Resta %1$d tentativa.</item>
+        <item quantity="many">PIN incorreto. Restam %1$d tentativas.</item>
+        <item quantity="other">PIN incorreto. Restam %1$d tentativas.</item>
+    </plurals>
+    <plurals name="revelar_pin_bloqueado">
+        <item quantity="one">Muitas tentativas. Espere %1$d segundo.</item>
+        <item quantity="many">Muitas tentativas. Espere %1$d segundos.</item>
+        <item quantity="other">Muitas tentativas. Espere %1$d segundos.</item>
+    </plurals>
 </resources>

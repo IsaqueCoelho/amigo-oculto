@@ -34,5 +34,5 @@ interface Sorteador {
 
 /** Ponto de criação usado pelo app e pelos testes. */
 object SorteadorProvider {
-    fun criar(): Sorteador = TODO("Implementar o Sorteador")
+    fun criar(): Sorteador = SorteadorPadrao()
 }
