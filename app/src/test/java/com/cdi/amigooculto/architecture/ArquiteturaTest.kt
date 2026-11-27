@@ -1,6 +1,7 @@
 package com.cdi.amigooculto.architecture
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -25,6 +26,8 @@ class ArquiteturaTest {
             "di/AppContainer.kt",
             "navigation/AppNavHost.kt",
             "core/ui/TelaSegura.kt",
+            "core/designsystem/componentes/PinField.kt",
+            "core/designsystem/componentes/PinFieldDefaults.kt",
             "core/storage/DocumentStore.kt",
             "feature/grupo/domain/GrupoRepository.kt",
             "feature/grupo/data/GeradorDeSeedSeguro.kt",
@@ -67,5 +70,18 @@ class ArquiteturaTest {
         )
         val achadas = doRelease.filter { coordenada -> proibidas.any { coordenada.startsWith(it) } }
         assertEquals("criptografia nova no releaseRuntimeClasspath", emptyList<String>(), achadas)
+    }
+
+    @Test
+    fun o_pinfield_recebe_o_estado_do_chamador_e_nao_o_salva_nem_copia() {
+        val doPinField = fontes.filter { it.caminho.startsWith("core/designsystem/componentes/PinField") }
+        assertEquals(
+            listOf("PinField.kt", "PinFieldDefaults.kt"),
+            doPinField.map { it.caminho.substringAfterLast('/') }.sorted(),
+        )
+        assertEquals(emptyList<String>(), VerificadorDeArquitetura.violacoes(doPinField))
+        val codigo = doPinField.joinToString(separator = " ") { VerificadorDeArquitetura.semComentarios(it.conteudo) }
+        assertTrue("o PinField recebe o TextFieldState", "estado: TextFieldState" in codigo)
+        assertFalse("o PinField não cria o estado", Regex("""\bTextFieldState\(""").containsMatchIn(codigo))
     }
 }

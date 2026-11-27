@@ -69,6 +69,31 @@ class VerificadorDeArquiteturaTest {
     }
 
     @Test
+    fun reprova_estado_salvo_e_area_de_transferencia_no_pinfield() {
+        val proibidos = listOf(
+            "rememberSaveable",
+            "rememberTextFieldState",
+            "Saver",
+            "SavedStateHandle",
+            "Parcelize",
+            "ClipboardManager",
+            "ClipData",
+            "SelectionContainer",
+        )
+        for (proibido in proibidos) {
+            reprovou("core/designsystem/componentes/PinField.kt", "fun f() { val x = $proibido }", proibido)
+            reprovou("core/designsystem/componentes/PinFieldDefaults.kt", "fun f() { val x = $proibido }", proibido)
+        }
+    }
+
+    @Test
+    fun aceita_o_estado_do_chamador_no_pinfield_e_aceita_o_resto_do_design_system() {
+        aprovou("core/designsystem/componentes/PinField.kt", "fun f(estado: TextFieldState) = estado.text.length")
+        aprovou("core/designsystem/componentes/AmigoTextField.kt", "fun f() { val x = rememberSaveable { 1 } }")
+        aprovou("core/designsystem/componentes/PinField.kt", "// rememberTextFieldState, ClipboardManager: comentário")
+    }
+
+    @Test
     fun reprova_tipo_secreto_do_dominio_na_apresentacao() {
         for (secreto in listOf("GrupoCompleto", "SorteioSelado", "ResultadoSorteio")) {
             reprovou("feature/grupo/presentation/Estado.kt", "data class Estado(val s: $secreto)", secreto)

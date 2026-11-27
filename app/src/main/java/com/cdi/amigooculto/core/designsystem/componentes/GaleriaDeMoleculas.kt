@@ -4,8 +4,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
@@ -70,6 +75,54 @@ internal fun GaleriaDePrivacidade() {
     PrivacyNote(texto = "Os nomes ficam só neste aparelho.")
 }
 
+/**
+ * Campo de PIN (TASK-022): vazio, parcial, pronto, erro, "Mostrar", desabilitado com aviso e sem o botão "Mostrar"
+ * (o do Rever). Os textos de apoio são só de amostra: o de cada tela é do chamador. Só dígitos de amostra.
+ */
+@Composable
+internal fun GaleriaDePin() {
+    Column(verticalArrangement = Arrangement.spacedBy(AmigoTheme.spacing.s4)) {
+        PinDeAmostra("", PinApoio("4 números que só você sabe. Não dá para trocar depois."))
+        PinDeAmostra("24", PinApoio("Faltam 2 números."))
+        PinDeAmostra("2468", PinApoio("Pronto. O PIN passa a valer no primeiro toque na raspadinha."))
+        PinDeAmostra(
+            "1111",
+            PinApoio("Esse PIN é fácil de adivinhar. Tente outro.", PinApoioTom.Erro),
+            erro = true,
+        )
+        PinDeAmostra("2468", PinApoio("Pronto. O PIN passa a valer no primeiro toque na raspadinha."), mostrar = true)
+        PinDeAmostra(
+            "2468",
+            PinApoio("Muitas tentativas. Tente de novo em 0:30.", PinApoioTom.Aviso, AmigoIcons.Lock),
+            habilitado = false,
+        )
+        PinDeAmostra("24", PinApoio("O PIN que você criou na sua vez."), comBotao = false)
+    }
+}
+
+@Suppress("LongParameterList") // TASK-022: amostra da galeria, cada parametro e um estado do campo.
+@Composable
+private fun PinDeAmostra(
+    digitos: String,
+    apoio: PinApoio,
+    mostrar: Boolean = false,
+    comBotao: Boolean = true,
+    erro: Boolean = false,
+    habilitado: Boolean = true,
+) {
+    val estado = remember { TextFieldState(digitos) }
+    var mostrando by remember { mutableStateOf(mostrar) }
+    PinField(
+        estado = estado,
+        rotulo = "PIN para rever, opcional",
+        mostrar = mostrando,
+        onMostrarChange = if (comBotao) ({ mostrando = it }) else null,
+        erro = erro,
+        habilitado = habilitado,
+        apoio = apoio,
+    )
+}
+
 @PreviewsDoSistema
 @Composable
 internal fun PreviewDeBarras() = PalcoDaGaleria { GaleriaDeBarras() }
@@ -85,3 +138,7 @@ internal fun PreviewDeSnackbar() = PalcoDaGaleria { GaleriaDeSnackbar() }
 @PreviewsDoSistema
 @Composable
 internal fun PreviewDePrivacidade() = PalcoDaGaleria { GaleriaDePrivacidade() }
+
+@PreviewsDoSistema
+@Composable
+internal fun PreviewDePin() = PalcoDaGaleria { GaleriaDePin() }

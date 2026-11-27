@@ -6,4 +6,8 @@
     <string name="ds_campo_limpar">Limpar</string>
     <string name="ds_campo_erro">Erro</string>
     <string name="ds_alca_da_folha">Alça da folha</string>
+    <!-- TASK-022: PinField. O estado diz so quantos numeros ha ("2 de 4 números"), nunca quais. -->
+    <string name="ds_pin_mostrar">Mostrar PIN</string>
+    <string name="ds_pin_esconder">Esconder PIN</string>
+    <string name="ds_pin_estado">%1$d de %2$d números</string>
 </resources>
