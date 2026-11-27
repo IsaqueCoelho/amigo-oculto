@@ -215,7 +215,7 @@ class VerificadorDeArquiteturaTest {
         reprovou("core/Um.kt", "val a = \"//\"\nfun f() { println(a) }", "println")
     }
 
-    // PIN para rever (TASK-021, E5a): bloqueio só com relógio monotônico, hasher sem comparação fraca, PIN fora de texto
+    // PIN para rever (TASK-021, E5a): relógio monotônico no bloqueio, hasher sem comparação fraca, PIN fora de texto
 
     @Test
     fun reprova_relogio_de_parede_na_revelacao_e_nos_arquivos_do_bloqueio() {

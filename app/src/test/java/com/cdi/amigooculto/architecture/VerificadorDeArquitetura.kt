@@ -29,7 +29,7 @@ internal object VerificadorDeArquitetura {
     private fun porPalavra(onde: String, vale: (String) -> Boolean, vararg palavras: String) =
         palavras.map { RegraDeTexto("$it $onde", palavra(it), vale) }
 
-    /** O bloqueio do PIN só lê o relógio monotônico (RN13, T24): estes arquivos do grupo valem como feature/revelacao. */
+    /** O bloqueio do PIN só lê o relógio monotônico (RN13, T24): estes arquivos valem como feature/revelacao. */
     private val arquivosDoBloqueio = setOf(
         "feature/grupo/domain/PoliticaDeBloqueio.kt",
         "feature/grupo/domain/TentativasDePin.kt",
