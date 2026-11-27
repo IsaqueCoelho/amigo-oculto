@@ -25,8 +25,8 @@ class CasosDaPassagem(
 )
 
 /**
- * A Passagem (tela 7): quem ainda não revelou, quem já revelou, o N de M e os avisos (revelação interrompida e "Carla já
- * revelou."). Observa o modelo de leitura do grupo, então a lista se atualiza sozinha quando a pessoa volta da vez.
+ * A Passagem (tela 7): quem ainda não revelou, quem já revelou, o N de M e os avisos (revelação interrompida e "Carla
+ * já revelou."). Observa o modelo de leitura do grupo, então a lista se atualiza sozinha quando a pessoa volta da vez.
  * Não guarda nada além de nomes públicos e vive enquanto a Passagem está na pilha.
  */
 class PassagemViewModel(private val grupoId: String, private val casos: CasosDaPassagem) : ViewModel() {
@@ -84,9 +84,10 @@ class PassagemViewModel(private val grupoId: String, private val casos: CasosDaP
             return null
         }
         val pessoa = (passagem.pendentes + passagem.reveladas).firstOrNull { it.id == jaRevelou }
-        if (pessoa == null || jaRevelou == idDoRecado) return null
-        idDoRecado = jaRevelou
-        return RecadoJaRevelou(pessoa.nome, ++serial)
+        return pessoa?.takeIf { jaRevelou != idDoRecado }?.let {
+            idDoRecado = jaRevelou
+            RecadoJaRevelou(it.nome, ++serial)
+        }
     }
 
     /** O aviso de interrupção que a pessoa já dispensou não volta enquanto o sinal for o mesmo. */

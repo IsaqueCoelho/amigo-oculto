@@ -158,8 +158,8 @@ class VezViewModel(
     private fun destinoDaUltima(): DestinoDaVez = if (ultimaPendente) DestinoDaVez.Fim else DestinoDaVez.Passagem
 
     /**
-     * Tira o nome do estado **agora** e só então manda a navegação. Quando [encerrar], o sinal da vez é apagado antes de
-     * sair (a Passagem não pisca o aviso), no escopo da aplicação para a gravação terminar mesmo se este ViewModel
+     * Tira o nome do estado **agora** e só então manda a navegação. Quando [encerrar], o sinal da vez é apagado antes
+     * de sair (a Passagem não pisca o aviso), no escopo da aplicação para a gravação terminar mesmo se este ViewModel
      * for limpo no meio.
      */
     private fun sair(destino: DestinoDaVez, encerrar: Boolean) {

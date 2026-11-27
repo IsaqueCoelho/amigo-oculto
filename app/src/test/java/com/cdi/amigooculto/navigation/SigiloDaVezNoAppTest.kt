@@ -59,7 +59,8 @@ class SigiloDaVezNoAppTest {
     private fun semear() {
         val gente = participantes("Ana", SENTINELA, "Carla Souza")
         runBlocking {
-            container.grupo.repositorio.criar(grupoCompleto(id = "g1", participantes = gente, sorteio = sorteioDeTeste(gente)))
+            val grupo = grupoCompleto(id = "g1", participantes = gente, sorteio = sorteioDeTeste(gente))
+            container.grupo.repositorio.criar(grupo)
         }
     }
 
@@ -104,7 +105,8 @@ class SigiloDaVezNoAppTest {
         ?.let { (it.situacao as? Situacao.Sorteado)?.vezEmAndamento }
 
     /**
-     * O nome sorteado não está na composição. Ele é também o nome de uma pessoa do grupo, que a Passagem lista (público),
+     * O nome sorteado não está na composição. Ele é também o nome de uma pessoa do grupo, que a Passagem lista
+     * (público),
      * então a prova é dupla: nenhum "Você tirou" (o cartão) e o nome no máximo uma vez (o item da lista).
      */
     private fun semONome() {
@@ -145,7 +147,8 @@ class SigiloDaVezNoAppTest {
         val daActivity = bytesDe(salvo)
         assertTrue(
             "o estado salvo existe e guarda a navegação (a prova não é vazia)",
-            daActivity.contem("grupoId".toByteArray(Charsets.UTF_16LE)) || daActivity.contem("grupoId".toByteArray(Charsets.UTF_8)),
+            daActivity.contem("grupoId".toByteArray(Charsets.UTF_16LE)) ||
+                daActivity.contem("grupoId".toByteArray(Charsets.UTF_8)),
         )
         assertSemOSentinela(daActivity, "o estado da Activity")
 
@@ -168,7 +171,8 @@ class SigiloDaVezNoAppTest {
         assertEquals("g1", argumentos.getString("grupoId"))
         assertEquals("p1", argumentos.getString("participanteId"))
         navController.currentBackStack.value.forEach { passo ->
-            assertFalse("a rota ${passo.destination.route} tem o nome", passo.destination.route.orEmpty().contains(SENTINELA))
+            val rotaDoPasso = passo.destination.route.orEmpty()
+            assertFalse("a rota $rotaDoPasso tem o nome", rotaDoPasso.contains(SENTINELA))
             assertSemOSentinela(bytesDe(passo.arguments ?: Bundle()), "os argumentos de ${passo.destination.route}")
         }
     }

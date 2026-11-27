@@ -33,8 +33,8 @@ import com.cdi.amigooculto.core.designsystem.templates.TemplatePalco
 import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
 
 /**
- * Tela 9, "Raspe e descubra" (template Palco compacto), do estado `Raspadinha` em diante do destino da vez: o chamador a
- * põe dentro da `TelaSegura`. Quadro a quadro (spec, "Raspadinha e ADR-7"):
+ * Tela 9, "Raspe e descubra" (template Palco compacto), do estado `Raspadinha` em diante do destino da vez: o chamador
+ * a põe dentro da `TelaSegura`. Quadro a quadro (spec, "Raspadinha e ADR-7"):
  *
  * - em repouso, a película é 100 % opaca, o nome **não existe** (nem na composição nem na semântica) e "Revelar sem
  *   raspar" está no calçadão desde o 1º quadro;
@@ -42,8 +42,8 @@ import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
  *   gravação responder o `content` do cartão é `null` e a película não apaga;
  * - com o nome gravado ([VezUiState.Revelado]) o mesmo traço passa a apagar; aos 55 % (ou sem raspar) o cartão revela,
  *   o letreiro apaga o brilho e o calçadão passa a "Esconder e passar";
- * - na falha ([VezUiState.FalhaAoGravar]) a película volta intacta, o nome nunca aparece e o calçadão oferece "Tentar de
- *   novo" e "Voltar à lista".
+ * - na falha ([VezUiState.FalhaAoGravar]) a película volta intacta, o nome nunca aparece e o calçadão oferece "Tentar
+ *   de novo" e "Voltar à lista".
  *
  * Ao girar a tela o cartão nasce de novo: se o nome já estava revelado, ele é revelado sem pedir outro toque e sem
  * chamar `RevelarAmigo` de novo (quem guarda o nome é o ViewModel, nunca o cartão).

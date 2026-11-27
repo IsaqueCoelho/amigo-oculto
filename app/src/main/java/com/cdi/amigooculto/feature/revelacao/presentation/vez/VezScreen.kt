@@ -22,21 +22,14 @@ import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
 import com.cdi.amigooculto.core.ui.AoSairDoPrimeiroPlano
 import com.cdi.amigooculto.core.ui.TelaSegura
 
-/** O que a vez pede ao ViewModel. */
-class VezAcoes(
-    val aoVoltar: () -> Unit,
-    val aoConfirmar: () -> Unit,
-    val aoPrimeiroToque: () -> Unit,
-    val aoEsconder: () -> Unit,
-)
-
 /** Escala de entrada da "luz que muda" (0,96 → 1): é a do `TransicoesDeTela`, que o app aplica entre destinos. */
 private const val ESCALA_DA_LUZ = 0.96f
 
 /**
  * Liga o [VezViewModel] à tela e ao sistema:
  *
- * - [AoSairDoPrimeiroPlano] manda o ON_STOP (que nunca é girar a tela) ao ViewModel, que tira o nome e volta à Passagem;
+ * - [AoSairDoPrimeiroPlano] manda o ON_STOP (que nunca é girar a tela) ao ViewModel, que tira o nome e volta à
+ *   Passagem;
  * - um `BackHandler` (sem prévia de Voltar preditivo, que encolheria a tela com o nome à mostra) cobre a raspadinha em
  *   diante; na confirmação vale o Voltar do Navigation, com prévia;
  * - o estado é coletado **sem** atrelar ao ciclo de vida: parada, a composição ainda reflete o ViewModel e o nome já
@@ -86,7 +79,6 @@ fun VezScreen(estado: VezUiState, acoes: VezAcoes, modifier: Modifier = Modifier
     ) { alvo ->
         when (alvo) {
             LuzDaVez.Confirmacao -> ConfirmandoScreen(nome = nome, acoes = acoes)
-
             LuzDaVez.Raspadinha -> TelaSegura { RaspadinhaScreen(estado = estado, acoes = acoes) }
         }
     }

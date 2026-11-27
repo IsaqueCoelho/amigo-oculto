@@ -209,8 +209,10 @@ class TelasDaRevelacaoTest {
         texto("Família 2026").assertExists()
         texto("2 de 5 revelaram").assertExists()
         texto("Já revelaram").assertExists()
-        texto("Alguém não veio? Tudo bem: o nome fica pendente e a pessoa revela quando pegar o celular, mesmo em outro dia.")
-            .assertExists()
+        texto(
+            "Alguém não veio? Tudo bem: o nome fica pendente e a pessoa revela quando pegar o celular, " +
+                "mesmo em outro dia.",
+        ).assertExists()
         val pendente = compose.onNodeWithContentDescription("Carla Souza, pendente. Toque duas vezes para revelar.")
         pendente.assertHasClickAction().performClick()
         assertEquals(listOf("escolher:id-Carla Souza"), passagemPediu.chamadas)
@@ -227,7 +229,8 @@ class TelasDaRevelacaoTest {
 
     @Test
     fun passagem_na_primeira_vez_diz_sorteio_feito_no_kicker_e_nao_tem_ja_revelaram() {
-        montarPassagem(passagem(pendentes = listOf("Ana", "Beto", "Carla Souza"), reveladas = emptyList()), acender = true)
+        val ninguemRevelou = passagem(pendentes = listOf("Ana", "Beto", "Carla Souza"), reveladas = emptyList())
+        montarPassagem(ninguemRevelou, acender = true)
         texto("Sorteio feito! · Família 2026").assertExists()
         texto("0 de 3 revelaram").assertExists()
         texto("Já revelaram").assertDoesNotExist()
@@ -284,7 +287,12 @@ class TelasDaRevelacaoTest {
     @Test
     fun passagem_sem_a_passagem_nao_desenha_nada() {
         bancada.montar {
-            PassagemScreen(null, acenderLetreiro = false, snackbar = AmigoSnackbarState(), acoes = passagemPediu.acoes())
+            PassagemScreen(
+                passagem = null,
+                acenderLetreiro = false,
+                snackbar = AmigoSnackbarState(),
+                acoes = passagemPediu.acoes(),
+            )
         }
         texto("Quem revela agora?").assertDoesNotExist()
         compose.onNodeWithTag(TELA).assertIsDisplayed()
@@ -337,7 +345,8 @@ class TelasDaRevelacaoTest {
         compose.onNodeWithContentDescription("Sair sem revelar").assertHasClickAction()
         val revelarSemRaspar = texto("Revelar sem raspar").assertIsDisplayed()
         val area = revelarSemRaspar.getUnclippedBoundsInRoot()
-        assertTrue("alvo de Revelar sem raspar >= 48 dp: $area", area.right - area.left >= 48.dp && area.bottom - area.top >= 48.dp)
+        val cabe = area.right - area.left >= 48.dp && area.bottom - area.top >= 48.dp
+        assertTrue("alvo de Revelar sem raspar >= 48 dp: $area", cabe)
         texto("Você tirou").assertDoesNotExist()
         assertSemOSorteado()
         compose.assertAlvosTocaveis()

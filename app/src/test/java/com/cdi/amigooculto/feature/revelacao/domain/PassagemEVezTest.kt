@@ -118,7 +118,8 @@ class ObterPassagemTest {
         val passagem = obterPassagem.emCurso(grupo)
 
         // Cada pessoa é só (id, nome): o modelo de leitura não tem pares e a passagem não inventa nenhum.
-        assertEquals(setOf("id", "nome"), PessoaDaPassagem::class.java.declaredFields.map { it.name }.filterNot { it.startsWith("$") }.toSet())
+        val campos = PessoaDaPassagem::class.java.declaredFields.map { it.name }.filterNot { it.startsWith("$") }
+        assertEquals(setOf("id", "nome"), campos.toSet())
         assertEquals(setOf("p1", "p2", "p3"), (passagem.pendentes + passagem.reveladas).map { it.id }.toSet())
         assertTrue(grupo.situacao is Situacao.Sorteado)
     }

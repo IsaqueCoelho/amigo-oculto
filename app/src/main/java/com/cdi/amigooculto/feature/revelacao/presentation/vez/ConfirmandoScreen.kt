@@ -31,7 +31,7 @@ import com.cdi.amigooculto.core.designsystem.templates.TemplatePalco
 import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
 import com.cdi.amigooculto.feature.revelacao.presentation.rememberLeitorDeTelaLigado
 
-/** Nomes com mais caracteres que isto descem de `headlineLarge` para `headlineSmall`: nenhuma palavra quebra no meio. */
+/** Nomes com mais caracteres que isto descem de `headlineLarge` a `headlineSmall`: nenhuma palavra quebra no meio. */
 internal const val LIMITE_DO_NOME_GRANDE = 20
 
 /**

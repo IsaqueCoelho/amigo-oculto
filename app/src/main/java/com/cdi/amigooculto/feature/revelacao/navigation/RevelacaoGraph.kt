@@ -76,7 +76,8 @@ fun NavGraphBuilder.revelacaoGraph(
  * restaurada sem ela), abre uma no lugar da `Vez`.
  */
 private fun voltarParaAPassagem(navController: NavController, vez: RevelacaoRotas.Vez) {
-    val passagemNaPilha = navController.currentBackStack.value.any { it.destination.hasRoute<RevelacaoRotas.Passagem>() }
+    val pilha = navController.currentBackStack.value
+    val passagemNaPilha = pilha.any { it.destination.hasRoute<RevelacaoRotas.Passagem>() }
     if (passagemNaPilha) {
         navController.popBackStack<RevelacaoRotas.Passagem>(inclusive = false)
     } else {

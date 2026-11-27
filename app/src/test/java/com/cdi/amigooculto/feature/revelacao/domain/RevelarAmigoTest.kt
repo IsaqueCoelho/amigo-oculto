@@ -104,7 +104,9 @@ class RevelarAmigoTest {
     fun revelar_participante_de_outro_grupo_nao_encontrado() = runTest {
         val outros = participantes("Duda", "Edu", "Fabi").map { Participante("q-${it.id}", it.nome) }
         repositorio.substituir(
-            grupoCompleto(id = "g2", participantes = outros).let { it.copy(sorteio = sorteioDeTeste(it.participantes)) },
+            grupoCompleto(id = "g2", participantes = outros).let {
+                it.copy(sorteio = sorteioDeTeste(it.participantes))
+            },
         )
 
         assertEquals(ErroGrupo.NaoEncontrado, revelarAmigo("g1", "q-p1").erro())

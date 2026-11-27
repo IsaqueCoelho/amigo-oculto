@@ -45,8 +45,10 @@ class SigiloDaRevelacaoTest {
 
     @Test
     fun nenhuma_parte_da_revelacao_usa_saved_state_handle_nem_parcelable() {
-        val proibidas = Regex("\\b(SavedStateHandle|createSavedStateHandle|Parcelable|Parcelize|onSaveInstanceState)\\b")
-        val achados = daRevelacao.filter { proibidas.containsMatchIn(VerificadorDeArquitetura.semComentarios(it.conteudo)) }
+        val proibidas = Regex(
+            "\\b(SavedStateHandle|createSavedStateHandle|Parcelable|Parcelize|onSaveInstanceState)\\b",
+        )
+        val achados = daRevelacao.filter { proibidas.containsMatchIn(codigoDe(it)) }
         assertEquals(emptyList<String>(), achados.map { it.caminho })
     }
 
@@ -84,7 +86,8 @@ class SigiloDaRevelacaoTest {
             "Parcelize" to "@Parcelize\ndata class Estado(val nome: String) : Parcelable",
         )
         amostras.forEach { (palavra, codigo) ->
-            val achados = violacoesDeEstadoSalvo(listOf(ArquivoFonte("feature/revelacao/presentation/vez/X.kt", codigo)))
+            val fonte = ArquivoFonte("feature/revelacao/presentation/vez/X.kt", codigo)
+            val achados = violacoesDeEstadoSalvo(listOf(fonte))
             assertTrue("a regra deveria reprovar $palavra", achados.isNotEmpty())
         }
         val comentario = "// rememberSaveable não, jamais\nval x = 1"
@@ -98,11 +101,13 @@ class SigiloDaRevelacaoTest {
     fun a_regra_das_rotas_reprova_rota_extra_e_argumento_que_nao_e_id() {
         val extra = "sealed interface RevelacaoRotas {\n data class Passagem(val grupoId: String) : RevelacaoRotas\n" +
             " data class Vez(val grupoId: String, val participanteId: String) : RevelacaoRotas\n" +
-            " data class Fim(val grupoId: String) : RevelacaoRotas\n data class Revelacao(val grupoId: String) : RevelacaoRotas\n}"
+            " data class Fim(val grupoId: String) : RevelacaoRotas\n" +
+            " data class Revelacao(val grupoId: String) : RevelacaoRotas\n}"
         val nome = "sealed interface RevelacaoRotas {\n data class Passagem(val grupoId: String) : RevelacaoRotas\n" +
             " data class Vez(val grupoId: String, val amigo: String) : RevelacaoRotas\n" +
             " data class Fim(val grupoId: String) : RevelacaoRotas\n}"
-        val faltando = "sealed interface RevelacaoRotas {\n data class Passagem(val grupoId: String) : RevelacaoRotas\n}"
+        val faltando = "sealed interface RevelacaoRotas {\n" +
+            " data class Passagem(val grupoId: String) : RevelacaoRotas\n}"
         listOf(extra, nome, faltando).forEach {
             val achados = violacoesDasRotas(ArquivoFonte("feature/revelacao/navigation/RevelacaoRotas.kt", it))
             assertTrue("a regra deveria reprovar:\n$it", achados.isNotEmpty())
@@ -174,7 +179,11 @@ private fun violacoesDeEstadoSalvo(fontes: List<ArquivoFonte>): List<String> = f
         .map { (palavra, _) -> "${fonte.caminho}: usa $palavra" }
 }
 
-private val ROTA = Regex("(data class|data object|class|object)\\s+(\\w+)\\s*(\\(([^)]*)\\))?\\s*:\\s*RevelacaoRotas")
+private val ARGUMENTO_DE_ID = Regex("val\\s+\\w+Id\\s*:\\s*String")
+
+private val ROTA = Regex(
+    "(data class|data object|class|object)\\s+(\\w+)\\s*(\\(([^)]*)\\))?\\s*:\\s*RevelacaoRotas",
+)
 
 /** ADR-8, ADR-14: só `Passagem`, `Vez` e `Fim`, cada uma só com ids (`String` com nome terminado em `Id`). */
 private fun violacoesDasRotas(fonte: ArquivoFonte): List<String> {
@@ -183,7 +192,7 @@ private fun violacoesDasRotas(fonte: ArquivoFonte): List<String> {
     if (rotas.keys != setOf("Passagem", "Vez", "Fim")) achados += "rotas: ${rotas.keys}, esperado Passagem, Vez e Fim"
     rotas.forEach { (rota, argumentos) ->
         argumentos.split(',').map { it.trim() }.filter { it.isNotEmpty() }.forEach { argumento ->
-            if (!Regex("val\\s+\\w+Id\\s*:\\s*String").matches(argumento)) achados += "$rota: argumento que não é id ($argumento)"
+            if (!ARGUMENTO_DE_ID.matches(argumento)) achados += "$rota: argumento que não é id ($argumento)"
         }
     }
     return achados

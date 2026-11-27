@@ -7,8 +7,8 @@ import kotlinx.coroutines.flow.first
 /** O que se sabe, antes de qualquer segredo, sobre a vez de uma pessoa. Só nomes públicos. */
 sealed interface DadosDaVez {
     /**
-     * A pessoa [nome] ainda não revelou: dá para chamá-la à vez. [ultimaPendente] diz que ela é a única que falta, então
-     * revelar fecha a rodada (o destino ao sair é o Fim).
+     * A pessoa [nome] ainda não revelou: dá para chamá-la à vez. [ultimaPendente] diz que ela é a única que falta,
+     * então revelar fecha a rodada (o destino ao sair é o Fim).
      */
     data class Pronta(val nome: String, val ultimaPendente: Boolean) : DadosDaVez
 

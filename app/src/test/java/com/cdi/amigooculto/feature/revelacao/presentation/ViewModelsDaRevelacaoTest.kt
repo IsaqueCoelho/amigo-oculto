@@ -541,7 +541,12 @@ class PassagemViewModelTest {
 class FimViewModelTest {
     private val gente = participantes("Ana", "Beto", "Carla Souza")
     private val repositorio = GrupoRepositoryFalso(
-        listOf(grupoCompleto(participantes = gente, sorteio = sorteioDeTeste(gente, revelados = setOf("p1", "p2", "p3")))),
+        listOf(
+            grupoCompleto(
+                participantes = gente,
+                sorteio = sorteioDeTeste(gente, revelados = setOf("p1", "p2", "p3")),
+            ),
+        ),
     )
 
     @Before

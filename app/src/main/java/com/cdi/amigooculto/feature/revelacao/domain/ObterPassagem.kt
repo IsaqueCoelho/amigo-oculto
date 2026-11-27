@@ -77,8 +77,7 @@ class ObterPassagem {
 
     private fun Situacao.Sorteado.interrupcaoEm(gente: List<PessoaDaPassagem>): AvisoDeInterrupcao? {
         val vez = vezEmAndamento ?: return null
-        val pessoa = gente.firstOrNull { it.id == vez.participanteId } ?: return null
-        val revelou = pessoa.id in revelados
-        return if (revelou == vez.jaTocou) AvisoDeInterrupcao(pessoa.nome, vez.jaTocou) else null
+        val pessoa = gente.firstOrNull { it.id == vez.participanteId }
+        return pessoa?.takeIf { (it.id in revelados) == vez.jaTocou }?.let { AvisoDeInterrupcao(it.nome, vez.jaTocou) }
     }
 }

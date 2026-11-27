@@ -56,15 +56,7 @@ import com.cdi.amigooculto.feature.revelacao.presentation.textoDoProgresso
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 
-/** O que a Passagem pede à navegação e ao ViewModel. */
-class PassagemAcoes(
-    val aoVoltar: () -> Unit,
-    val aoEscolher: (participanteId: String) -> Unit,
-    val aoDispensarAviso: () -> Unit,
-    val aoAcenderLetreiro: () -> Unit = {},
-)
-
-/** Quanto a Passagem espera, ao voltar de uma vez, para o nome descer para "Já revelaram" (spec, tela 7, *Movimento*). */
+/** Quanto a Passagem espera, ao voltar de uma vez, para o nome descer para "Já revelaram" (tela 7, *Movimento*). */
 private const val ATRASO_DA_VOLTA_MS = 260L
 
 /**
@@ -99,11 +91,11 @@ fun PassagemRoute(
         }
     }
     var exibida by remember { mutableStateOf(viewModel.passagemExibida ?: estado.passagem) }
-    val primeiraExibicao = remember { object { var valor = true } }
+    var primeiraExibicao by remember { mutableStateOf(true) }
     LaunchedEffect(estado.passagem) {
         val atual = estado.passagem ?: return@LaunchedEffect
-        val voltandoDeUmaVez = primeiraExibicao.valor && exibida != null && exibida != atual
-        primeiraExibicao.valor = false
+        val voltandoDeUmaVez = primeiraExibicao && exibida != null && exibida != atual
+        primeiraExibicao = false
         if (voltandoDeUmaVez && !reduzido) delay(ATRASO_DA_VOLTA_MS)
         exibida = atual
         viewModel.passagemMostrada(atual)
@@ -124,9 +116,9 @@ fun PassagemRoute(
 }
 
 /**
- * Tela 7, "Quem revela agora?" (template Palco + lista): cabeçalho de céu com o letreiro, "N de M revelaram", quem ainda
- * não revelou (tocável), "Já revelaram" (não tocável) e a nota de quem não veio. Nada aqui diz quem tirou quem. Antes de
- * a [passagem] chegar, nada é desenhado.
+ * Tela 7, "Quem revela agora?" (template Palco + lista): cabeçalho de céu com o letreiro, "N de M revelaram", quem
+ * ainda não revelou (tocável), "Já revelaram" (não tocável) e a nota de quem não veio. Nada aqui diz quem tirou quem.
+ * Antes de a [passagem] chegar, nada é desenhado.
  */
 @Composable
 fun PassagemScreen(
