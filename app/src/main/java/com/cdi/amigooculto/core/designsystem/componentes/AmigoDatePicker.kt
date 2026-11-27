@@ -1,5 +1,6 @@
 package com.cdi.amigooculto.core.designsystem.componentes
 
+import android.annotation.SuppressLint
 import android.content.res.Configuration
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -17,8 +18,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
@@ -105,8 +108,9 @@ fun AmigoDatePicker(
  */
 @Composable
 private fun escalaParaCaberNaTela(): Float {
-    val disponivel = LocalConfiguration.current.screenWidthDp - 2 * AmigoDatePickerDefaults.FOLGA_DA_TELA_DP
-    return (disponivel.toFloat() / AmigoDatePickerDefaults.LARGURA_DO_SELETOR_DP).coerceAtMost(1f)
+    val larguraDaJanela = LocalWindowInfo.current.containerSize.width / LocalDensity.current.density
+    val disponivel = larguraDaJanela - 2 * AmigoDatePickerDefaults.FOLGA_DA_TELA_DP
+    return (disponivel / AmigoDatePickerDefaults.LARGURA_DO_SELETOR_DP).coerceAtMost(1f)
 }
 
 /** O escurecimento da janela do seletor é o `scrim` do tema (56 %), como nos diálogos. */
@@ -117,12 +121,18 @@ private fun ScrimDoSeletor() {
     LaunchedEffect(janela) { janela?.setDimAmount(opacidade) }
 }
 
-/** Compõe [conteudo] com o contexto e os recursos em `pt-BR`: o Material lê a localidade e os textos deles. */
+/**
+ * Compõe [conteudo] com o contexto e os recursos em `pt-BR`: o Material lê a localidade e os textos deles.
+ * TASK-017: o app só tem português do Brasil (nenhum idioma baixado depois), então a troca de localidade que o lint
+ * (`AppBundleLocaleChanges`) vigia para pacotes por idioma não tem efeito aqui.
+ */
+@SuppressLint("AppBundleLocaleChanges")
 @Composable
 private fun EmPortuguesDoBrasil(conteudo: @Composable () -> Unit) {
     val contexto = LocalContext.current
-    val configuracao = remember(contexto) {
-        Configuration(contexto.resources.configuration).apply { setLocale(AmigoDatePickerDefaults.Localidade) }
+    val base = LocalConfiguration.current
+    val configuracao = remember(base) {
+        Configuration(base).apply { setLocale(AmigoDatePickerDefaults.Localidade) }
     }
     val contextoEmPortugues = remember(contexto, configuracao) { contexto.createConfigurationContext(configuracao) }
     CompositionLocalProvider(

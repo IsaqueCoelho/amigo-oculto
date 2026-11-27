@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- TASK-010: so descricoes de acessibilidade e rotulos genericos dos componentes; o resto o chamador passa. -->
     <string name="ds_voltar">Voltar</string>
     <string name="ds_fechar">Fechar</string>
@@ -15,7 +15,8 @@
     </plurals>
     <!-- TASK-017: seletor de data, menu de opções e resumo da troca (descrições de acessibilidade e rótulos genéricos). -->
     <string name="ds_cancelar">Cancelar</string>
-    <string name="ds_ok">Ok</string>
+    <!-- TASK-017: "Ok" e a copy da spec (DESIGN.md, AmigoDatePicker); o lint pede "OK" (Typos, ButtonCase). -->
+    <string name="ds_ok" tools:ignore="Typos,ButtonCase">Ok</string>
     <string name="ds_mais_opcoes">Mais opções</string>
     <string name="ds_troca_descricao">Troca: %1$s.</string>
     <string name="ds_troca_valor_descricao">valor sugerido %1$s</string>
