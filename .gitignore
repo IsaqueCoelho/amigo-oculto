@@ -8,3 +8,8 @@ build/
 local.properties
 .idea/
 .DS_Store
+
+# factory
+.factory/LOCK
+.claude/settings.local.json
+.worktrees/
