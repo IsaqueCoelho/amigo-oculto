@@ -106,7 +106,9 @@ private fun ConteudoDoItem(
                 )
             }
             if (empilhar && final != null) {
-                Box(modifier = Modifier.padding(top = espacamento.s2)) { CompositionLocalProvider(cor, content = final) }
+                Box(modifier = Modifier.padding(top = espacamento.s2)) {
+                    CompositionLocalProvider(cor, content = final)
+                }
             }
         }
         if (!empilhar && final != null) CompositionLocalProvider(cor, content = final)

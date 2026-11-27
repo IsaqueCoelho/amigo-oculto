@@ -32,11 +32,7 @@ import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AmigoSheet(
-    aoFechar: () -> Unit,
-    modifier: Modifier = Modifier,
-    conteudo: @Composable ColumnScope.() -> Unit,
-) {
+fun AmigoSheet(aoFechar: () -> Unit, modifier: Modifier = Modifier, conteudo: @Composable ColumnScope.() -> Unit) {
     val c = AmigoTheme.componentColors
     val alturaDaTela = LocalConfiguration.current.screenHeightDp.dp
     ModalBottomSheet(

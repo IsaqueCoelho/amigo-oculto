@@ -91,7 +91,6 @@ fun AmigoSnackbarHost(estado: AmigoSnackbarState, modifier: Modifier = Modifier)
 
 @Composable
 private fun AmigoSnackbar(dados: SnackbarData) {
-    val c = AmigoTheme.componentColors
     val motion = AmigoTheme.motion
     val visivel = remember { MutableTransitionState(false).apply { targetState = true } }
     val subida = with(LocalDensity.current) { SUBIDA_DE_ENTRADA.dp.roundToPx() }

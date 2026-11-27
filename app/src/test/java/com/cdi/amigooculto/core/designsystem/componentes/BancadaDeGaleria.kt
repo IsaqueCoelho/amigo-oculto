@@ -77,6 +77,8 @@ internal class BancadaDeGaleria(private val compose: ComposeContentTestRule) {
     fun usar(config: ConfigDeCaptura) {
         atual = config
         compose.waitForIdle()
+        // Os 150 ms do "carregando" e as entradas animadas passam antes de conferir e capturar.
+        compose.mainClock.advanceTimeBy(ESPERA_DA_GALERIA_MS)
     }
 
     /** Percorre as quatro configurações: captura `<componente>-<config>.png` e depois [verificar] (a imagem fica mesmo se falhar). */
@@ -152,6 +154,8 @@ internal fun ComposeContentTestRule.assertTextosInteiros(
 }
 
 private const val TOLERANCIA_PX = 1.5f
+
+private const val ESPERA_DA_GALERIA_MS = 400L
 
 private fun SemanticsNode.descricao(): String = if (config.contains(SemanticsProperties.Text)) {
     config[SemanticsProperties.Text].joinToString { it.text }

@@ -88,7 +88,8 @@ object AmigoTextFieldDefaults {
  * - **Teclado**: o padrão é o preset de campo de nome ([AmigoTextFieldDefaults.campoDeNome]); campos de outro tipo
  *   passam o próprio [teclado]. Nenhum campo define autofill.
  * - [limite] só alimenta o contador; quem valida o tamanho é o domínio.
- * - Ocupa a largura da coluna (o campo nunca encolhe ao tamanho do texto); a altura mínima é 56 dp e cresce com a fonte.
+ * - Ocupa a largura da coluna (o campo nunca encolhe ao tamanho do texto); a altura mínima é 56 dp e cresce com a
+ *   escala da fonte.
  */
 @Suppress("LongParameterList") // TASK-010: API de componente Compose, todos os parametros nomeados e com padrao.
 @OptIn(ExperimentalComposeUiApi::class)
