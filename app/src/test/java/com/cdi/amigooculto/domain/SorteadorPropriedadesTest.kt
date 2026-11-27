@@ -54,15 +54,15 @@ class SorteadorPropriedadesTest {
             permutacao[b] = guardado
         }
 
-        fun gerar(posicao: Int): Boolean {
-            if (posicao == n) return (0 until n).all { pode[it][permutacao[it]] }
-            for (i in posicao until n) {
+        fun gerar(posicao: Int): Boolean = if (posicao == n) {
+            (0 until n).all { pode[it][permutacao[it]] }
+        } else {
+            (posicao until n).any { i ->
                 trocar(posicao, i)
                 val achou = gerar(posicao + 1)
                 trocar(posicao, i)
-                if (achou) return true
+                achou
             }
-            return false
         }
         return gerar(0)
     }
@@ -93,7 +93,8 @@ class SorteadorPropriedadesTest {
                     if (existe) {
                         assertSucessoValido(inst.participantes, inst.restricoes, resultado)
                     } else {
-                        assertTrue("n=${inst.n}: não existe atribuição, mas veio Sucesso", resultado is ResultadoSorteio.Falha)
+                        val mensagem = "n=${inst.n}: não existe atribuição, mas veio Sucesso"
+                        assertTrue(mensagem, resultado is ResultadoSorteio.Falha)
                     }
                 }
             }
@@ -148,15 +149,18 @@ class SorteadorPropriedadesTest {
                     assertEquals((0 until inst.n).toList(), busca.tirado.toList().sorted())
                     busca.tirado.forEachIndexed { doador, receptor -> assertTrue(inst.pode[doador][receptor]) }
                 }
+
                 is ResultadoDaBusca.SemOpcao -> {
                     assertTrue(!existe)
                     assertEquals(inst.permitidos.indices.filter { inst.permitidos[it].isEmpty() }, busca.pessoas)
                 }
+
                 is ResultadoDaBusca.SemDoador -> {
                     assertTrue(!existe)
                     val tiraveis = inst.permitidos.flatMap { it.toList() }.toSet()
                     assertEquals((0 until inst.n).filter { it !in tiraveis }, busca.pessoas)
                 }
+
                 is ResultadoDaBusca.Travada -> {
                     assertTrue(!existe)
                     val vizinhos = busca.doadores.flatMap { inst.permitidos[it].toList() }.toSortedSet().toList()
@@ -209,7 +213,8 @@ class SorteadorPropriedadesTest {
     fun o_motivo_da_falha_nao_depende_do_seed_da_ordem_nem_da_fase() {
         val ordem = Random(20_260_006)
         var falhas = 0
-        for (inst in todasAsInstancias(porCombinacao = 10) + List(100) { instancia(8 + ordem.nextInt(8), 0.8, ordem) }) {
+        val maiores = List(100) { instancia(8 + ordem.nextInt(8), 0.8, ordem) }
+        for (inst in todasAsInstancias(porCombinacao = 10) + maiores) {
             val referencia = sorteador.sortear(inst.participantes, inst.restricoes, seed = 0)
             if (referencia !is ResultadoSorteio.Falha) continue
             falhas++
@@ -245,7 +250,7 @@ class SorteadorPropriedadesTest {
         val contagem = contar(pessoas("Ana", "Beto", "Carla", "Davi"), emptyList(), seeds = 9_000L)
 
         assertEquals("deviam ser 9 desarranjos", 9, contagem.size)
-        println("DISTRIBUICAO n=4 sem restricao: min=${contagem.values.min()} max=${contagem.values.max()} ${contagem.values.sorted()}")
+        println("DISTRIBUICAO n=4 sem restricao: ${contagem.values.sorted()}")
         contagem.forEach { (_, vezes) -> assertTrue("contagem fora de [800, 1200]: $vezes", vezes in 800..1_200) }
     }
 
@@ -258,7 +263,11 @@ class SorteadorPropriedadesTest {
         contagem.forEach { (_, vezes) -> assertTrue("contagem fora de [1300, 1700]: $vezes", vezes in 1_300..1_700) }
     }
 
-    private fun contar(grupo: List<Participante>, restricoes: List<Restricao>, seeds: Long): Map<Map<String, String>, Int> {
+    private fun contar(
+        grupo: List<Participante>,
+        restricoes: List<Restricao>,
+        seeds: Long,
+    ): Map<Map<String, String>, Int> {
         val contagem = HashMap<Map<String, String>, Int>()
         for (seed in 0L until seeds) {
             val resultado = sorteador.sortear(grupo, restricoes, seed)

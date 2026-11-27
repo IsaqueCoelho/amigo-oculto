@@ -17,7 +17,8 @@ class SorteadorDesempenhoTest {
         repeat(CHAMADAS) { sorteador.sortear(participantes, restricoes, (AQUECIMENTO + it).toLong()) }
         val media = (System.nanoTime() - inicio) / CHAMADAS / NANOS_POR_MS
         println("DESEMPENHO %s: media=%.3f ms por chamada (%d chamadas)".format(nome, media, CHAMADAS))
-        assertTrue("$nome: ${"%.3f".format(media)} ms de média passa do orçamento de $ORCAMENTO_MS ms", media <= ORCAMENTO_MS)
+        val mensagem = "%s: %.3f ms de média passa do orçamento de %.0f ms".format(nome, media, ORCAMENTO_MS)
+        assertTrue(mensagem, media <= ORCAMENTO_MS)
     }
 
     private fun sucessoEm(participantes: List<Participante>, restricoes: List<Restricao>) =
@@ -26,7 +27,8 @@ class SorteadorDesempenhoTest {
     /** Os [quantos] primeiros não podem tirar uns aos outros: só sobram n - [quantos] pessoas para eles tirarem. */
     private fun travados(n: Int, quantos: Int): Pair<List<Participante>, List<Restricao>> {
         val grupo = (0 until n).map { Participante("p%02d".format(it), "Pessoa $it") }
-        val restricoes = (0 until quantos).flatMap { i -> (0 until quantos).map { Restricao(grupo[i].id, grupo[it].id) } }
+        val primeiros = grupo.take(quantos)
+        val restricoes = primeiros.flatMap { quem -> primeiros.map { Restricao(quem.id, it.id) } }
         return grupo to restricoes
     }
 

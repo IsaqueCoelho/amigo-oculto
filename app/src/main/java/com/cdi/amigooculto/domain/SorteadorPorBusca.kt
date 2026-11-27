@@ -13,9 +13,7 @@ import kotlin.random.Random
  *
  * Pares e seed nunca saem daqui em log nem em mensagem de erro.
  */
-internal class SorteadorPorBusca(
-    private val tentativasUniformes: Int = TENTATIVAS_UNIFORMES,
-) : Sorteador {
+internal class SorteadorPorBusca(private val tentativasUniformes: Int = TENTATIVAS_UNIFORMES) : Sorteador {
     override fun sortear(
         participantes: List<Participante>,
         restricoes: List<Restricao>,
@@ -29,8 +27,11 @@ internal class SorteadorPorBusca(
             is ResultadoDaBusca.Atribuicao -> ResultadoSorteio.Sucesso(
                 busca.tirado.indices.associate { ordenados[it].id to ordenados[busca.tirado[it]].id },
             )
+
             is ResultadoDaBusca.SemOpcao -> falha(MotivosDoSorteio.semOpcao(quem(ordenados, busca.pessoas)))
+
             is ResultadoDaBusca.SemDoador -> falha(MotivosDoSorteio.ninguemPodeTirar(quem(ordenados, busca.pessoas)))
+
             is ResultadoDaBusca.Travada -> falha(
                 MotivosDoSorteio.grupoTravado(quem(ordenados, busca.doadores), quem(ordenados, busca.receptores)),
             )
@@ -42,8 +43,8 @@ internal class SorteadorPorBusca(
     private fun quem(ordenados: List<Participante>, indices: List<Int>) = indices.map { ordenados[it] }
 
     private fun entradaInvalida(participantes: List<Participante>): String? = when {
-        participantes.size < 2 -> MotivosDoSorteio.menosDeDuasPessoas()
-        participantes.mapTo(HashSet()) { it.id }.size != participantes.size -> MotivosDoSorteio.idsRepetidos()
+        participantes.size < 2 -> MotivosDoSorteio.MENOS_DE_DUAS_PESSOAS
+        participantes.mapTo(HashSet()) { it.id }.size != participantes.size -> MotivosDoSorteio.IDS_REPETIDOS
         else -> null
     }
 
@@ -107,7 +108,7 @@ internal object BuscaDeAtribuicao {
         val n = permitidos.size
         val pode = Array(n) { i -> BooleanArray(n).also { linha -> permitidos[i].forEach { linha[it] = true } } }
         val tirado = IntArray(n) { it }
-        repeat(tentativas) {
+        repeat(tentativas) { _ ->
             embaralhar(tirado, rng)
             if (tirado.indices.all { pode[it][tirado[it]] }) return ResultadoDaBusca.Atribuicao(tirado)
         }

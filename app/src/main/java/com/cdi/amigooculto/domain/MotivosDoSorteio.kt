@@ -12,9 +12,9 @@ import java.text.Normalizer
 internal object MotivosDoSorteio {
     private const val NOMES_POR_EXTENSO = 3
 
-    fun menosDeDuasPessoas(): String = "Precisa de pelo menos 2 pessoas para sortear."
+    const val MENOS_DE_DUAS_PESSOAS = "Precisa de pelo menos 2 pessoas para sortear."
 
-    fun idsRepetidos(): String = "Tem alguém repetido na lista. Confira os nomes e tente de novo."
+    const val IDS_REPETIDOS = "Tem alguém repetido na lista. Confira os nomes e tente de novo."
 
     /** Alguém sem nenhuma opção de quem tirar; [candidatos] são todos os que estão assim. */
     fun semOpcao(candidatos: List<Participante>): String {
@@ -42,7 +42,9 @@ internal object MotivosDoSorteio {
      */
     fun listaDeNomes(nomes: List<String>, conjuncao: String): String = when {
         nomes.size == 1 -> nomes.single()
+
         nomes.size <= NOMES_POR_EXTENSO -> "${nomes.dropLast(1).joinToString(", ")} $conjuncao ${nomes.last()}"
+
         else -> {
             val restantes = nomes.size - NOMES_POR_EXTENSO
             val pessoas = if (restantes == 1) "1 pessoa" else "$restantes pessoas"

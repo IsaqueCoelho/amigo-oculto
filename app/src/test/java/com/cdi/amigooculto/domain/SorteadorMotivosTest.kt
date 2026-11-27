@@ -187,10 +187,10 @@ class SorteadorMotivosTest {
         val grupo = listOf(pessoa("Zé"), pessoa("Álvaro"), pessoa("Beto"), pessoa("Carla"))
         val restricoes = todosNaoPodem(listOf("Zé", "Álvaro"), listOf("Zé", "Álvaro", "Beto", "Carla"))
 
-        assertEquals(
-            "Com essas restrições, Álvaro não tem ninguém para tirar. Desmarque uma dupla de Álvaro ou chame mais gente.",
-            motivo(grupo, restricoes),
-        )
+        val esperado = "Com essas restrições, Álvaro não tem ninguém para tirar. " +
+            "Desmarque uma dupla de Álvaro ou chame mais gente."
+
+        assertEquals(esperado, motivo(grupo, restricoes))
     }
 
     @Test
