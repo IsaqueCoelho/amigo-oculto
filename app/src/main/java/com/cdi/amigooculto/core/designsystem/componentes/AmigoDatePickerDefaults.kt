@@ -15,6 +15,13 @@ object AmigoDatePickerDefaults {
     /** Folga de cada lado do seletor quando a tela é mais estreita que ele. */
     const val FOLGA_DA_TELA_DP: Int = 8
 
+    /**
+     * Teto da escala de fonte dentro do calendário (cabeçalho e grade; "Cancelar" e "Ok" seguem a fonte da pessoa).
+     * A linha "dezembro de 2025 ▾" divide 336 dp com os botões de mês, e os dias moram em células de 40 dp: acima disso
+     * o Material espreme o "mês seguinte" até sumir e o número do dia transborda o círculo da seleção.
+     */
+    const val FONTE_MAXIMA_DO_CALENDARIO: Float = 1.3f
+
     /** O app é só em português do Brasil: a semana começa no domingo e os nomes de mês e dia são os de lá. */
     val Localidade: Locale = Locale.forLanguageTag("pt-BR")
 

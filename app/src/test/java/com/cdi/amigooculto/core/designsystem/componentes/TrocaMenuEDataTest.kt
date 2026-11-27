@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -368,6 +369,49 @@ class TrocaMenuEDataTest {
     @Config(qualifiers = TELA_320_DP, fontScale = 2f)
     fun seletor_com_fonte_a_200_por_cento_em_320dp_mostra_os_botoes() {
         galeriaDoSeletor(CAPTURAS_FONTE_GRANDE)
+    }
+
+    /**
+     * TASK-017 (rework do design-reviewer, BLOCKER 1): a 200 % em 320 dp a linha "dezembro de 2025 ▾" do Material
+     * espremia o "mês seguinte" até sumir e o "mês anterior" até virar um glifo. O seletor encolhe inteiro para caber
+     * em 320 dp, então o alvo mede 48 dp (e o desenho do botão do Material, 40 dp) vezes essa escala; abaixo disso, o
+     * botão foi espremido.
+     */
+    @Test
+    @Config(qualifiers = TELA_320_DP, fontScale = 2f)
+    fun a_200_por_cento_em_320dp_os_dois_botoes_de_mes_ficam_inteiros_e_dentro_do_seletor() {
+        botoesDeMesInteirosEm(sabado)
+    }
+
+    /** "fevereiro de 2025" é o rótulo mais comprido da linha de navegação. */
+    @Test
+    @Config(qualifiers = TELA_320_DP, fontScale = 2f)
+    fun o_mes_de_nome_mais_comprido_tambem_deixa_os_dois_botoes_inteiros() {
+        botoesDeMesInteirosEm(LocalDate.of(2025, 2, 20))
+    }
+
+    private fun botoesDeMesInteirosEm(dataInicial: LocalDate) {
+        seletor(dataInicial)
+
+        val escala = (320f - 2 * AmigoDatePickerDefaults.FOLGA_DA_TELA_DP) / AmigoDatePickerDefaults.LARGURA_DO_SELETOR_DP
+        val minimo = 48f * escala - 0.5f
+        val minimoDoDesenho = 40f * escala - 0.5f
+        val densidade = compose.density.density
+        val seletor = compose.onNode(isDialog()).fetchSemanticsNode().boundsInRoot
+        listOf("mês anterior", "próximo mês").forEach { sentido ->
+            val botao = compose.onNode(hasContentDescription(sentido, substring = true) and hasClickAction())
+            botao.assertIsDisplayed()
+            val no = botao.fetchSemanticsNode()
+            val alvo = no.touchBoundsInRoot
+            val desenho = no.boundsInRoot
+            val medida = "$sentido: alvo ${alvo.width / densidade} x ${alvo.height / densidade} dp (< $minimo), " +
+                "desenho ${desenho.width / densidade} x ${desenho.height / densidade} dp (< $minimoDoDesenho)"
+            assertTrue(medida, desenho.width / densidade >= minimoDoDesenho)
+            assertTrue(medida, desenho.height / densidade >= minimoDoDesenho)
+            assertTrue(medida, alvo.width / densidade >= minimo)
+            assertTrue(medida, alvo.height / densidade >= minimo)
+            assertTrue("$sentido sai do seletor: $alvo fora de $seletor", alvo.right <= seletor.right)
+        }
     }
 
     // --- pixels ---

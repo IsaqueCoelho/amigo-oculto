@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
 import com.cdi.amigooculto.R
@@ -53,7 +54,10 @@ fun AmigoDatePicker(
         val movimento = AmigoTheme.motion
         val entrada by animateFloatAsState(
             targetValue = 1f,
-            animationSpec = tween(if (movimento.reduceMotion) movimento.fade else movimento.base),
+            animationSpec = tween(
+                durationMillis = if (movimento.reduceMotion) movimento.fade else movimento.base,
+                easing = movimento.emphasizedDecelerate,
+            ),
             label = "entradaDoSeletorDeData",
         )
         val comeco = if (movimento.reduceMotion) 1f else AmigoDialogDefaults.ESCALA_DE_ENTRADA
@@ -91,11 +95,13 @@ fun AmigoDatePicker(
             ScrimDoSeletor()
             // A janela do diálogo tem o próprio contexto e o devolve ao Compose: o português entra de novo aqui dentro.
             EmPortuguesDoBrasil {
-                DatePicker(
-                    state = estado,
-                    dateFormatter = remember { DatePickerDefaults.dateFormatter(selectedDateSkeleton = "MMMd") },
-                    colors = AmigoDatePickerDefaults.cores(),
-                )
+                ComFonteLimitadaDoCalendario {
+                    DatePicker(
+                        state = estado,
+                        dateFormatter = remember { DatePickerDefaults.dateFormatter(selectedDateSkeleton = "MMMd") },
+                        colors = AmigoDatePickerDefaults.cores(),
+                    )
+                }
             }
         }
     }
@@ -111,6 +117,20 @@ private fun escalaParaCaberNaTela(): Float {
     val larguraDaJanela = LocalWindowInfo.current.containerSize.width / LocalDensity.current.density
     val disponivel = larguraDaJanela - 2 * AmigoDatePickerDefaults.FOLGA_DA_TELA_DP
     return (disponivel / AmigoDatePickerDefaults.LARGURA_DO_SELETOR_DP).coerceAtMost(1f)
+}
+
+/**
+ * O calendário do Material não foi feito para 200 % dentro de 360 dp: a fonte dele para em
+ * [AmigoDatePickerDefaults.FONTE_MAXIMA_DO_CALENDARIO] (a spec pede texto legível a 200 %, não que o calendário do
+ * sistema cresça junto). Os botões "Cancelar" e "Ok" ficam fora e seguem a fonte inteira da pessoa.
+ */
+@Composable
+private fun ComFonteLimitadaDoCalendario(conteudo: @Composable () -> Unit) {
+    val densidade = LocalDensity.current
+    val limitada = remember(densidade) {
+        Density(densidade.density, densidade.fontScale.coerceAtMost(AmigoDatePickerDefaults.FONTE_MAXIMA_DO_CALENDARIO))
+    }
+    CompositionLocalProvider(LocalDensity provides limitada, content = conteudo)
 }
 
 /** O escurecimento da janela do seletor é o `scrim` do tema (56 %), como nos diálogos. */
