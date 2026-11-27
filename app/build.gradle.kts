@@ -91,6 +91,35 @@ tasks.named("detekt") {
     dependsOn("detektMain")
 }
 
+// TASK-024 (D15 = B, T20): o lint do AGP 9.3.3 traz guava 33.4.0-jre e bcprov-jdk18on 1.79, com
+// avisos altos/criticos do osv-scanner; a plataforma de testes instrumentados (UTP, configuracoes
+// `unified-test-platform-*`, resolvidas por `assembleDebugAndroidTest`) traz guava, bcprov e netty
+// antigos. Sao ferramentas de build/teste, fora do APK: o piso corrigido vale so nessas
+// configuracoes e sai quando o AGP trouxer versoes corrigidas. `releaseRuntimeClasspath` e
+// `debugRuntimeClasspath` nao mudam.
+fun ehFerramentaDeBuild(nome: String) = nome == "androidLintTool" || nome.startsWith("unified-test-platform")
+
+configurations.matching { ehFerramentaDeBuild(it.name) }.configureEach {
+    listOf(libs.guava, libs.bouncycastle.bcprov).map { it.get() }.forEach { piso ->
+        dependencyConstraints.add(
+            project.dependencies.constraints.create("${piso.group}:${piso.name}") {
+                version { require(piso.version!!) }
+                because("D15/TASK-024: versao sem aviso alto/critico no osv-scanner")
+            },
+        )
+    }
+}
+
+// A UTP fixa netty 4.1.93/4.1.110 (via grpc); o grupo inteiro sobe junto para nao misturar modulos.
+configurations.matching { it.name.startsWith("unified-test-platform") }.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "io.netty") {
+            useVersion(libs.versions.nettyUtp.get())
+            because("D15/TASK-024: netty 4.1.93/4.1.110 tem avisos altos/criticos no osv-scanner")
+        }
+    }
+}
+
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
@@ -98,6 +127,7 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.datastore.core.okio)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
