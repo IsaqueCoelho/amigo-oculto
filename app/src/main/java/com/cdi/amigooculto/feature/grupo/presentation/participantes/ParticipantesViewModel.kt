@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Os casos de uso que a tela Grupo usa (todos do domínio da feature; nenhum devolve par). */
+@Suppress("LongParameterList") // TASK-016: um caso de uso por ação da tela Grupo, injetados pelo construtor.
 class CasosDeUsoDoGrupo(
     val observarGrupo: ObservarGrupo,
     val adicionarParticipante: AdicionarParticipante,

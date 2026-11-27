@@ -1,7 +1,6 @@
 package com.cdi.amigooculto.feature.grupo.presentation.restricoes
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -90,9 +89,9 @@ private fun ApoioEContador(escolha: EscolhaDeDupla, modifier: Modifier) {
 
 /** As pessoas, de A a Z; rola dentro da folga que a sheet deixa (nunca empurra as ações para fora). */
 @Composable
-private fun ColumnScope.ListaDaEscolha(opcoes: List<OpcaoDaDupla>, acoes: RestricoesAcoes, gutter: Modifier) {
+private fun ColumnScope.ListaDaEscolha(opcoes: List<OpcaoDaDupla>, acoes: RestricoesAcoes, modifier: Modifier) {
     LazyColumn(
-        modifier = gutter.weight(1f, fill = false),
+        modifier = modifier.weight(1f, fill = false),
         verticalArrangement = Arrangement.spacedBy(AmigoTheme.spacing.s2),
     ) {
         items(opcoes, key = { it.pessoa.id }) { opcao ->

@@ -40,15 +40,12 @@ class VerificarViabilidade(private val repositorio: GrupoRepository, private val
      * [MINIMO_PARA_SORTEAR] a tela já diz quantas faltam). Nos outros casos nada trava, e o sorteio já feito não se
      * reverifica (T13).
      */
-    fun aoVivo(grupo: Grupo): Viabilidade =
-        if (grupo.situacao == Situacao.Montando &&
+    fun aoVivo(grupo: Grupo): Viabilidade {
+        val temOQueVerificar = grupo.situacao == Situacao.Montando &&
             grupo.restricoes.isNotEmpty() &&
             grupo.participantes.size >= MINIMO_PARA_SORTEAR
-        ) {
-            paraGrupo(grupo)
-        } else {
-            Viabilidade.Possivel
-        }
+        return if (temOQueVerificar) paraGrupo(grupo) else Viabilidade.Possivel
+    }
 
     companion object {
         /** Seed fixa da verificação; as dos grupos vêm de `SecureRandom`, então não é a de um sorteio de verdade. */

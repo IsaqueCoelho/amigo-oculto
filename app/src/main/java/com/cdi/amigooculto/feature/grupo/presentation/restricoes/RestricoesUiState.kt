@@ -10,7 +10,8 @@ internal const val PESSOAS_DA_DUPLA = 2
 
 /**
  * Uma pessoa na sheet "Quem não deve se tirar?". [posicao] é 1 ou 2 quando ela está marcada (a ordem da escolha) e 0
- * quando não. [jaNaoSeTiram]: já forma dupla com a primeira escolhida (fica desabilitada, com o apoio dizendo o porquê).
+ * quando não. [jaNaoSeTiram]: já forma dupla com a primeira escolhida (fica desabilitada, com o apoio dizendo o
+ * porquê).
  */
 @Immutable
 data class OpcaoDaDupla(

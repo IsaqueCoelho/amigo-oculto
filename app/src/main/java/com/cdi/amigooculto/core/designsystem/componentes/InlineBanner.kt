@@ -114,13 +114,11 @@ private fun AcaoDoBanner(acao: AmigoBannerAcao) {
 }
 
 /** O [destaque], se houver, em negrito e seguido do [texto], tudo numa frase só. */
-private fun textoDoBanner(texto: String, destaque: String?): AnnotatedString =
-    if (destaque == null) {
-        AnnotatedString(texto)
-    } else {
-        buildAnnotatedString {
-            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(destaque) }
-            append(' ')
-            append(texto)
-        }
+private fun textoDoBanner(texto: String, destaque: String?): AnnotatedString {
+    if (destaque == null) return AnnotatedString(texto)
+    return buildAnnotatedString {
+        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(destaque) }
+        append(' ')
+        append(texto)
     }
+}

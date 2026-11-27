@@ -31,8 +31,9 @@ class CasosDeRestricoes(
 
 /**
  * A tela 5, "Quem não se tira": mostra as duplas, marca e desmarca (direto, com "Desfazer") e, a cada mudança do grupo,
- * pergunta ao domínio se o conjunto ainda deixa sortear: só `Possivel` ou `Impossivel(motivo)` chega aqui (T19). Depois do
- * sorteio a tela fica só leitura, pela `Situacao` do grupo (D9 = A, T13): nenhuma ação de escrita sai deste modelo.
+ * pergunta ao domínio se o conjunto ainda deixa sortear: só `Possivel` ou `Impossivel(motivo)` chega aqui (T19).
+ * Depois do sorteio a tela fica só leitura, pela `Situacao` do grupo (D9 = A, T13): nenhuma ação de escrita sai deste
+ * modelo.
  */
 @Suppress("TooManyFunctions") // TASK-016: ViewModel da tela 5, uma função por ação da tela.
 class RestricoesViewModel(private val grupoId: String, private val casos: CasosDeRestricoes) : ViewModel() {

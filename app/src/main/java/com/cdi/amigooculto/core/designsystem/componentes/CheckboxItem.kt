@@ -14,10 +14,11 @@ import androidx.compose.ui.state.ToggleableState
 import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
 
 /**
- * Item de lista com caixa de seleção (adição da spec de telas, molécula): o [AmigoListItem] com o [Checkbox] do Material
- * no final, e a linha inteira é o alvo (ripple, anel de foco e 64 dp de altura do item). [marcado] é de quem usa:
- * [aoAlternar] recebe o valor novo. Desabilitado ([habilitado] falso) o item todo vai a 38 % (`disabled-content`), não
- * responde ao toque e anuncia "desativado": use o [apoio] para dizer o porquê ("Já não se tiram").
+ * Item de lista com caixa de seleção (adição da spec de telas, molécula): o [AmigoListItem] com o [Checkbox] do
+ * Material no final, e a linha inteira é o alvo (ripple, anel de foco e 64 dp de altura do item). [marcado] é de quem
+ * usa: [aoAlternar] recebe o valor novo. Desabilitado ([habilitado] falso) o item todo vai a 38 %
+ * (`disabled-content`), não responde ao toque e anuncia "desativado": use o [apoio] para dizer o porquê ("Já não se
+ * tiram").
  *
  * [descricaoDeEstado] substitui o "marcada" que o leitor de tela diria sozinho; é como a tela anuncia "Ana, marcada,
  * 1 de 2". Sem ele vale o padrão do sistema. O papel é `Checkbox` e o estado é o de [marcado].
@@ -45,7 +46,8 @@ fun CheckboxItem(
                 if (!habilitado) disabled()
             },
         apoio = apoio,
-        // Só o desenho: o toque é da linha toda, e o 38 % do item inteiro já esmaece a caixa (sem escurecer duas vezes).
+        // Só o desenho: o toque é da linha toda, e o 38 % do item inteiro já esmaece a caixa (sem escurecer duas
+        // vezes).
         final = { Checkbox(checked = marcado, onCheckedChange = null) },
         aoClicar = { aoAlternar(!marcado) },
         habilitado = habilitado,

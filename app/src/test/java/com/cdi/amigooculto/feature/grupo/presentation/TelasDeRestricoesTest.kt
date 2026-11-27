@@ -336,4 +336,3 @@ class TelasDeRestricoesTest {
         const val ALTURA_320 = 1500
     }
 }
-

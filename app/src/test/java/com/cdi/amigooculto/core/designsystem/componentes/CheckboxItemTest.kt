@@ -19,7 +19,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** `CheckboxItem` (adição da spec de telas): a linha inteira é o alvo, o estado é anunciado e o desabilitado explica. */
+/** `CheckboxItem` (adição da spec de telas): a linha toda é o alvo, o estado é anunciado e o desabilitado explica. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w360dp-h1400dp-xhdpi")

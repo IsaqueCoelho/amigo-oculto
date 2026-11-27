@@ -42,9 +42,9 @@ internal fun LinhaDeDuplas(estado: ParticipantesUiState, aoAbrir: () -> Unit, mo
 }
 
 /**
- * Por que "Sortear" está desabilitado: com as duplas travando o sorteio, "As restrições travam o sorteio. Ajuste em Quem
- * não se tira."; senão quantas pessoas faltam ("Faltam 2 pessoas para sortear."). As duas não se somam: o domínio só
- * verifica as duplas com pessoas suficientes.
+ * Por que "Sortear" está desabilitado: com as duplas travando o sorteio, "As restrições travam o sorteio. Ajuste em
+ * Quem não se tira."; senão quantas pessoas faltam ("Faltam 2 pessoas para sortear."). As duas não se somam: o
+ * domínio só verifica as duplas com pessoas suficientes.
  */
 @Composable
 internal fun motivoDoSortearDesabilitado(estado: ParticipantesUiState): String = if (estado.restricoesTravam) {
