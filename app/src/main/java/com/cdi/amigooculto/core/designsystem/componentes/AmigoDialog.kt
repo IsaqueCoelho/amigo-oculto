@@ -152,6 +152,7 @@ private fun ContainerDoDialogo(
             shape = AmigoDialogDefaults.shape,
             color = c.dialogContainer,
             tonalElevation = 0.dp,
+            shadowElevation = AmigoTheme.elevation.sombra(AmigoDialogDefaults.NIVEL_DE_ELEVACAO),
         ) {
             Column(
                 modifier = Modifier.padding(AmigoTheme.spacing.s6),

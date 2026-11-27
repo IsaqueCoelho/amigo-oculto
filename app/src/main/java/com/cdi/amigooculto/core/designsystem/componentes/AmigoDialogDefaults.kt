@@ -16,4 +16,7 @@ object AmigoDialogDefaults {
 
     /** Escala inicial da entrada (fade + escala 0,92 → 1). */
     const val ESCALA_DE_ENTRADA: Float = 0.92f
+
+    /** Nível 3 do §4.5: 6 dp de sombra no claro; no escuro, o tom `surface-container-high` e nenhuma sombra. */
+    const val NIVEL_DE_ELEVACAO: Int = 3
 }

@@ -11,6 +11,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -51,7 +52,9 @@ fun AmigoTopBar(
                 style = MaterialTheme.typography.titleLarge,
             )
         },
-        modifier = modifier,
+        modifier = modifier.then(
+            if (rolado) Modifier.shadow(AmigoTheme.elevation.sombra(NIVEL_DE_ELEVACAO)) else Modifier,
+        ),
         navigationIcon = {
             if (aoNavegar != null) {
                 AmigoIconButton(
@@ -72,3 +75,6 @@ fun AmigoTopBar(
         ),
     )
 }
+
+/** Nível 2 do §4.5: app bar rolada, 3 dp de sombra no claro e nenhuma no escuro (o tom `surface-container` separa). */
+private const val NIVEL_DE_ELEVACAO = 2

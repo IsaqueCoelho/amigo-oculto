@@ -8,22 +8,31 @@ import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.cdi.amigooculto.R
 import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
 
 /**
@@ -95,17 +104,53 @@ private fun AmigoSnackbar(dados: SnackbarData) {
                 slideInVertically(tween(motion.base, easing = motion.decelerate)) { subida }
             },
     ) {
-        Box(modifier = Modifier.widthIn(max = AmigoTheme.layout.contentMax)) {
-            Snackbar(
-                snackbarData = dados,
-                shape = MaterialTheme.shapes.small,
-                containerColor = c.snackbarContainer,
-                contentColor = c.snackbarLabel,
-                actionColor = c.snackbarAction,
-                dismissActionContentColor = c.snackbarLabel,
+        Box(modifier = Modifier.widthIn(max = AmigoTheme.layout.contentMax)) { CorpoDoSnackbar(dados) }
+    }
+}
+
+/**
+ * O corpo é próprio (não o `Snackbar` do Material, que fixa 6 dp de sombra): `inverse-surface`, nível de elevação 4 do
+ * §4.5, que é `shadowElevation` no claro e nenhuma sombra no escuro.
+ */
+@Composable
+private fun CorpoDoSnackbar(dados: SnackbarData) {
+    val c = AmigoTheme.componentColors
+    val espacamento = AmigoTheme.spacing
+    val interacao = remember { MutableInteractionSource() }
+    Surface(
+        shape = MaterialTheme.shapes.small,
+        color = c.snackbarContainer,
+        contentColor = c.snackbarLabel,
+        shadowElevation = AmigoTheme.elevation.sombra(NIVEL_DE_ELEVACAO),
+    ) {
+        Row(
+            modifier = Modifier.padding(start = espacamento.s4),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = dados.visuals.message,
+                modifier = Modifier.weight(1f).padding(vertical = espacamento.s3),
+                style = MaterialTheme.typography.bodyMedium,
             )
+            dados.visuals.actionLabel?.let { rotulo ->
+                TextButton(
+                    onClick = dados::performAction,
+                    modifier = Modifier.anelDeFoco(interacao, AmigoTheme.radius.full),
+                    colors = ButtonDefaults.textButtonColors(contentColor = c.snackbarAction),
+                    interactionSource = interacao,
+                ) { Text(text = rotulo, style = MaterialTheme.typography.labelLarge) }
+            }
+            if (dados.visuals.withDismissAction) {
+                AmigoIconButton(
+                    icone = AmigoIcons.Close,
+                    contentDescription = stringResource(R.string.ds_fechar),
+                    onClick = dados::dismiss,
+                    tint = c.snackbarLabel,
+                )
+            }
         }
     }
 }
 
+private const val NIVEL_DE_ELEVACAO = 4
 private const val SUBIDA_DE_ENTRADA = 16

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -27,14 +26,15 @@ import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
 /**
  * Folha de baixo (DS §5.3): `ModalBottomSheet` com container `surface-container-low`, cantos de cima `xl`, alça de
  * 32 × 4 dp, altura de até 90 % da tela e `imePadding()` (o campo sobe com o teclado). Voltar e o toque no `scrim`
- * fecham via [aoFechar]; o Voltar preditivo é do `ModalBottomSheet`. O conteúdo é do chamador.
+ * fecham via [aoFechar], depois da animação de saída; o Voltar preditivo é do `ModalBottomSheet`. A folha abre
+ * expandida e quem a mostra decide por estado próprio quando compô-la; nenhum tipo experimental do Material aparece
+ * na assinatura. O conteúdo é do chamador.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AmigoSheet(
     aoFechar: () -> Unit,
     modifier: Modifier = Modifier,
-    estado: SheetState = rememberModalBottomSheetState(),
     conteudo: @Composable ColumnScope.() -> Unit,
 ) {
     val c = AmigoTheme.componentColors
@@ -42,7 +42,7 @@ fun AmigoSheet(
     ModalBottomSheet(
         onDismissRequest = aoFechar,
         modifier = modifier.heightIn(max = alturaDaTela * AmigoSheetDefaults.ALTURA_MAXIMA),
-        sheetState = estado,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         shape = AmigoSheetDefaults.shape,
         containerColor = c.sheetContainer,
         tonalElevation = 0.dp,
