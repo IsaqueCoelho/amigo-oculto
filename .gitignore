@@ -1,7 +1,8 @@
 *.iml
 .gradle/
 .kotlin/
-build/
+/build/
+/app/build/
 /captures
 .externalNativeBuild
 .cxx

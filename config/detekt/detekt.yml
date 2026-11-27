@@ -1,0 +1,84 @@
+# TASK-006 / ADR-12 (O1 do threat model TASK-005). Sobrepoe o default do detekt
+# (buildUponDefaultConfig = true no Gradle). Zero achados: o detekt 2.x nao tem
+# `build.maxIssues`, qualquer achado reprova a tarefa (ignoreFailures = false).
+# Supressao so com o id da task no comentario.
+
+config:
+  validation: true
+  warningsAsErrors: true
+
+ktlint:
+  active: true
+  autoCorrect: false
+  # TASK-006: Sorteador.kt e contrato fixo (CLAUDE.md); a formatacao dele nao e reescrita.
+  excludes: ['**/domain/Sorteador.kt']
+
+naming:
+  FunctionNaming:
+    active: true
+    ignoreAnnotated:
+      - 'Composable'
+  TopLevelPropertyNaming:
+    active: true
+
+style:
+  UnusedPrivateFunction:
+    active: true
+    ignoreAnnotated:
+      - 'Preview'
+  # Sigilo (T6) e rede (T9): so em producao. Os testes podem usar System.out etc.
+  ForbiddenImport:
+    active: true
+    excludes: ['**/test/**', '**/androidTest/**']
+    forbiddenImports:
+      - value: 'android.util.Log'
+        reason: 'T6: Log vaza nome sorteado/par/seed no logcat.'
+      - value: 'java.net.*'
+        reason: 'T9: o app e 100% offline.'
+      - value: 'javax.net.*'
+        reason: 'T9: o app e 100% offline.'
+      - value: 'android.net.*'
+        reason: 'T9: o app e 100% offline.'
+      - value: 'android.webkit.*'
+        reason: 'T9: sem WebView.'
+      - value: 'android.speech.tts.*'
+        reason: 'T6: sem TTS (nome sorteado nao pode ser falado).'
+  # Exige type resolution (detektMain/detektDebug); o `detekt` simples e dispensavel para estas.
+  ForbiddenMethodCall:
+    active: true
+    excludes: ['**/test/**', '**/androidTest/**']
+    methods:
+      - value: 'kotlin.io.print'
+        reason: 'T6: print imprime segredo no stdout/logcat.'
+      - value: 'kotlin.io.println'
+        reason: 'T6: println imprime segredo no stdout/logcat.'
+      - value: 'java.lang.Throwable.printStackTrace'
+        reason: 'T6: printStackTrace imprime mensagem de excecao.'
+      - value: 'kotlin.Throwable.printStackTrace'
+        reason: 'T6: printStackTrace imprime mensagem de excecao.'
+      - value: 'kotlin.printStackTrace'
+        reason: 'T6: printStackTrace imprime mensagem de excecao.'
+      - value: 'java.io.PrintStream.print'
+        reason: 'T6: System.out/System.err.'
+      - value: 'java.io.PrintStream.println'
+        reason: 'T6: System.out/System.err.'
+      - value: 'java.io.PrintStream.printf'
+        reason: 'T6: System.out/System.err.'
+      - value: 'java.io.PrintStream.format'
+        reason: 'T6: System.out/System.err.'
+      - value: 'java.io.PrintStream.write'
+        reason: 'T6: System.out/System.err.'
+      - value: 'android.util.Log.v'
+        reason: 'T6: Log.'
+      - value: 'android.util.Log.d'
+        reason: 'T6: Log.'
+      - value: 'android.util.Log.i'
+        reason: 'T6: Log.'
+      - value: 'android.util.Log.w'
+        reason: 'T6: Log.'
+      - value: 'android.util.Log.e'
+        reason: 'T6: Log.'
+      - value: 'android.util.Log.wtf'
+        reason: 'T6: Log.'
+      - value: 'android.util.Log.println'
+        reason: 'T6: Log.'
