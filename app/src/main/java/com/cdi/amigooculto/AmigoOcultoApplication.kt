@@ -4,6 +4,7 @@ import android.app.Application
 import com.cdi.amigooculto.core.storage.FabricaDeDocumentStoreEmArquivo
 import com.cdi.amigooculto.di.AppContainer
 import com.cdi.amigooculto.domain.SorteadorProvider
+import com.cdi.amigooculto.feature.revelacao.di.relogioMonotonicoDoAparelho
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -15,7 +16,7 @@ import java.io.File
 /**
  * Cria o [AppContainer] uma vez por processo. `open` com [criarContainer] aberto de propósito: é o ponto de
  * extensão do e2e, onde a `AmigoOcultoTestApplication` devolve um container com os fakes (armazenamento em
- * memória e, na W2, o relógio monotônico falso) sem o app saber que está sendo testado.
+ * memória e o relógio monotônico falso do PIN) sem o app saber que está sendo testado.
  */
 open class AmigoOcultoApplication : Application() {
     lateinit var container: AppContainer
@@ -28,7 +29,8 @@ open class AmigoOcultoApplication : Application() {
 
     /**
      * O container de produção: o documento de grupos em arquivo, em `noBackupFilesDir/datastore/amigo-oculto.json`
-     * (fora de qualquer backup, T5), e o `Sorteador` do contrato (`SorteadorProvider.criar()`).
+     * (fora de qualquer backup, T5), o `Sorteador` do contrato (`SorteadorProvider.criar()`) e o relógio monotônico do
+     * aparelho (`elapsedRealtime` + `BOOT_COUNT`) para o bloqueio do PIN.
      */
     open fun criarContainer(): AppContainer = AppContainer(
         documentos = FabricaDeDocumentStoreEmArquivo(
@@ -36,6 +38,7 @@ open class AmigoOcultoApplication : Application() {
             escopo = escopoDeArmazenamento(),
         ),
         sorteador = SorteadorProvider.criar(),
+        relogioMonotonico = relogioMonotonicoDoAparelho(this),
     )
 
     companion object {

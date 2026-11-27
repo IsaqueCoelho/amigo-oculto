@@ -103,7 +103,10 @@ class GrupoRepositoryFalso(grupos: List<GrupoCompleto> = emptyList()) : GrupoRep
             when (val alteracao = transformacao(atual)) {
                 is Alteracao.Recusar -> ResultadoGrupo.Erro(alteracao.erro)
 
-                is Alteracao.Aplicar -> if (falharAoGravar) {
+                // Como o DataStore de verdade: um documento igual ao que já está gravado não é regravado (TASK-021).
+                is Alteracao.Aplicar -> if (alteracao.novo == atual) {
+                    ResultadoGrupo.Ok(alteracao.retorno)
+                } else if (falharAoGravar) {
                     ResultadoGrupo.Erro(ErroGrupo.FalhaAoSalvar)
                 } else {
                     estado.value = estado.value.map { if (it.id == id) alteracao.novo else it }
