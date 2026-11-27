@@ -6,7 +6,8 @@ import com.cdi.amigooculto.domain.Restricao
 /**
  * Modelo de leitura de um grupo (ADR-4): é só o que as telas podem ver. Não tem pares, seed nem credencial de PIN,
  * nem por tipo nem por campo: nenhuma leitura consegue listar quem tirou quem. [atualizadoEm] é relógio de parede
- * (milissegundos desde 1970), usado só para ordenar e para escolher a etapa de abertura.
+ * (milissegundos desde 1970), usado só para ordenar e para escolher a etapa de abertura. A [troca] (data, local e
+ * valor sugerido) é pública e opcional.
  */
 data class Grupo(
     val id: String,
@@ -15,6 +16,7 @@ data class Grupo(
     val restricoes: List<Restricao>,
     val situacao: Situacao,
     val atualizadoEm: Long,
+    val troca: Troca? = null,
 )
 
 /**

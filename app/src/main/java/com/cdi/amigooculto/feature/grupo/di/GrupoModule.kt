@@ -14,6 +14,7 @@ import com.cdi.amigooculto.feature.grupo.data.RelogioDeParede
 import com.cdi.amigooculto.feature.grupo.domain.AdicionarParticipante
 import com.cdi.amigooculto.feature.grupo.domain.CriarGrupo
 import com.cdi.amigooculto.feature.grupo.domain.DesmarcarDupla
+import com.cdi.amigooculto.feature.grupo.domain.EditarGrupo
 import com.cdi.amigooculto.feature.grupo.domain.EditarParticipante
 import com.cdi.amigooculto.feature.grupo.domain.ExcluirGrupo
 import com.cdi.amigooculto.feature.grupo.domain.GeradorDeId
@@ -54,6 +55,7 @@ class GrupoModule(
     val repositorio: GrupoRepository = GrupoRepositoryDataStore(DocumentoDoGrupo.abrir(documentos))
 
     val criarGrupo = CriarGrupo(repositorio, geradorDeId, relogio)
+    val editarGrupo = EditarGrupo(repositorio, relogio)
     val adicionarParticipante = AdicionarParticipante(repositorio, geradorDeId, relogio)
     val editarParticipante = EditarParticipante(repositorio, relogio)
     val removerParticipante = RemoverParticipante(repositorio, relogio)

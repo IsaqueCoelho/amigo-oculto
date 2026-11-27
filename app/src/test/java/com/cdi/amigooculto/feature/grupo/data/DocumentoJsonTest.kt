@@ -6,6 +6,7 @@ import com.cdi.amigooculto.feature.grupo.domain.CredencialPin
 import com.cdi.amigooculto.feature.grupo.domain.MarcaMonotonica
 import com.cdi.amigooculto.feature.grupo.domain.Situacao
 import com.cdi.amigooculto.feature.grupo.domain.TentativasPin
+import com.cdi.amigooculto.feature.grupo.domain.Troca
 import com.cdi.amigooculto.feature.grupo.domain.VezEmAndamento
 import com.cdi.amigooculto.testsupport.assertToStringRedigido
 import kotlinx.serialization.SerializationException
@@ -24,6 +25,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 
 /** ADR-3, ADR-13: o documento v1, a ida e volta do DTO, os campos aditivos do PIN e a corrente de migração. */
 class DocumentoJsonTest {
@@ -184,6 +186,70 @@ class DocumentoJsonTest {
     }
 
     @Test
+    fun v1_json_nao_tem_troca_e_o_dominio_a_le_nula() {
+        val documento = decodificar(fixture("v1.json"))
+
+        assertTrue(documento.grupos.all { it.troca == null })
+        assertTrue(documento.grupos.all { it.paraCompleto().troca == null && it.paraLeitura().troca == null })
+        assertFalse(codificar(documento).contains("troca"))
+    }
+
+    @Test
+    fun v1_com_troca_json_decodifica_e_faz_ida_e_volta_no_mesmo_texto() {
+        val original = fixture("v1-com-troca.json")
+
+        val documento = decodificar(original)
+
+        assertEquals(1, documento.versao)
+        val (familia, firma, vizinhos) = documento.grupos.map { it.paraCompleto() }
+        assertEquals(Troca(LocalDate.of(2026, 12, 20), "Casa da vó", 5_000L), familia.troca)
+        assertEquals(Troca(data = null, local = "Sala de reuniões", valorCentavos = 4_990L), firma.troca)
+        assertEquals(Troca(data = LocalDate.of(2025, 1, 5)), vizinhos.troca)
+        assertEquals(original, codificar(documento))
+        // O resto do grupo sorteado continua como na v1.
+        assertEquals(123456789L, familia.sorteio!!.seed)
+        assertEquals(setOf("p-ana"), familia.sorteio!!.revelados)
+    }
+
+    @Test
+    fun a_troca_chega_ao_modelo_de_leitura_e_o_dominio_faz_ida_e_volta_pelo_dto() {
+        val grupo = grupoSecretoCompleto()
+
+        val volta = decodificar(codificar(DocumentoDto(grupos = listOf(grupo.paraDto())))).grupos.single()
+
+        assertEquals(grupo.troca, volta.paraCompleto().troca)
+        assertEquals(grupo.troca, volta.paraLeitura().troca)
+        assertEquals(grupo, volta.paraCompleto())
+    }
+
+    @Test
+    fun sem_troca_o_documento_nao_tem_a_chave_e_so_o_combinado_e_gravado() {
+        val semTroca = grupoSecretoCompleto().copy(troca = null)
+        val soLocal = grupoSecretoCompleto().copy(troca = Troca(local = "Salão"))
+
+        assertFalse(codificar(DocumentoDto(grupos = listOf(semTroca.paraDto()))).contains("troca"))
+        val texto = codificar(DocumentoDto(grupos = listOf(soLocal.paraDto())))
+        assertTrue(texto.contains("\"troca\":{\"local\":\"Salão\"}"))
+    }
+
+    @Test
+    fun data_ilegivel_na_troca_some_sem_derrubar_o_documento() {
+        val texto = fixture("v1-com-troca.json").replace("2026-12-20", "20/12/2026")
+
+        val grupos = decodificar(texto).grupos.map { it.paraCompleto() }
+
+        assertEquals(3, grupos.size)
+        assertEquals(Troca(local = "Casa da vó", valorCentavos = 5_000L), grupos.first().troca)
+    }
+
+    @Test
+    fun troca_sem_nada_e_lida_como_sem_troca() {
+        val texto = fixture("v1.json").replace("\"restricoes\":[]}]}", "\"restricoes\":[],\"troca\":{}}]}")
+
+        assertNull(decodificar(texto).grupos.last().paraCompleto().troca)
+    }
+
+    @Test
     fun campo_desconhecido_de_uma_versao_futura_e_ignorado() {
         val texto = fixture("v1.json").replace("\"versao\":1", "\"versao\":1,\"troca\":{\"local\":\"casa\"}")
 
@@ -304,6 +370,9 @@ class DocumentoJsonTest {
             Sentinelas.ID_DO_GRUPO,
             "id-ana",
             Sentinelas.SEED.toString(),
+            Sentinelas.LOCAL_DA_TROCA,
+            Sentinelas.DATA_DA_TROCA,
+            Sentinelas.VALOR_DA_TROCA.toString(),
             Sentinelas.hashEmBase64,
             Sentinelas.salEmBase64,
             "600000",
@@ -314,6 +383,9 @@ class DocumentoJsonTest {
         assertToStringRedigido(grupo, *segredos)
         assertToStringRedigido(grupo.participantes.first(), *segredos)
         assertToStringRedigido(grupo.restricoes.first(), *segredos)
+        assertToStringRedigido(grupo.troca!!, *segredos)
+        assertToStringRedigido(grupo.paraCompleto().troca!!, *segredos)
+        assertToStringRedigido(grupo.paraLeitura(), Sentinelas.LOCAL_DA_TROCA, Sentinelas.DATA_DA_TROCA)
         val sorteio = grupo.sorteio!!
         assertToStringRedigido(sorteio, *segredos)
         assertToStringRedigido(sorteio.pins!!.getValue("id-ana"), *segredos)

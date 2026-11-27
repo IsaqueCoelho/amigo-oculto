@@ -7,10 +7,13 @@ import com.cdi.amigooculto.feature.grupo.domain.GrupoCompleto
 import com.cdi.amigooculto.feature.grupo.domain.MarcaMonotonica
 import com.cdi.amigooculto.feature.grupo.domain.SorteioSelado
 import com.cdi.amigooculto.feature.grupo.domain.TentativasPin
+import com.cdi.amigooculto.feature.grupo.domain.Troca
+import java.time.LocalDate
 
 /**
  * Um grupo sorteado com tudo preenchido, inclusive as credenciais e as tentativas de PIN que só o W2 vai gravar:
- * "Zé Segredo" tirou Ana, Ana tirou Beto, Beto tirou Zé Segredo; Ana já revelou, com PIN e dois erros.
+ * "Zé Segredo" tirou Ana, Ana tirou Beto, Beto tirou Zé Segredo; Ana já revelou, com PIN e dois erros. A troca
+ * também vem preenchida, com sentinelas: o que é dela não pode vazar em `toString` nem sobreviver ao grupo.
  */
 fun grupoSecretoCompleto(id: String = Sentinelas.ID_DO_GRUPO, atualizadoEm: Long = 2_000L) = GrupoCompleto(
     id = id,
@@ -23,6 +26,11 @@ fun grupoSecretoCompleto(id: String = Sentinelas.ID_DO_GRUPO, atualizadoEm: Long
         Participante("id-beto", "Beto"),
     ),
     restricoes = listOf(Restricao("id-ana", "id-beto")),
+    troca = Troca(
+        data = LocalDate.parse(Sentinelas.DATA_DA_TROCA),
+        local = Sentinelas.LOCAL_DA_TROCA,
+        valorCentavos = Sentinelas.VALOR_DA_TROCA,
+    ),
     sorteio = SorteioSelado(
         seed = Sentinelas.SEED,
         pares = mapOf(

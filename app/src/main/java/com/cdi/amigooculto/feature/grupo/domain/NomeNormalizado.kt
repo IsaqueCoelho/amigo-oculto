@@ -21,10 +21,15 @@ class NomeNormalizado private constructor(val texto: String, val chave: String) 
     companion object {
         /** O nome limpo de [bruto], ou nulo se não sobrou nada (RN4: nome vazio). */
         fun de(bruto: String): NomeNormalizado? {
-            val limpo = Normalizer.normalize(limpar(bruto), Normalizer.Form.NFC).trim()
-            val texto = cortar(limpo).trimEnd()
+            val texto = cortar(textoLimpo(bruto)).trimEnd()
             return if (texto.isEmpty()) null else NomeNormalizado(texto, chaveDe(texto))
         }
+
+        /**
+         * O mesmo texto limpo de [de] (NFC, sem controle nem formato, espaços colapsados, sem espaço nas pontas), sem
+         * cortar nem exigir que sobre algo: serve ao "Local" da troca, que o domínio limpa e valida à parte.
+         */
+        internal fun textoLimpo(bruto: String): String = Normalizer.normalize(limpar(bruto), Normalizer.Form.NFC).trim()
 
         /** A chave de unicidade de um nome (o texto de um participante já guardado serve de entrada). */
         fun chaveDe(texto: String): String {

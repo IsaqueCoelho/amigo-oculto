@@ -32,6 +32,12 @@ sealed interface ErroGrupo {
     /** Esta pessoa já revelou o seu amigo: só se revela uma vez (RN5, RN8). */
     data object JaRevelado : ErroGrupo
 
+    /** O local da troca passou de [TAMANHO_MAXIMO_DO_LOCAL] caracteres (a tela já recorta o campo; o domínio recusa). */
+    data object LocalInvalido : ErroGrupo
+
+    /** O valor sugerido da troca não é maior que zero ou passa de R$ 99.999. */
+    data object ValorInvalido : ErroGrupo
+
     /** A gravação falhou. O documento anterior continua intacto. */
     data object FalhaAoSalvar : ErroGrupo
 }

@@ -9,6 +9,7 @@ import com.cdi.amigooculto.feature.grupo.domain.EtapaInicial
 import com.cdi.amigooculto.feature.grupo.domain.ResultadoGrupo
 import com.cdi.amigooculto.feature.grupo.domain.Situacao
 import com.cdi.amigooculto.feature.grupo.domain.SorteadorFalso
+import com.cdi.amigooculto.feature.grupo.domain.Troca
 import com.cdi.amigooculto.feature.grupo.domain.valor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -27,6 +28,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.time.LocalDate
 
 /**
  * O documento em arquivo de verdade: onde ele mora (`noBackupFilesDir/datastore/amigo-oculto.json`, T5), que
@@ -64,6 +66,33 @@ class DocumentoEmArquivoTest {
             assertEquals(listOf("amigo-oculto.json"), arquivo.parentFile!!.list()!!.toList())
         } finally {
             escopo.coroutineContext[Job]!!.cancelAndJoin()
+        }
+    }
+
+    @Test
+    fun a_troca_combinada_ao_criar_e_editada_depois_do_sorteio_sobrevive_a_fechar_o_app() = runBlocking {
+        val diretorio = "/dados/datastore".toPath()
+        val disco = FakeFileSystem()
+        val primeiro = Job()
+        val modulo = abrirModulo(CoroutineScope(primeiro + Dispatchers.IO), diretorio, disco)
+        val troca = Troca(LocalDate.of(2026, 12, 20), "Casa da vó", 5_000L)
+        val grupoId = modulo.criarGrupo("Família 2026", troca).valor()
+        listOf("Ana", "Beto", "Carla Souza").forEach { modulo.adicionarParticipante(grupoId, it).valor() }
+        modulo.sortearGrupo(grupoId).valor()
+        val depois = Troca(local = "Salão da firma", valorCentavos = 4_990L)
+        modulo.editarGrupo(grupoId, "Firma 2026", depois).valor()
+        primeiro.cancelAndJoin()
+
+        val segundoEscopo = CoroutineScope(Job() + Dispatchers.IO)
+        try {
+            val grupo = abrirModulo(segundoEscopo, diretorio, disco).observarGrupos().first().single()
+
+            assertEquals("Firma 2026", grupo.nome)
+            assertEquals(depois, grupo.troca)
+            assertEquals(listOf("Ana", "Beto", "Carla Souza"), grupo.participantes.map(Participante::nome))
+            assertEquals(Situacao.Sorteado(emptySet(), emptySet()), grupo.situacao)
+        } finally {
+            segundoEscopo.coroutineContext[Job]!!.cancelAndJoin()
         }
     }
 
