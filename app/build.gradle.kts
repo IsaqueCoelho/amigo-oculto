@@ -2,6 +2,7 @@ import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.cyclonedx)
     alias(libs.plugins.detekt)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
@@ -204,3 +205,14 @@ val verificarClasspathDeRelease = tasks.register<VerificarClasspathDeRelease>("v
 }
 
 tasks.named("check") { dependsOn(verificarClasspathDeRelease) }
+
+// TASK-007 (T20): inventario CycloneDX do que entra no APK de release. Gerado sob demanda por
+// `.\gradlew.bat cyclonedxDirectBom` em `app/build/reports/cyclonedx-direct/`; nao entra no repo.
+tasks.cyclonedxDirectBom {
+    includeConfigs = listOf("releaseRuntimeClasspath")
+    projectType = org.cyclonedx.model.Component.Type.APPLICATION
+    jsonOutput = layout.buildDirectory.file("reports/sbom/amigo-oculto.cdx.json")
+    xmlOutput.unsetConvention()
+}
+
+tasks.named("check") { dependsOn(tasks.cyclonedxDirectBom) }
