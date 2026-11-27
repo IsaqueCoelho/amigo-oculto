@@ -1,0 +1,34 @@
+package com.cdi.amigooculto.feature.grupo.domain
+
+/**
+ * Tudo o que pode dar errado numa operação do grupo. Nenhum caso carrega exceção, nome digitado, seed ou par: o
+ * único texto é o [SorteioImpossivel.motivo], que o `Sorteador` já escreve só com nomes (T6).
+ */
+sealed interface ErroGrupo {
+    /** O nome ficou vazio depois de normalizado (só espaços ou só caracteres invisíveis). */
+    data object NomeVazio : ErroGrupo
+
+    /** Já existe alguém com este nome no grupo, sem diferenciar caixa nem espaços (RN4). */
+    data object NomeRepetido : ErroGrupo
+
+    /** O grupo já tem [LIMITE_DE_PARTICIPANTES] pessoas. */
+    data object GrupoCheio : ErroGrupo
+
+    /** Depois do sorteio a lista não muda e o sorteio não se refaz (T13). */
+    data object GrupoJaSorteado : ErroGrupo
+
+    /** Menos de [MINIMO_PARA_SORTEAR] participantes (RN3). */
+    data object ParticipantesInsuficientes : ErroGrupo
+
+    /** O `Sorteador` não achou atribuição válida; [motivo] é o texto dele, para o usuário. */
+    data class SorteioImpossivel(val motivo: String) : ErroGrupo
+
+    /** O grupo ou o participante não existe. */
+    data object NaoEncontrado : ErroGrupo
+
+    /** Esta pessoa já revelou o seu amigo: só se revela uma vez (RN5, RN8). */
+    data object JaRevelado : ErroGrupo
+
+    /** A gravação falhou. O documento anterior continua intacto. */
+    data object FalhaAoSalvar : ErroGrupo
+}

@@ -1,0 +1,93 @@
+package com.cdi.amigooculto.feature.grupo.domain
+
+import com.cdi.amigooculto.domain.Participante
+import com.cdi.amigooculto.testsupport.assertToStringRedigido
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.util.Base64
+
+/** T6, T21: o `toString()` de tudo que é secreto no domínio do grupo não mostra nome, id, seed, par, hash nem sal. */
+class SegredoDoGrupoTest {
+    private val hash = ByteArray(32) { (it * 7 + 3).toByte() }
+    private val sal = ByteArray(16) { (it * 11 + 5).toByte() }
+    private val credencial = CredencialPin(hash, sal, iteracoes = 600_000)
+    private val marca = MarcaMonotonica(boot = 4242, ms = 777_888L)
+    private val participantes = listOf(
+        Participante("id-ze-segredo", "Zé Segredo"),
+        Participante("id-ana", "Ana"),
+        Participante("id-beto", "Beto"),
+    )
+    private val selado = SorteioSelado(
+        seed = 123456789L,
+        pares = mapOf("id-ze-segredo" to "id-ana", "id-ana" to "id-beto", "id-beto" to "id-ze-segredo"),
+        realizadoEm = 900L,
+        revelados = setOf("id-ana"),
+        credenciais = mapOf("id-ana" to credencial),
+        tentativas = mapOf("id-ana" to TentativasPin(erros = 2, ultimoErro = marca)),
+    )
+    private val grupo = GrupoCompleto(
+        id = "id-grupo-secreto",
+        nome = "Zé Segredo e cia",
+        criadoEm = 1L,
+        atualizadoEm = 2L,
+        participantes = participantes,
+        restricoes = emptyList(),
+        sorteio = selado,
+    )
+
+    private val segredos = arrayOf(
+        "Zé Segredo",
+        "ze-segredo",
+        "id-ana",
+        "id-beto",
+        "id-grupo-secreto",
+        "123456789",
+        "777888",
+        "4242",
+        Base64.getEncoder().encodeToString(hash),
+        Base64.getEncoder().encodeToString(sal),
+        hash.joinToString(","),
+        sal.joinToString(","),
+        "600000",
+    )
+
+    @Test
+    fun toString_nao_vaza_SorteioSelado() = assertToStringRedigido(selado, *segredos)
+
+    @Test
+    fun toString_nao_vaza_GrupoCompleto() = assertToStringRedigido(grupo, *segredos)
+
+    @Test
+    fun toString_nao_vaza_GrupoCompleto_aninhado() {
+        assertToStringRedigido(listOf(grupo), *segredos)
+        assertToStringRedigido(Pair(grupo, selado), *segredos)
+        assertToStringRedigido(Alteracao.Aplicar(grupo, Unit), *segredos)
+        assertToStringRedigido(ResultadoGrupo.Ok(grupo), *segredos)
+        assertToStringRedigido(mapOf("a" to selado), *segredos)
+    }
+
+    @Test
+    fun toString_nao_vaza_CredencialPin() = assertToStringRedigido(credencial, *segredos)
+
+    @Test
+    fun toString_nao_vaza_TentativasPin() = assertToStringRedigido(selado.tentativas.getValue("id-ana"), *segredos)
+
+    @Test
+    fun toString_nao_vaza_MarcaMonotonica() = assertToStringRedigido(marca, *segredos)
+
+    @Test
+    fun o_toString_do_modelo_de_leitura_nao_traz_pares_nem_seed() {
+        val leitura = grupo.paraLeitura().toString()
+
+        assertFalse(leitura.contains("123456789"))
+        assertFalse(leitura.contains("pares"))
+        assertFalse(leitura.contains("seed"))
+    }
+
+    @Test
+    fun a_igualdade_do_grupo_completo_conta_o_sorteio() {
+        assertTrue(grupo == grupo.copy())
+        assertFalse(grupo == grupo.copy(sorteio = selado.copy(seed = 1L)))
+    }
+}
