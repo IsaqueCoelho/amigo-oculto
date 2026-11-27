@@ -2,6 +2,7 @@ package com.cdi.amigooculto.navigation
 
 import android.content.Intent
 import android.os.Bundle
+import android.os.Looper
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.annotation.StringRes
@@ -44,14 +45,21 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 
 /**
  * O app navega Meus grupos → Novo grupo → Grupo → Passagem → Vez → Fim → Meus grupos por callbacks (ADR-8), com as
- * telas reais do grupo; a revelação segue com os placeholders até a TASK-014. A pilha depois do sorteio é a da spec:
- * Meus grupos › Grupo (Sorteado) › Passagem.
+ * telas reais do grupo e da revelação (a Vez abre em Confirmando e vai à raspadinha por dentro, ADR-14). A pilha depois
+ * do sorteio é a da spec: Meus grupos › Grupo (Sorteado) › Passagem.
  */
 @RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w360dp-h800dp-xhdpi")
 class AppNavHostTest {
+    private companion object {
+        /** A saída da vez e a gravação da revelação rodam fora da composição: o teste espera por elas. */
+        const val ESPERA_MS = 10_000L
+    }
+
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -114,6 +122,37 @@ class AppNavHostTest {
         compose.waitForIdle()
     }
 
+    private fun esperarTexto(@StringRes id: Int) = compose.waitUntil(ESPERA_MS) {
+        compose.onAllNodes(hasText(texto(id))).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    /** A saída da vez é assíncrona (apaga o sinal da vez antes de navegar): espera a `Vez` sair da pilha. */
+    private fun esperarASaidaDaVez() {
+        compose.waitUntil(ESPERA_MS) {
+            // A volta da gravação (escopo da aplicação) para a thread principal só roda quando o Looper é esvaziado.
+            shadowOf(Looper.getMainLooper()).idle()
+            !pilha().contains("Vez")
+        }
+        compose.waitForIdle()
+    }
+
+    private fun semTexto(@StringRes id: Int) = compose.onAllNodes(hasText(texto(id))).fetchSemanticsNodes().isEmpty()
+
+    /**
+     * Uma pessoa pega o celular: toca no próprio nome, confirma, toca em "Revelar sem raspar" e esconde. Termina na
+     * Passagem (ou no Fim, se era a última).
+     */
+    private fun revelarComo(nome: String) {
+        compose.onNodeWithText(nome).performClick()
+        esperarTexto(R.string.revelacao_confirmar_revelar)
+        clicar(R.string.revelacao_confirmar_revelar)
+        esperarTexto(R.string.ds_raspadinha_revelar_sem_raspar)
+        clicar(R.string.ds_raspadinha_revelar_sem_raspar)
+        esperarTexto(R.string.revelacao_vez_esconder)
+        clicar(R.string.revelacao_vez_esconder)
+        esperarASaidaDaVez()
+    }
+
     private fun montarESortear() {
         abrir()
         criarOGrupo()
@@ -148,15 +187,24 @@ class AppNavHostTest {
     fun percorre_do_inicio_ao_fim_e_volta_a_meus_grupos_com_a_pilha_limpa() {
         montarESortear()
         val passagem = navController.currentBackStackEntry!!.toRoute<RevelacaoRotas.Passagem>()
-        assertTexto(R.string.esqueleto_passagem_titulo)
+        assertTexto(R.string.revelacao_passagem_titulo)
 
-        clicar(R.string.esqueleto_passagem_vez)
-        assertEquals(passagem.grupoId, navController.currentBackStackEntry!!.toRoute<RevelacaoRotas.Vez>().grupoId)
+        compose.onNodeWithText("Ana").performClick()
+        esperarTexto(R.string.revelacao_confirmar_revelar)
+        val vez = navController.currentBackStackEntry!!.toRoute<RevelacaoRotas.Vez>()
+        assertEquals(passagem.grupoId, vez.grupoId)
+        assertTexto(R.string.revelacao_confirmar_revelar)
+        voltar()
+        assertTexto(R.string.revelacao_passagem_titulo)
 
-        clicar(R.string.esqueleto_vez_concluir)
+        revelarComo("Ana")
+        revelarComo("Beto")
+        assertEquals(listOf("Inicio", "Participantes", "Passagem"), pilha())
+        revelarComo("Carla Souza")
         assertTrue(navController.currentDestination!!.hasRoute<RevelacaoRotas.Fim>())
+        assertTexto(R.string.revelacao_fim_titulo)
 
-        clicar(R.string.esqueleto_fim_recomecar)
+        clicar(R.string.revelacao_fim_concluir)
         assertTexto(R.string.grupo_inicio_comecar_outro)
         assertEquals("só Meus grupos fica na pilha", listOf("Inicio"), pilha())
     }
@@ -241,7 +289,7 @@ class AppNavHostTest {
     fun abertura_a_frio_com_sorteio_e_pendentes_vai_a_passagem_com_o_grupo_na_pilha() {
         abrir(containerComGrupo("pendentes"))
         assertEquals(listOf("Inicio", "Participantes", "Passagem"), pilha())
-        assertTexto(R.string.esqueleto_passagem_titulo)
+        assertTexto(R.string.revelacao_passagem_titulo)
     }
 
     @Test
@@ -255,13 +303,38 @@ class AppNavHostTest {
     @Test
     fun voltar_da_vez_concluida_nunca_reabre_a_vez() {
         montarESortear()
-        clicar(R.string.esqueleto_passagem_vez)
-        clicar(R.string.esqueleto_vez_concluir)
+        revelarComo("Ana")
 
+        assertFalse("a Vez saiu da pilha", pilha().contains("Vez"))
+        revelarComo("Beto")
+        revelarComo("Carla Souza")
+        assertTrue(navController.currentDestination!!.hasRoute<RevelacaoRotas.Fim>())
         assertFalse("a Vez saiu da pilha", pilha().contains("Vez"))
         navController.popBackStack()
         compose.waitForIdle()
         assertFalse(navController.currentDestination!!.hasRoute<RevelacaoRotas.Vez>())
+    }
+
+    @Test
+    fun voltar_da_confirmacao_e_da_raspadinha_antes_do_toque_volta_a_passagem_sem_revelar() {
+        montarESortear()
+
+        compose.onNodeWithText("Ana").performClick()
+        esperarTexto(R.string.revelacao_confirmar_revelar)
+        voltar()
+        assertTexto(R.string.revelacao_passagem_titulo)
+        assertEquals(listOf("Inicio", "Participantes", "Passagem"), pilha())
+
+        compose.onNodeWithText("Ana").performClick()
+        esperarTexto(R.string.revelacao_confirmar_revelar)
+        clicar(R.string.revelacao_confirmar_revelar)
+        assertTexto(R.string.ds_raspadinha_revelar_sem_raspar)
+        voltar()
+        esperarASaidaDaVez()
+        assertTexto(R.string.revelacao_passagem_titulo)
+        assertEquals("a Vez saiu da pilha", listOf("Inicio", "Participantes", "Passagem"), pilha())
+        assertTexto(R.string.revelacao_passagem_instrucao)
+        assertTrue("Ana segue pendente", semTexto(R.string.revelacao_ja_revelaram))
     }
 
     @Test
@@ -277,11 +350,22 @@ class AppNavHostTest {
         sortearConfirmando()
         assertFalse("Passagem", janelaSegura)
 
-        clicar(R.string.esqueleto_passagem_vez)
-        assertTrue("Vez", janelaSegura)
+        compose.onNodeWithText("Ana").performClick()
+        esperarTexto(R.string.revelacao_confirmar_revelar)
+        assertFalse("Vez em Confirmando (nenhum segredo existe ainda)", janelaSegura)
+        clicar(R.string.revelacao_confirmar_revelar)
+        assertTrue("Vez na raspadinha", janelaSegura)
+        clicar(R.string.ds_raspadinha_revelar_sem_raspar)
+        esperarTexto(R.string.revelacao_vez_esconder)
+        assertTrue("Vez revelada", janelaSegura)
+        clicar(R.string.revelacao_vez_esconder)
+        esperarASaidaDaVez()
+        compose.waitUntil(ESPERA_MS) { !janelaSegura }
+        assertFalse("de volta à Passagem", janelaSegura)
 
-        clicar(R.string.esqueleto_vez_concluir)
-        compose.waitUntil { !janelaSegura }
+        revelarComo("Beto")
+        revelarComo("Carla Souza")
+        compose.waitUntil(ESPERA_MS) { !janelaSegura }
         assertFalse("Fim", janelaSegura)
     }
 
@@ -340,7 +424,7 @@ class AppNavHostTest {
         val apoio = NavHostController(compose.activity).apply { navigatorProvider.addNavigator(ComposeNavigator()) }
         val grafo = apoio.createGraph(startDestination = GrupoRotas.Inicio) {
             grupoGraph(navController = apoio, modulo = containerDeTeste().grupo, onAbrirPassagem = {})
-            revelacaoGraph(navController = apoio, onRevelacaoConcluida = {})
+            revelacaoGraph(navController = apoio, modulo = containerDeTeste().revelacao, onRevelacaoConcluida = {})
         }
         return intArrayOf(grafo.id, grafo.first { it.hasRoute<RevelacaoRotas.Vez>() }.id)
     }

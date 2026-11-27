@@ -91,8 +91,13 @@ class GrupoModeloDeLeituraTest {
     @Test
     fun sorteado_e_concluido_so_carregam_ids() {
         val sorteado = camposDe(Situacao.Sorteado::class.java)
-        assertEquals(setOf("revelados", "comPin"), sorteado.map { it.name }.toSet())
-        sorteado.forEach(::assertConjuntoDeTexto)
+        assertEquals(setOf("revelados", "comPin", "vezEmAndamento"), sorteado.map { it.name }.toSet())
+        sorteado.filter { it.name != "vezEmAndamento" }.forEach(::assertConjuntoDeTexto)
+
+        // TASK-014: o sinal de revelação interrompida é público: só quem estava na vez e se já tocou, nenhum par.
+        val sinal = camposDe(VezEmAndamento::class.java)
+        val tiposDoSinal = mapOf("participanteId" to String::class.java, "jaTocou" to Boolean::class.javaPrimitiveType)
+        assertEquals(tiposDoSinal, sinal.associate { it.name to it.type })
 
         val concluido = camposDe(Situacao.Concluido::class.java)
         assertEquals(setOf("comPin"), concluido.map { it.name }.toSet())

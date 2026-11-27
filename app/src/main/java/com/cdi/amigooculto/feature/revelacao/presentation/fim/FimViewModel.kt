@@ -1,0 +1,27 @@
+package com.cdi.amigooculto.feature.revelacao.presentation.fim
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.cdi.amigooculto.feature.grupo.domain.ObservarGrupo
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+/** O Fim (tela 10): lê só o modelo de leitura do grupo (nome e quantas pessoas), nunca pares. */
+class FimViewModel(grupoId: String, observarGrupo: ObservarGrupo) : ViewModel() {
+    private val _estado = MutableStateFlow(FimUiState())
+    val estado: StateFlow<FimUiState> = _estado.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            observarGrupo(grupoId).collect { grupo ->
+                _estado.value = if (grupo == null) {
+                    FimUiState(carregando = false, naoEncontrado = true)
+                } else {
+                    FimUiState(carregando = false, nomeDoGrupo = grupo.nome, total = grupo.participantes.size)
+                }
+            }
+        }
+    }
+}

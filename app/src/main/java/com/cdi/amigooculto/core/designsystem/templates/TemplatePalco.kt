@@ -36,7 +36,8 @@ import kotlin.math.max
  *   (`bodyLarge` `on-sky`, centralizada). Nada de botão aqui: o piso decorativo de baixo (sol, horizonte, mar) fica
  *   livre.
  * - [acoes] vai no calçadão: uma Primária L e, no máximo, uma Texto (o chamador respeita o limite).
- * - [aoNavegar] mostra o `close`/`arrow_back` (conforme [navegacao]) de 48 dp no topo do céu.
+ * - [aoNavegar] mostra o `close`/`arrow_back` (conforme [navegacao]) de 48 dp no topo do céu; [descricaoDaNavegacao]
+ *   troca o rótulo de acessibilidade dele (a copy é da tela).
  * - [compacto] é a revelação: piso de 20 %, texto e raspadinha nos 80 % de cima.
  *
  * Com a fonte a 200 % o calçadão cresce e o céu encolhe, mantendo ao menos 48 dp de piso; se nem assim couber, a tela
@@ -51,6 +52,7 @@ fun TemplatePalco(
     compacto: Boolean = false,
     navegacao: AmigoNavegacao = AmigoNavegacao.Fechar,
     aoNavegar: (() -> Unit)? = null,
+    descricaoDaNavegacao: String? = null,
     palmeiras: Boolean = false,
 ) {
     val variante = if (compacto) SkyVariant.PalcoCompacto else SkyVariant.Palco
@@ -63,7 +65,7 @@ fun TemplatePalco(
                     variant = variante,
                     palmeiras = palmeiras,
                     bordaDeCalcadao = true,
-                    top = { TopoDoCeu(navegacao, aoNavegar) },
+                    top = { TopoDoCeu(navegacao, aoNavegar, descricaoDaNavegacao) },
                     content = { ColunaCentral(gutter, conteudo = corpo) },
                 )
                 Calcadao(gutter, conteudo = acoes)

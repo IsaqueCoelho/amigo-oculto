@@ -1,0 +1,512 @@
+package com.cdi.amigooculto.feature.revelacao.presentation
+
+import android.app.Application
+import android.view.WindowManager
+import android.view.accessibility.AccessibilityManager
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.printToString
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
+import com.cdi.amigooculto.core.designsystem.componentes.AmigoSnackbarState
+import com.cdi.amigooculto.core.designsystem.componentes.CAPTURAS
+import com.cdi.amigooculto.core.designsystem.componentes.CAPTURAS_NORMAIS
+import com.cdi.amigooculto.core.designsystem.componentes.ConfigDeCaptura
+import com.cdi.amigooculto.core.designsystem.componentes.PASTA_DAS_CAPTURAS
+import com.cdi.amigooculto.core.designsystem.componentes.assertAlvosTocaveis
+import com.cdi.amigooculto.core.designsystem.componentes.assertTextosInteiros
+import com.cdi.amigooculto.core.designsystem.theme.AmigoOcultoTheme
+import com.cdi.amigooculto.feature.revelacao.domain.AvisoDeInterrupcao
+import com.cdi.amigooculto.feature.revelacao.domain.Passagem
+import com.cdi.amigooculto.feature.revelacao.domain.PessoaDaPassagem
+import com.cdi.amigooculto.feature.revelacao.presentation.fim.FimScreen
+import com.cdi.amigooculto.feature.revelacao.presentation.fim.FimUiState
+import com.cdi.amigooculto.feature.revelacao.presentation.passagem.PassagemAcoes
+import com.cdi.amigooculto.feature.revelacao.presentation.passagem.PassagemScreen
+import com.cdi.amigooculto.feature.revelacao.presentation.vez.VezAcoes
+import com.cdi.amigooculto.feature.revelacao.presentation.vez.VezScreen
+import com.cdi.amigooculto.feature.revelacao.presentation.vez.VezUiState
+import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+private const val TELA = "tela-da-revelacao"
+private const val ESPERA_MS = 1_200L
+
+/** O nome sorteado, fictício: nunca pode aparecer antes de gravar nem em tela alguma fora da revelação. */
+private const val SENTINELA = "Beto Souza"
+
+private const val DESCRICAO_DO_CARTAO = "Raspadinha. Raspe com o dedo ou use Revelar sem raspar"
+
+private fun pessoa(nome: String) = PessoaDaPassagem("id-$nome", nome)
+
+private fun passagem(
+    pendentes: List<String> = listOf("Carla Souza", "Davi", "Elisa"),
+    reveladas: List<String> = listOf("Ana", "Beto"),
+    interrupcao: AvisoDeInterrupcao? = null,
+) = Passagem("g1", "Família 2026", pendentes.map(::pessoa), reveladas.map(::pessoa), interrupcao)
+
+/** Monta uma tela e a percorre por [CAPTURAS] (claro, escuro, e os dois a 200 % em 320 dp), capturando cada passo. */
+private class Bancada(private val compose: ComposeContentTestRule) {
+    private var atual by mutableStateOf(CAPTURAS.first())
+
+    fun montar(conteudo: @Composable () -> Unit) {
+        compose.setContent {
+            val base = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(base.density, atual.fonte)) {
+                AmigoOcultoTheme(escuro = atual.escuro) {
+                    val altura = if (atual.fonteGrande) ALTURA_320 else ALTURA_360
+                    Box(modifier = Modifier.width(atual.larguraDp.dp).height(altura.dp).testTag(TELA)) { conteudo() }
+                }
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    fun percorrer(nome: String, configs: List<ConfigDeCaptura> = CAPTURAS, verificar: (ConfigDeCaptura) -> Unit = {}) {
+        configs.forEach { config ->
+            atual = config
+            compose.waitForIdle()
+            compose.mainClock.advanceTimeBy(ESPERA_MS)
+            compose.onNodeWithTag(TELA).captureRoboImage("$PASTA_DAS_CAPTURAS/$nome-${config.nome}.png")
+            try {
+                verificar(config)
+            } catch (falha: AssertionError) {
+                throw AssertionError("[${config.nome}] ${falha.message}", falha)
+            }
+        }
+    }
+
+    private companion object {
+        const val ALTURA_360 = 740
+        const val ALTURA_320 = 640
+    }
+}
+
+/** O que a Passagem pediu, na ordem. */
+private class RegistroDaPassagem {
+    val chamadas = mutableListOf<String>()
+
+    fun acoes() = PassagemAcoes(
+        aoVoltar = { chamadas += "voltar" },
+        aoEscolher = { chamadas += "escolher:$it" },
+        aoDispensarAviso = { chamadas += "dispensar" },
+    )
+}
+
+/** O que a vez pediu, na ordem. */
+private class RegistroDaVez {
+    val chamadas = mutableListOf<String>()
+
+    fun acoes() = VezAcoes(
+        aoVoltar = { chamadas += "voltar" },
+        aoConfirmar = { chamadas += "confirmar" },
+        aoPrimeiroToque = { chamadas += "toque" },
+        aoEsconder = { chamadas += "esconder" },
+    )
+}
+
+/**
+ * As telas da revelação (7, 8, 9, 10 e 13, W1): textos exatos da spec, alvos de 48 dp, o nome ausente da composição e
+ * da semântica até gravar, o aviso do fone só com o leitor de tela e as capturas em claro, escuro, 200 % e 320 dp.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w360dp-h800dp-xhdpi")
+class TelasDaRevelacaoTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val bancada = Bancada(compose)
+    private val passagemPediu = RegistroDaPassagem()
+    private val vezPediu = RegistroDaVez()
+
+    private val janelaSegura: Boolean
+        get() = compose.activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0
+
+    private fun texto(valor: String) = compose.onNodeWithText(valor)
+
+    private fun ligarOLeitorDeTela() {
+        val contexto = ApplicationProvider.getApplicationContext<Application>()
+        shadowOf(contexto.getSystemService(AccessibilityManager::class.java)).setTouchExplorationEnabled(true)
+    }
+
+    /** Check 11: nenhum texto cortado, sobreposto ou para fora da tela, e nenhuma palavra quebrada no meio. */
+    private fun verificarTextos() {
+        compose.assertTextosInteiros { compose.onNodeWithTag(TELA).fetchSemanticsNode().boundsInRoot }
+        compose.assertNenhumaPalavraQuebrada()
+    }
+
+    private fun montarPassagem(passagem: Passagem, acender: Boolean = false, snackbar: AmigoSnackbarState? = null) =
+        bancada.montar {
+            PassagemScreen(
+                passagem = passagem,
+                acenderLetreiro = acender,
+                snackbar = snackbar ?: AmigoSnackbarState(),
+                acoes = passagemPediu.acoes(),
+            )
+        }
+
+    private fun montarVez(estado: VezUiState) = bancada.montar { VezScreen(estado, vezPediu.acoes()) }
+
+    /** O nome sorteado não existe na composição nem na semântica (nem em descrições, nem na árvore impressa). */
+    private fun assertSemOSorteado() {
+        compose.onAllNodesWithText(SENTINELA, substring = true, useUnmergedTree = true).assertCountEquals(0)
+        compose.onAllNodesWithContentDescription(SENTINELA, substring = true, useUnmergedTree = true)
+            .assertCountEquals(0)
+        val arvore = compose.onRoot(useUnmergedTree = true).printToString(Int.MAX_VALUE)
+        assertFalse("o nome apareceu na árvore de semântica", arvore.contains(SENTINELA))
+    }
+
+    // --- Passagem (tela 7) ---
+
+    @Test
+    fun passagem_lista_pendentes_a_z_e_depois_ja_revelaram_a_z_com_o_progresso() {
+        montarPassagem(passagem())
+        texto("Quem revela agora?").assertExists()
+        texto("Pegou o celular? Toque no seu nome.").assertExists()
+        texto("Família 2026").assertExists()
+        texto("2 de 5 revelaram").assertExists()
+        texto("Já revelaram").assertExists()
+        texto(
+            "Alguém não veio? Tudo bem: o nome fica pendente e a pessoa revela quando pegar o celular, " +
+                "mesmo em outro dia.",
+        ).assertExists()
+        val pendente = compose.onNodeWithContentDescription("Carla Souza, pendente. Toque duas vezes para revelar.")
+        pendente.assertHasClickAction().performClick()
+        assertEquals(listOf("escolher:id-Carla Souza"), passagemPediu.chamadas)
+        compose.onNodeWithContentDescription("Ana, já revelou").assertExists()
+        compose.onNodeWithContentDescription("Ana, já revelou").assertHasNoClickAction()
+        compose.onAllNodesWithText("Revelou", useUnmergedTree = true).assertCountEquals(2)
+        val ordem = listOf("Carla Souza", "Davi", "Elisa", "Já revelaram", "Ana", "Beto")
+            .map { compose.onNodeWithText(it, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.top }
+        assertEquals("pendentes A→Z e depois Já revelaram A→Z", ordem.sorted(), ordem)
+        compose.assertAlvosTocaveis()
+        assertFalse("a Passagem não é tela segura", janelaSegura)
+        bancada.percorrer("passagem-padrao") { verificarTextos() }
+    }
+
+    @Test
+    fun passagem_na_primeira_vez_diz_sorteio_feito_no_kicker_e_nao_tem_ja_revelaram() {
+        val ninguemRevelou = passagem(pendentes = listOf("Ana", "Beto", "Carla Souza"), reveladas = emptyList())
+        montarPassagem(ninguemRevelou, acender = true)
+        texto("Sorteio feito! · Família 2026").assertExists()
+        texto("0 de 3 revelaram").assertExists()
+        texto("Já revelaram").assertDoesNotExist()
+        bancada.percorrer("passagem-primeira-vez") { verificarTextos() }
+    }
+
+    @Test
+    fun passagem_com_um_pendente_mostra_o_progresso_quase_completo() {
+        montarPassagem(passagem(pendentes = listOf("Elisa"), reveladas = listOf("Ana", "Beto", "Carla Souza", "Davi")))
+        texto("4 de 5 revelaram").assertExists()
+        compose.onNodeWithContentDescription("Elisa, pendente. Toque duas vezes para revelar.").assertHasClickAction()
+        bancada.percorrer("passagem-um-pendente", CAPTURAS_NORMAIS)
+    }
+
+    @Test
+    fun passagem_interrompida_antes_do_primeiro_toque_usa_o_texto_exato_e_so_o_nome_de_quem_revelava() {
+        montarPassagem(passagem(interrupcao = AvisoDeInterrupcao("Carla Souza", jaTocou = false)))
+        texto("Carla Souza ainda não revelou: a tela foi fechada antes de começar.").assertExists()
+        texto("Entendi").assertHasClickAction().performClick()
+        assertEquals(listOf("dispensar"), passagemPediu.chamadas)
+        assertSemOSorteado()
+        bancada.percorrer("passagem-interrompida-antes") { verificarTextos() }
+    }
+
+    @Test
+    fun passagem_interrompida_depois_do_primeiro_toque_usa_o_texto_exato_e_so_o_nome_de_quem_revelava() {
+        montarPassagem(
+            passagem(
+                pendentes = listOf("Davi", "Elisa"),
+                reveladas = listOf("Ana", "Beto", "Carla Souza"),
+                interrupcao = AvisoDeInterrupcao("Carla Souza", jaTocou = true),
+            ),
+        )
+        texto(
+            "A tela de Carla Souza foi escondida porque o app saiu da frente. " +
+                "Como a raspadinha já tinha sido tocada, conta como revelado.",
+        ).assertExists()
+        texto("Entendi").assertHasClickAction()
+        assertSemOSorteado()
+        bancada.percorrer("passagem-interrompida-depois") { verificarTextos() }
+    }
+
+    @Test
+    fun passagem_mostra_o_recado_ja_revelou_no_snackbar() {
+        val snackbar = AmigoSnackbarState()
+        bancada.montar {
+            LaunchedEffect(Unit) { snackbar.mostrar("Carla já revelou.") }
+            PassagemScreen(passagem(), acenderLetreiro = false, snackbar = snackbar, acoes = passagemPediu.acoes())
+        }
+        texto("Carla já revelou.").assertExists()
+        bancada.percorrer("passagem-ja-revelou", CAPTURAS_NORMAIS)
+    }
+
+    @Test
+    fun passagem_sem_a_passagem_nao_desenha_nada() {
+        bancada.montar {
+            PassagemScreen(
+                passagem = null,
+                acenderLetreiro = false,
+                snackbar = AmigoSnackbarState(),
+                acoes = passagemPediu.acoes(),
+            )
+        }
+        texto("Quem revela agora?").assertDoesNotExist()
+        compose.onNodeWithTag(TELA).assertIsDisplayed()
+    }
+
+    // --- Confirmando (tela 8) ---
+
+    @Test
+    fun confirmando_mostra_o_nome_de_quem_revela_os_avisos_e_as_duas_acoes_fora_da_tela_segura() {
+        montarVez(VezUiState.Confirmando("Carla Souza"))
+        texto("Passe o celular para").assertExists()
+        texto("Carla Souza").assertExists()
+        texto("Só você pode olhar a próxima tela.").assertExists()
+        texto("O nome aparece uma vez só, e tocar na raspadinha já conta como revelado.").assertExists()
+        texto("O leitor de tela vai falar o nome. Use fone se tiver gente perto.").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Voltar à lista").assertHasClickAction().performClick()
+        texto("Escolher outro nome").assertHasClickAction().performClick()
+        texto("Sou eu, revelar").assertHasClickAction().performClick()
+        assertEquals(listOf("voltar", "voltar", "confirmar"), vezPediu.chamadas)
+        compose.assertAlvosTocaveis()
+        assertFalse("nenhum segredo existe ainda: fora da tela segura", janelaSegura)
+        assertSemOSorteado()
+        bancada.percorrer("confirmando") { verificarTextos() }
+    }
+
+    @Test
+    fun confirmando_so_avisa_do_fone_com_o_leitor_de_tela_ligado() {
+        ligarOLeitorDeTela()
+        montarVez(VezUiState.Confirmando("Carla Souza"))
+        texto("O leitor de tela vai falar o nome. Use fone se tiver gente perto.").assertExists()
+        texto("O nome aparece uma vez só, e tocar na raspadinha já conta como revelado.").assertExists()
+        bancada.percorrer("confirmando-leitor-de-tela", CAPTURAS_NORMAIS) { verificarTextos() }
+    }
+
+    @Test
+    fun confirmando_com_nome_longo_desce_de_tamanho_e_nenhuma_palavra_quebra_no_meio() {
+        montarVez(VezUiState.Confirmando("Maria Aparecida dos Santos Albuquerque"))
+        texto("Maria Aparecida dos Santos Albuquerque").assertExists()
+        bancada.percorrer("confirmando-nome-longo") { verificarTextos() }
+    }
+
+    // --- Raspadinha (tela 9) ---
+
+    @Test
+    fun raspadinha_em_repouso_tem_pelicula_inteira_sem_nome_e_revelar_sem_raspar_desde_o_primeiro_quadro() {
+        montarVez(VezUiState.Raspadinha)
+        assertTrue("a raspadinha fica dentro da tela segura", janelaSegura)
+        texto("Raspe e descubra").assertExists()
+        compose.onNodeWithContentDescription(DESCRICAO_DO_CARTAO).assertHasClickAction()
+        compose.onNodeWithContentDescription("Sair sem revelar").assertHasClickAction()
+        val revelarSemRaspar = texto("Revelar sem raspar").assertIsDisplayed()
+        val area = revelarSemRaspar.getUnclippedBoundsInRoot()
+        val cabe = area.right - area.left >= 48.dp && area.bottom - area.top >= 48.dp
+        assertTrue("alvo de Revelar sem raspar >= 48 dp: $area", cabe)
+        texto("Você tirou").assertDoesNotExist()
+        assertSemOSorteado()
+        compose.assertAlvosTocaveis()
+        bancada.percorrer("raspadinha-repouso") { verificarTextos() }
+    }
+
+    @Test
+    fun raspadinha_nao_le_o_nome_nem_com_o_leitor_de_tela_ligado() {
+        ligarOLeitorDeTela()
+        montarVez(VezUiState.Raspadinha)
+        compose.onNodeWithText("Toque duas vezes para revelar", useUnmergedTree = true).assertExists()
+        compose.onNodeWithContentDescription(DESCRICAO_DO_CARTAO).performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(listOf("toque"), vezPediu.chamadas)
+        assertSemOSorteado()
+    }
+
+    @Test
+    fun revelar_sem_raspar_chama_o_primeiro_toque_uma_unica_vez() {
+        montarVez(VezUiState.Raspadinha)
+        texto("Revelar sem raspar").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("toque"), vezPediu.chamadas)
+    }
+
+    @Test
+    fun raspadinha_gravando_mantem_a_pelicula_opaca_diz_so_um_instante_e_ainda_nao_tem_o_nome() {
+        montarVez(VezUiState.Gravando)
+        compose.mainClock.advanceTimeBy(ESPERA_MS)
+        compose.onNodeWithText("Só um instante…", useUnmergedTree = true).assertExists()
+        assertSemOSorteado()
+        texto("Você tirou").assertDoesNotExist()
+        assertTrue(janelaSegura)
+        bancada.percorrer("raspadinha-gravando") { verificarTextos() }
+    }
+
+    @Test
+    fun raspadinha_so_mostra_o_nome_depois_de_gravar_e_passa_a_esconder_e_passar() {
+        var estado: VezUiState by mutableStateOf(VezUiState.Raspadinha)
+        bancada.montar { VezScreen(estado, vezPediu.acoes()) }
+        assertSemOSorteado()
+
+        // "Revelar sem raspar": o toque conta, a gravação começa e a película só some quando o nome chegar.
+        texto("Revelar sem raspar").performClick()
+        estado = VezUiState.Gravando
+        compose.waitForIdle()
+        assertSemOSorteado()
+
+        estado = VezUiState.Revelado(SENTINELA)
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(ESPERA_MS)
+        texto("Você tirou").assertExists()
+        texto(SENTINELA).assertExists()
+        texto("Decore bem: o nome não aparece de novo.").assertExists()
+        texto("Revelar sem raspar").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Sair sem revelar").assertDoesNotExist()
+        texto("Esconder e passar").assertHasClickAction().performClick()
+        assertEquals(listOf("toque", "esconder"), vezPediu.chamadas)
+        assertTrue("a revelação fica na tela segura", janelaSegura)
+
+        estado = VezUiState.Saindo(daRaspadinha = true)
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(ESPERA_MS)
+        texto(SENTINELA).assertDoesNotExist()
+        assertSemOSorteado()
+        assertTrue("a tela segura só solta quando a tela sair", janelaSegura)
+    }
+
+    @Test
+    fun raspadinha_revelada_mostra_o_nome_com_o_calcadao_esconder_e_passar() {
+        montarVez(VezUiState.Revelado(SENTINELA))
+        texto(SENTINELA).assertExists()
+        texto("Esconder e passar").assertExists()
+        compose.assertAlvosTocaveis()
+        bancada.percorrer("raspadinha-revelada") { verificarTextos() }
+    }
+
+    @Test
+    fun raspadinha_com_nome_de_40_caracteres_cabe_em_ate_3_linhas() {
+        val nome = "Ana Beatriz Carolina Dias Esteves Silvas"
+        assertEquals(40, nome.length)
+        montarVez(VezUiState.Revelado(nome))
+        compose.mainClock.advanceTimeBy(ESPERA_MS)
+        val layouts = mutableListOf<TextLayoutResult>()
+        texto(nome).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        assertTrue("o nome ocupa até 3 linhas: ${layouts.map { it.lineCount }}", layouts.all { it.lineCount <= 3 })
+        bancada.percorrer("raspadinha-nome-longo", CAPTURAS_NORMAIS) { verificarTextos() }
+    }
+
+    @Test
+    fun falha_ao_gravar_mostra_o_erro_exato_mantem_a_pelicula_e_nunca_o_nome() {
+        montarVez(VezUiState.FalhaAoGravar)
+        texto("Não deu para guardar a revelação, então o nome continua escondido.").assertExists()
+        texto("Tentar de novo").assertHasClickAction().performClick()
+        texto("Voltar à lista").assertHasClickAction().performClick()
+        compose.onNodeWithContentDescription("Sair sem revelar").assertHasClickAction()
+        assertEquals(listOf("toque", "voltar"), vezPediu.chamadas)
+        texto("Você tirou").assertDoesNotExist()
+        assertSemOSorteado()
+        compose.assertAlvosTocaveis()
+        bancada.percorrer("raspadinha-falha") { verificarTextos() }
+    }
+
+    @Test
+    fun a_vez_so_fica_em_tela_segura_a_partir_da_raspadinha() {
+        var estado: VezUiState by mutableStateOf(VezUiState.Confirmando("Carla Souza"))
+        bancada.montar { VezScreen(estado, vezPediu.acoes()) }
+        assertFalse("Confirmando", janelaSegura)
+        estado = VezUiState.Raspadinha
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(ESPERA_MS)
+        assertTrue("Raspadinha", janelaSegura)
+        estado = VezUiState.Gravando
+        compose.waitForIdle()
+        assertTrue("Gravando", janelaSegura)
+        estado = VezUiState.Revelado(SENTINELA)
+        compose.waitForIdle()
+        assertTrue("Revelado", janelaSegura)
+    }
+
+    // --- Fim (tela 10) ---
+
+    @Test
+    fun fim_diz_todos_revelaram_com_n_de_n_e_concluir_e_nunca_lista_pares() {
+        var concluiu = 0
+        bancada.montar {
+            FimScreen(FimUiState(carregando = false, nomeDoGrupo = "Família 2026", total = 7), { concluiu++ })
+        }
+        texto("Todos revelaram!").assertExists()
+        texto("Família 2026").assertExists()
+        texto("7 de 7").assertExists()
+        texto("Agora é guardar segredo até a troca.").assertExists()
+        texto("Concluir").assertHasClickAction().performClick()
+        assertEquals(1, concluiu)
+        texto("Você tirou").assertDoesNotExist()
+        compose.assertAlvosTocaveis()
+        assertFalse("o Fim não é tela segura", janelaSegura)
+        bancada.percorrer("fim") { verificarTextos() }
+    }
+
+    @Test
+    fun fim_ainda_carregando_nao_desenha_nada() {
+        bancada.montar { FimScreen(FimUiState(), {}) }
+        texto("Todos revelaram!").assertDoesNotExist()
+    }
+}
+
+/** Nenhuma linha termina no meio de uma palavra: ao quebrar, o texto quebra entre palavras (spec, check 11). */
+private fun ComposeTestRule.assertNenhumaPalavraQuebrada() {
+    val nos = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
+        .fetchSemanticsNodes()
+    nos.forEach { no ->
+        val resultados = mutableListOf<TextLayoutResult>()
+        no.config[SemanticsActions.GetTextLayoutResult].action?.invoke(resultados)
+        resultados.forEach { layout ->
+            val texto = layout.layoutInput.text.text
+            for (linha in 0 until layout.lineCount - 1) {
+                val fim = layout.getLineEnd(linha)
+                val noMeioDaPalavra = fim in 1 until texto.length &&
+                    texto[fim - 1].isLetterOrDigit() &&
+                    texto[fim].isLetterOrDigit()
+                assertTrue("palavra quebrada no meio em \"$texto\" (linha ${linha + 1})", !noMeioDaPalavra)
+            }
+        }
+    }
+}
