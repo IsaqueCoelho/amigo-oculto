@@ -2,7 +2,6 @@ package com.cdi.amigooculto.feature.revelacao.navigation
 
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
@@ -76,8 +75,8 @@ fun NavGraphBuilder.revelacaoGraph(
  * restaurada sem ela), abre uma no lugar da `Vez`.
  */
 private fun voltarParaAPassagem(navController: NavController, vez: RevelacaoRotas.Vez) {
-    val pilha = navController.currentBackStack.value
-    val passagemNaPilha = pilha.any { it.destination.hasRoute<RevelacaoRotas.Passagem>() }
+    // `getBackStackEntry` falha se a Passagem não está na pilha (`currentBackStack` é restrita à biblioteca).
+    val passagemNaPilha = runCatching { navController.getBackStackEntry<RevelacaoRotas.Passagem>() }.isSuccess
     if (passagemNaPilha) {
         navController.popBackStack<RevelacaoRotas.Passagem>(inclusive = false)
     } else {

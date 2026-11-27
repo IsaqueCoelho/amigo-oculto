@@ -102,19 +102,17 @@ private class Bancada(private val compose: ComposeContentTestRule) {
         compose.waitForIdle()
     }
 
-    fun percorrer(
-        nome: String,
-        configs: List<ConfigDeCaptura> = CAPTURAS,
-        verificar: (ConfigDeCaptura) -> Unit = {},
-    ) = configs.forEach { config ->
-        atual = config
-        compose.waitForIdle()
-        compose.mainClock.advanceTimeBy(ESPERA_MS)
-        compose.onNodeWithTag(TELA).captureRoboImage("$PASTA_DAS_CAPTURAS/$nome-${config.nome}.png")
-        try {
-            verificar(config)
-        } catch (falha: AssertionError) {
-            throw AssertionError("[${config.nome}] ${falha.message}", falha)
+    fun percorrer(nome: String, configs: List<ConfigDeCaptura> = CAPTURAS, verificar: (ConfigDeCaptura) -> Unit = {}) {
+        configs.forEach { config ->
+            atual = config
+            compose.waitForIdle()
+            compose.mainClock.advanceTimeBy(ESPERA_MS)
+            compose.onNodeWithTag(TELA).captureRoboImage("$PASTA_DAS_CAPTURAS/$nome-${config.nome}.png")
+            try {
+                verificar(config)
+            } catch (falha: AssertionError) {
+                throw AssertionError("[${config.nome}] ${falha.message}", falha)
+            }
         }
     }
 
