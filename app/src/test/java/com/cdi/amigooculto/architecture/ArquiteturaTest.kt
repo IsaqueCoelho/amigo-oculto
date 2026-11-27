@@ -26,6 +26,9 @@ class ArquiteturaTest {
             "navigation/AppNavHost.kt",
             "core/ui/TelaSegura.kt",
             "core/storage/DocumentStore.kt",
+            "feature/grupo/domain/GrupoRepository.kt",
+            "feature/grupo/data/GeradorDeSeedSeguro.kt",
+            "feature/grupo/di/GrupoModule.kt",
             "feature/grupo/navigation/GrupoGraph.kt",
             "feature/revelacao/navigation/RevelacaoGraph.kt",
         ).forEach { assertTrue("a varredura não leu $it", it in caminhos) }

@@ -19,6 +19,8 @@ internal object VerificadorDeArquitetura {
 
     private fun naFeature(nome: String): (String) -> Boolean = { it.startsWith("feature/$nome/") }
 
+    private val nosDadosDoGrupo: (String) -> Boolean = { it.startsWith("feature/grupo/data/") }
+
     private val naApresentacao: (String) -> Boolean = {
         it.startsWith("feature/") && it.split('/').getOrNull(2) == "presentation"
     }
@@ -51,7 +53,19 @@ internal object VerificadorDeArquitetura {
         "Toast",
         "NotificationManager",
         "Intent",
-    ) + porPalavra("na apresentação", naApresentacao, "GrupoCompleto", "SorteioSelado", "ResultadoSorteio")
+    ) + porPalavra("na apresentação", naApresentacao, "GrupoCompleto", "SorteioSelado", "ResultadoSorteio") + listOf(
+        // A seed do sorteio vem só de `SecureRandom` (RN9, T13): nada de gerador previsível nem de hora do sistema.
+        RegraDeTexto("kotlin.random em feature/grupo/data", Regex("\\bkotlin\\.random\\b"), nosDadosDoGrupo),
+        RegraDeTexto("java.util.Random em feature/grupo/data", Regex("\\bjava\\.util\\.Random\\b"), nosDadosDoGrupo),
+        RegraDeTexto("Random( em feature/grupo/data", Regex("\\bRandom\\("), nosDadosDoGrupo),
+        RegraDeTexto("Random.Default em feature/grupo/data", Regex("\\bRandom\\.Default\\b"), nosDadosDoGrupo),
+        RegraDeTexto("Math.random em feature/grupo/data", Regex("\\bMath\\.random\\b"), nosDadosDoGrupo),
+        RegraDeTexto(
+            "System.currentTimeMillis em feature/grupo/data",
+            Regex("\\bSystem\\.currentTimeMillis\\b"),
+            nosDadosDoGrupo,
+        ),
+    )
 
     /** Todas as violações de [arquivos], uma linha cada: `caminho: regra`. Lista vazia = aprovado. */
     fun violacoes(arquivos: List<ArquivoFonte>): List<String> = arquivos.flatMap { arquivo ->
