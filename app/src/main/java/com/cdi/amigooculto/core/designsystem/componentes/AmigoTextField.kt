@@ -121,22 +121,7 @@ fun AmigoTextField(
     selecionarTudoNaEntrada: Boolean = false,
 ) {
     val interacao = remember { MutableInteractionSource() }
-    // Mesmo desenho do BasicTextField(String) do Compose: o texto é sempre o de [valor] e a seleção é do campo; a única
-    // diferença é a seleção inicial, que o overload de String não deixa escolher.
-    var estadoDoCampo by remember {
-        mutableStateOf(
-            TextFieldValue(
-                text = valor,
-                selection = if (selecionarTudoNaEntrada) TextRange(0, valor.length) else TextRange.Zero,
-            ),
-        )
-    }
-    val campoAtual = estadoDoCampo.copy(text = valor)
-    SideEffect {
-        if (campoAtual.selection != estadoDoCampo.selection || campoAtual.composition != estadoDoCampo.composition) {
-            estadoDoCampo = campoAtual
-        }
-    }
+    val estadoDoTexto = rememberEstadoDoTexto(valor, selecionarTudoNaEntrada, aoMudar)
     val cores = AmigoTextFieldDefaults.cores()
     val componentes = AmigoTheme.componentColors
     val comErro = erro != null
@@ -145,11 +130,8 @@ fun AmigoTextField(
     val cursor = if (comErro) componentes.textfieldOutlineError else componentes.textfieldOutlineFocused
     val campo: @Composable () -> Unit = {
         BasicTextField(
-            value = campoAtual,
-            onValueChange = {
-                estadoDoCampo = it
-                if (valor != it.text) aoMudar(it.text)
-            },
+            value = estadoDoTexto.valor,
+            onValueChange = estadoDoTexto.aoMudar,
             modifier = modifier
                 .padding(top = reservaDoRotulo)
                 .fillMaxWidth()
@@ -191,6 +173,29 @@ fun AmigoTextField(
         )
     }
     InterceptPlatformTextInput(SemAprendizadoPersonalizado, campo)
+}
+
+/** O [valor] do `BasicTextField` (texto e seleção) e o que fazer quando ele muda ([aoMudar]). */
+private class EstadoDoTexto(val valor: TextFieldValue, val aoMudar: (TextFieldValue) -> Unit)
+
+/**
+ * Mesmo desenho do `BasicTextField(String)` do Compose: o texto é sempre o de [valor] e a seleção é do campo; a única
+ * diferença é a seleção inicial, que o overload de String não deixa escolher ([selecionarTudo]).
+ */
+@Composable
+private fun rememberEstadoDoTexto(valor: String, selecionarTudo: Boolean, aoMudar: (String) -> Unit): EstadoDoTexto {
+    var estado by remember {
+        val selecao = if (selecionarTudo) TextRange(0, valor.length) else TextRange.Zero
+        mutableStateOf(TextFieldValue(text = valor, selection = selecao))
+    }
+    val atual = estado.copy(text = valor)
+    SideEffect {
+        if (atual.selection != estado.selection || atual.composition != estado.composition) estado = atual
+    }
+    return EstadoDoTexto(atual) {
+        estado = it
+        if (valor != it.text) aoMudar(it.text)
+    }
 }
 
 @Composable

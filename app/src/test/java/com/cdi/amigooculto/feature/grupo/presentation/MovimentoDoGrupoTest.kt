@@ -61,9 +61,10 @@ private val NOMES = listOf("Ana", "Beto", "Carla Souza", "Davi", "Elisa")
 private fun gente(ordem: List<String> = NOMES) = ordem.map { ParticipanteUi("id-$it", it, revelou = false) }
 
 /**
- * O movimento das telas do grupo (spec, telas 1 e 3, "Movimento"): remover = fade + recolhe, troca Montando → Sorteado =
- * o campo sai em fade `fast` e os itens deslizam para A→Z, e os cartões de Meus grupos entram em cascata. Com "Remover
- * animações" só sobra o fade, sem deslocamento. O relógio do teste é manual: cada passo avança um tempo conhecido.
+ * O movimento das telas do grupo (spec, telas 1 e 3, "Movimento"): remover = fade + recolhe; troca Montando →
+ * Sorteado = o campo sai em fade `fast` e os itens deslizam para A→Z; os cartões de Meus grupos entram em cascata.
+ * Com "Remover animações" só sobra o fade, sem deslocamento. O relógio do teste é manual: cada passo avança um tempo
+ * conhecido.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

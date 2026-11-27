@@ -94,9 +94,9 @@ private fun AcoesDoSheet(edicao: EdicaoDeNome, acoes: ParticipantesAcoes) {
         AmigoButton(
             texto = stringResource(R.string.grupo_acao_salvar),
             onClick = acoes.aoSalvarEdicao,
-            // O motivo de "Salvar" desabilitado fica acima do botão; a largura intrínseca mantém a coluna do botão
-            // do tamanho do botão (ou do motivo, se maior), e as duas ações juntas à direita, como no protótipo.
-            modifier = Modifier.width(IntrinsicSize.Max),
+            // O motivo de "Salvar" desabilitado fica acima do botão; a largura intrínseca mínima prende a coluna à
+            // largura do botão (o motivo quebra entre palavras) e as duas ações ficam juntas à direita (protótipo).
+            modifier = Modifier.width(IntrinsicSize.Min),
             tamanho = AmigoButtonSize.M,
             enabled = edicao.mudou,
             motivoDesabilitado = stringResource(R.string.grupo_editar_sem_mudanca),

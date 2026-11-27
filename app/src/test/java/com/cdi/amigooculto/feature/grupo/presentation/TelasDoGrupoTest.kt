@@ -516,7 +516,8 @@ class TelasDoGrupoTest {
         val cancelar = texto("Cancelar").getUnclippedBoundsInRoot()
         val salvar = compose.onNode(hasText("Salvar")).getUnclippedBoundsInRoot()
         val motivo = texto("Nada mudou ainda.").getUnclippedBoundsInRoot()
-        assertTrue("Cancelar fica à esquerda do Salvar, colado nele", salvar.left - cancelar.right < 24.dp)
+        assertTrue("Cancelar colado no Salvar: $cancelar $salvar", salvar.left - cancelar.right <= 12.dp)
+        assertTrue("o motivo fica sobre o Salvar, não ao lado: $motivo $salvar", motivo.right <= salvar.right + 1.dp)
         assertTrue("o motivo fica acima do Salvar", motivo.bottom <= salvar.top)
         bancada.percorrer("sheet-editar-nome", CAPTURAS_NORMAIS, alvo = { compose.onNodeWithTag(TELA) })
     }
