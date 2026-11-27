@@ -103,7 +103,8 @@ fun Modifier.brilhoDeCaixa(glow: AmigoGlow, nivel: GlowLevel, cor: Color, forma:
         }
     }
 
-private fun DrawScope.desenharHalo(cor: Color, alfa: Float, raio: Float) {
+/** Halo radial de [cor] (alfa [alfa] no centro, transparente na borda), centrado no desenho; o raio é do chamador. */
+internal fun DrawScope.desenharHalo(cor: Color, alfa: Float, raio: Float) {
     drawCircle(
         brush = Brush.radialGradient(
             colors = listOf(cor.copy(alpha = alfa), Color.Transparent),

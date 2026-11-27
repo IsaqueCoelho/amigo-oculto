@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- TASK-011: textos genericos dos componentes de destaque (raspadinha); o chamador pode passar outros. -->
+    <string name="ds_raspadinha_descricao">Raspadinha. Raspe com o dedo ou use Revelar sem raspar</string>
+    <string name="ds_raspadinha_acao_revelar">Revelar</string>
+    <string name="ds_raspadinha_raspe_aqui">Raspe aqui</string>
+    <string name="ds_raspadinha_use_o_dedo">Use o dedo</string>
+    <string name="ds_raspadinha_toque_duas_vezes">Toque duas vezes para revelar</string>
+    <string name="ds_raspadinha_so_um_instante">Só um instante…</string>
+    <string name="ds_raspadinha_revelar_sem_raspar">Revelar sem raspar</string>
+</resources>

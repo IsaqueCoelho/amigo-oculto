@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TASK-011: ladrilho da borda de ondas do calcadao (DS §5.3): um semicirculo de 10 dp de raio sobre uma faixa de
+     12 dp (a base fica 2 dp abaixo do topo do ladrilho, como no `.calcadao::before` da galeria). O ladrilho e repetido
+     na horizontal; a cor vem do chamador (tint = `surface`). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp"
+    android:height="12dp"
+    android:viewportWidth="20"
+    android:viewportHeight="12">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M0,12A10,10 0 0,1 20,12Z" />
+</vector>
