@@ -108,9 +108,10 @@ internal class Bancada(private val compose: ComposeContentTestRule) {
 
     private companion object {
         // TASK-016: com a linha "Quem não se tira" depois da lista, 5 pessoas já passam de 740 dp e o alvo fora da
-        // janela mede 0 x 0; 900 dp mantém tudo à vista para o check dos 48 dp (a coluna real rola).
-        // TASK-017: o "Combinar data, local e valor" (56 dp com o espaço) também cabe nos 900 dp.
-        const val ALTURA_360 = 900
+        // janela mede 0 x 0. TASK-017: o "Combinar data, local e valor" no topo soma 56 dp com o espaço, e a janela do
+        // Robolectric (h1000dp, na classe) limita o Box: 1000 dp mantém tudo à vista para o check dos 48 dp (a coluna
+        // real rola).
+        const val ALTURA_360 = 1_000
         const val ALTURA_320 = 640
     }
 }
@@ -174,7 +175,7 @@ private val CARTAO_SORTEADO = GrupoResumo("g1", "Família 2026", 6, SituacaoDoCa
 /** As telas Meus grupos, Novo grupo e Grupo, os diálogos e o sheet: textos da spec, alvos de 48 dp e capturas. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "w360dp-h800dp-xhdpi")
+@Config(qualifiers = "w360dp-h1000dp-xhdpi")
 class TelasDoGrupoTest {
     @get:Rule
     val compose = createComposeRule()

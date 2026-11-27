@@ -31,6 +31,7 @@ import com.cdi.amigooculto.feature.grupo.presentation.textoDoSorteio
  * grupo." com "Desfazer" (10 s) e sai se o grupo deixou de existir.
  */
 @Composable
+@Suppress("LongParameterList") // TASK-017: uma navegação por saída da tela (passagem, restrições, editar grupo).
 fun ParticipantesRoute(
     viewModel: ParticipantesViewModel,
     aoVoltar: () -> Unit,
