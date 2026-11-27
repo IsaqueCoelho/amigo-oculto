@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Estados — Amigo Oculto (protótipo)</title>
+<link rel="stylesheet" href="./tokens.css">
+<link rel="stylesheet" href="./components.css">
+<link rel="stylesheet" href="./screens.css">
+<script src="./proto.js"></script>
+</head>
+<body class="ds doc" data-screen="Galeria de estados" data-route="estados.html">
+<div class="doc__in">
+  <h1>Galeria de estados</h1>
+  <p class="lead">Todo estado de toda tela, com dados de exemplo (nada é guardado). Troque Claro/Escuro, W1/W2, Fonte 200% ou 320 dp na barra: as telas acompanham. "Abrir" leva ao estado em tela cheia, com o seletor de estados. <a href="./index.html">Voltar ao índice</a>.</p>
+  <nav class="btnrow" aria-label="Telas">
+    <a class="btn btn--text" href="#inicio-vazio">Meus grupos</a>
+    <a class="btn btn--text" href="#novo-vazio">Novo grupo · Editar grupo</a>
+    <a class="btn btn--text" href="#grupo-pronto">Grupo</a>
+    <a class="btn btn--text" href="#restricoes-com">Quem não se tira (W2)</a>
+    <a class="btn btn--text" href="#passagem-padrao">Passagem</a>
+    <a class="btn btn--text" href="#confirmar-padrao">Confirmar — Só você pode olhar</a>
+    <a class="btn btn--text" href="#revelacao-repouso">Revelação — raspadinha</a>
+    <a class="btn btn--text" href="#rever-digitando">Rever (W2)</a>
+    <a class="btn btn--text" href="#fim-padrao">Fim</a>
+  </nav>
+  <h2>Meus grupos</h2>
+  <div class="gal">
+    <figure id="inicio-vazio"><iframe src="./inicio.html?estado=vazio" title="Meus grupos — Primeira vez — palco com o letreiro" loading="lazy"></iframe><figcaption>Primeira vez — palco com o letreiro · <a href="./inicio.html?estado=vazio">abrir</a> · <code>#inicio-vazio</code></figcaption></figure>
+    <figure id="inicio-lista"><iframe src="./inicio.html?estado=lista" title="Meus grupos — Com grupos (W2)" loading="lazy"></iframe><figcaption>Com grupos (W2) · <a href="./inicio.html?estado=lista">abrir</a> · <code>#inicio-lista</code></figcaption></figure>
+    <figure id="inicio-w1"><iframe src="./inicio.html?estado=w1" title="Meus grupos — W1 — um grupo, Começar outro grupo" loading="lazy"></iframe><figcaption>W1 — um grupo, Começar outro grupo · <a href="./inicio.html?estado=w1">abrir</a> · <code>#inicio-w1</code></figcaption></figure>
+    <figure id="inicio-w1-dialogo"><iframe src="./inicio.html?estado=w1-dialogo" title="Meus grupos — W1 — diálogo Começar outro grupo?" loading="lazy"></iframe><figcaption>W1 — diálogo Começar outro grupo? · <a href="./inicio.html?estado=w1-dialogo">abrir</a> · <code>#inicio-w1-dialogo</code></figcaption></figure>
+    <figure id="inicio-apagado"><iframe src="./inicio.html?estado=apagado" title="Meus grupos — Depois de apagar — snackbar" loading="lazy"></iframe><figcaption>Depois de apagar — snackbar · <a href="./inicio.html?estado=apagado">abrir</a> · <code>#inicio-apagado</code></figcaption></figure>
+  </div>
+  <h2>Novo grupo · Editar grupo</h2>
+  <div class="gal">
+    <figure id="novo-vazio"><iframe src="./novo-grupo.html?estado=novo" title="Novo grupo · Editar grupo — Vazio — botão desabilitado com motivo" loading="lazy"></iframe><figcaption>Vazio — botão desabilitado com motivo · <a href="./novo-grupo.html?estado=novo">abrir</a> · <code>#novo-vazio</code></figcaption></figure>
+    <figure id="novo-preenchido"><iframe src="./novo-grupo.html?estado=preenchido" title="Novo grupo · Editar grupo — Preenchido" loading="lazy"></iframe><figcaption>Preenchido · <a href="./novo-grupo.html?estado=preenchido">abrir</a> · <code>#novo-preenchido</code></figcaption></figure>
+    <figure id="novo-erro"><iframe src="./novo-grupo.html?estado=erro" title="Novo grupo · Editar grupo — Erro no nome" loading="lazy"></iframe><figcaption>Erro no nome · <a href="./novo-grupo.html?estado=erro">abrir</a> · <code>#novo-erro</code></figcaption></figure>
+    <figure id="novo-passado"><iframe src="./novo-grupo.html?estado=passado" title="Novo grupo · Editar grupo — Data já passou (aviso)" loading="lazy"></iframe><figcaption>Data já passou (aviso) · <a href="./novo-grupo.html?estado=passado">abrir</a> · <code>#novo-passado</code></figcaption></figure>
+    <figure id="novo-valor"><iframe src="./novo-grupo.html?estado=valor" title="Novo grupo · Editar grupo — Valor inválido" loading="lazy"></iframe><figcaption>Valor inválido · <a href="./novo-grupo.html?estado=valor">abrir</a> · <code>#novo-valor</code></figcaption></figure>
+    <figure id="novo-descartar"><iframe src="./novo-grupo.html?estado=descartar" title="Novo grupo · Editar grupo — Diálogo Descartar o novo grupo?" loading="lazy"></iframe><figcaption>Diálogo Descartar o novo grupo? · <a href="./novo-grupo.html?estado=descartar">abrir</a> · <code>#novo-descartar</code></figcaption></figure>
+    <figure id="novo-editar"><iframe src="./novo-grupo.html?estado=editar" title="Novo grupo · Editar grupo — Editar grupo (W2)" loading="lazy"></iframe><figcaption>Editar grupo (W2) · <a href="./novo-grupo.html?estado=editar">abrir</a> · <code>#novo-editar</code></figcaption></figure>
+    <figure id="novo-falha"><iframe src="./novo-grupo.html?estado=falha" title="Novo grupo · Editar grupo — Falha ao salvar" loading="lazy"></iframe><figcaption>Falha ao salvar · <a href="./novo-grupo.html?estado=falha">abrir</a> · <code>#novo-falha</code></figcaption></figure>
+  </div>
+  <h2>Grupo</h2>
+  <div class="gal">
+    <figure id="grupo-pronto"><iframe src="./grupo.html?estado=pronto" title="Grupo — Montando — pronto para sortear" loading="lazy"></iframe><figcaption>Montando — pronto para sortear · <a href="./grupo.html?estado=pronto">abrir</a> · <code>#grupo-pronto</code></figcaption></figure>
+    <figure id="grupo-vazio"><iframe src="./grupo.html?estado=vazio" title="Grupo — Vazio — Quem vai participar?" loading="lazy"></iframe><figcaption>Vazio — Quem vai participar? · <a href="./grupo.html?estado=vazio">abrir</a> · <code>#grupo-vazio</code></figcaption></figure>
+    <figure id="grupo-poucos"><iframe src="./grupo.html?estado=poucos" title="Grupo — Poucos — Faltam N pessoas" loading="lazy"></iframe><figcaption>Poucos — Faltam N pessoas · <a href="./grupo.html?estado=poucos">abrir</a> · <code>#grupo-poucos</code></figcaption></figure>
+    <figure id="grupo-repetido"><iframe src="./grupo.html?estado=repetido" title="Grupo — Nome repetido" loading="lazy"></iframe><figcaption>Nome repetido · <a href="./grupo.html?estado=repetido">abrir</a> · <code>#grupo-repetido</code></figcaption></figure>
+    <figure id="grupo-limite"><iframe src="./grupo.html?estado=limite" title="Grupo — 50 pessoas — limite" loading="lazy"></iframe><figcaption>50 pessoas — limite · <a href="./grupo.html?estado=limite">abrir</a> · <code>#grupo-limite</code></figcaption></figure>
+    <figure id="grupo-editar-nome"><iframe src="./grupo.html?estado=editar-nome" title="Grupo — Sheet Editar nome" loading="lazy"></iframe><figcaption>Sheet Editar nome · <a href="./grupo.html?estado=editar-nome">abrir</a> · <code>#grupo-editar-nome</code></figcaption></figure>
+    <figure id="grupo-confirmar"><iframe src="./grupo.html?estado=confirmar-sorteio" title="Grupo — Diálogo Sortear agora?" loading="lazy"></iframe><figcaption>Diálogo Sortear agora? · <a href="./grupo.html?estado=confirmar-sorteio">abrir</a> · <code>#grupo-confirmar</code></figcaption></figure>
+    <figure id="grupo-sorteando"><iframe src="./grupo.html?estado=sorteando" title="Grupo — Sorteando…" loading="lazy"></iframe><figcaption>Sorteando… · <a href="./grupo.html?estado=sorteando">abrir</a> · <code>#grupo-sorteando</code></figcaption></figure>
+    <figure id="grupo-falha"><iframe src="./grupo.html?estado=falha-sorteio" title="Grupo — Diálogo Não deu para sortear" loading="lazy"></iframe><figcaption>Diálogo Não deu para sortear · <a href="./grupo.html?estado=falha-sorteio">abrir</a> · <code>#grupo-falha</code></figcaption></figure>
+    <figure id="grupo-impossivel"><iframe src="./grupo.html?estado=impossivel" title="Grupo — Restrição impossível — Sortear desabilitado" loading="lazy"></iframe><figcaption>Restrição impossível — Sortear desabilitado · <a href="./grupo.html?estado=impossivel">abrir</a> · <code>#grupo-impossivel</code></figcaption></figure>
+    <figure id="grupo-sorteado"><iframe src="./grupo.html?estado=sorteado" title="Grupo — Sorteado — lista travada" loading="lazy"></iframe><figcaption>Sorteado — lista travada · <a href="./grupo.html?estado=sorteado">abrir</a> · <code>#grupo-sorteado</code></figcaption></figure>
+    <figure id="grupo-concluido"><iframe src="./grupo.html?estado=concluido" title="Grupo — Concluído" loading="lazy"></iframe><figcaption>Concluído · <a href="./grupo.html?estado=concluido">abrir</a> · <code>#grupo-concluido</code></figcaption></figure>
+    <figure id="grupo-concluido-pin"><iframe src="./grupo.html?estado=concluido" title="Grupo — W2 · Concluído: rever pelo nome (PIN)" loading="lazy"></iframe><figcaption>Grupo — W2 · Concluído: rever pelo nome (PIN) · <a href="./grupo.html?estado=concluido">abrir</a> · <code>#grupo-concluido-pin</code></figcaption></figure>
+    <figure id="grupo-desfeito"><iframe src="./grupo.html?estado=desfeito" title="Grupo — Sorteio desfeito — banner" loading="lazy"></iframe><figcaption>Sorteio desfeito — banner · <a href="./grupo.html?estado=desfeito">abrir</a> · <code>#grupo-desfeito</code></figcaption></figure>
+    <figure id="grupo-falha-salvar"><iframe src="./grupo.html?estado=falha-salvar" title="Grupo — Falha ao salvar — banner" loading="lazy"></iframe><figcaption>Falha ao salvar — banner · <a href="./grupo.html?estado=falha-salvar">abrir</a> · <code>#grupo-falha-salvar</code></figcaption></figure>
+    <figure id="grupo-menu"><iframe src="./grupo.html?estado=menu" title="Grupo — Menu de opções (W2)" loading="lazy"></iframe><figcaption>Menu de opções (W2) · <a href="./grupo.html?estado=menu">abrir</a> · <code>#grupo-menu</code></figcaption></figure>
+    <figure id="grupo-refazer"><iframe src="./grupo.html?estado=refazer" title="Grupo — Diálogo Refazer o sorteio?" loading="lazy"></iframe><figcaption>Diálogo Refazer o sorteio? · <a href="./grupo.html?estado=refazer">abrir</a> · <code>#grupo-refazer</code></figcaption></figure>
+    <figure id="grupo-apagar"><iframe src="./grupo.html?estado=apagar" title="Grupo — Diálogo Apagar o grupo?" loading="lazy"></iframe><figcaption>Diálogo Apagar o grupo? · <a href="./grupo.html?estado=apagar">abrir</a> · <code>#grupo-apagar</code></figcaption></figure>
+  </div>
+  <h2>Quem não se tira (W2)</h2>
+  <div class="gal">
+    <figure id="restricoes-com"><iframe src="./restricoes.html?estado=com" title="Quem não se tira (W2) — Com dupla" loading="lazy"></iframe><figcaption>Com dupla · <a href="./restricoes.html?estado=com">abrir</a> · <code>#restricoes-com</code></figcaption></figure>
+    <figure id="restricoes-vazio"><iframe src="./restricoes.html?estado=vazio" title="Quem não se tira (W2) — Vazio — ensina" loading="lazy"></iframe><figcaption>Vazio — ensina · <a href="./restricoes.html?estado=vazio">abrir</a> · <code>#restricoes-vazio</code></figcaption></figure>
+    <figure id="restricoes-impossivel"><iframe src="./restricoes.html?estado=impossivel" title="Quem não se tira (W2) — Impossível — aviso com o motivo" loading="lazy"></iframe><figcaption>Impossível — aviso com o motivo · <a href="./restricoes.html?estado=impossivel">abrir</a> · <code>#restricoes-impossivel</code></figcaption></figure>
+    <figure id="restricoes-poucos"><iframe src="./restricoes.html?estado=poucos" title="Quem não se tira (W2) — Poucos participantes" loading="lazy"></iframe><figcaption>Poucos participantes · <a href="./restricoes.html?estado=poucos">abrir</a> · <code>#restricoes-poucos</code></figcaption></figure>
+    <figure id="restricoes-sheet"><iframe src="./restricoes.html?estado=sheet" title="Quem não se tira (W2) — Sheet — ninguém escolhido" loading="lazy"></iframe><figcaption>Sheet — ninguém escolhido · <a href="./restricoes.html?estado=sheet">abrir</a> · <code>#restricoes-sheet</code></figcaption></figure>
+    <figure id="restricoes-sheet-dupla"><iframe src="./restricoes.html?estado=sheet-dupla" title="Quem não se tira (W2) — Sheet — dupla já marcada" loading="lazy"></iframe><figcaption>Sheet — dupla já marcada · <a href="./restricoes.html?estado=sheet-dupla">abrir</a> · <code>#restricoes-sheet-dupla</code></figcaption></figure>
+  </div>
+  <h2>Passagem</h2>
+  <div class="gal">
+    <figure id="passagem-padrao"><iframe src="./passagem.html?estado=demo" title="Passagem — Padrão — 2 de 7 revelaram" loading="lazy"></iframe><figcaption>Padrão — 2 de 7 revelaram · <a href="./passagem.html?estado=demo">abrir</a> · <code>#passagem-padrao</code></figcaption></figure>
+    <figure id="passagem-rever"><iframe src="./passagem.html?estado=demo" title="Passagem — W2 · Já revelaram: Vó Lurdes pode rever (PIN), Fernanda não" loading="lazy"></iframe><figcaption>Passagem — W2 · Já revelaram: Vó Lurdes pode rever (PIN), Fernanda não · <a href="./passagem.html?estado=demo">abrir</a> · <code>#passagem-rever</code></figcaption></figure>
+    <figure id="passagem-primeira"><iframe src="./passagem.html?estado=primeira" title="Passagem — Primeira vez — Sorteio feito!" loading="lazy"></iframe><figcaption>Primeira vez — Sorteio feito! · <a href="./passagem.html?estado=primeira">abrir</a> · <code>#passagem-primeira</code></figcaption></figure>
+    <figure id="passagem-um"><iframe src="./passagem.html?estado=um" title="Passagem — Falta uma pessoa" loading="lazy"></iframe><figcaption>Falta uma pessoa · <a href="./passagem.html?estado=um">abrir</a> · <code>#passagem-um</code></figcaption></figure>
+    <figure id="passagem-interrompida-antes"><iframe src="./passagem.html?estado=interrompida-antes" title="Passagem — Revelação interrompida antes do toque" loading="lazy"></iframe><figcaption>Revelação interrompida antes do toque · <a href="./passagem.html?estado=interrompida-antes">abrir</a> · <code>#passagem-interrompida-antes</code></figcaption></figure>
+    <figure id="passagem-interrompida-depois"><iframe src="./passagem.html?estado=interrompida-depois" title="Passagem — Revelação interrompida depois do toque" loading="lazy"></iframe><figcaption>Revelação interrompida depois do toque · <a href="./passagem.html?estado=interrompida-depois">abrir</a> · <code>#passagem-interrompida-depois</code></figcaption></figure>
+    <figure id="passagem-interrompida-depois-pin"><iframe src="./passagem.html?estado=interrompida-depois-pin" title="Passagem — W2 · Interrompida depois do toque, com PIN" loading="lazy"></iframe><figcaption>Passagem — W2 · Interrompida depois do toque, com PIN · <a href="./passagem.html?estado=interrompida-depois-pin">abrir</a> · <code>#passagem-interrompida-depois-pin</code></figcaption></figure>
+    <figure id="passagem-ja-revelou"><iframe src="./passagem.html?estado=ja-revelou" title="Passagem — Já revelou — snackbar" loading="lazy"></iframe><figcaption>Já revelou — snackbar · <a href="./passagem.html?estado=ja-revelou">abrir</a> · <code>#passagem-ja-revelou</code></figcaption></figure>
+  </div>
+  <h2>Confirmar — Só você pode olhar (W2: + passo Crie um PIN)</h2>
+  <div class="gal">
+    <figure id="confirmar-padrao"><iframe src="./confirmar.html?estado=demo" title="Confirmar — Só você pode olhar — Padrão" loading="lazy"></iframe><figcaption>Padrão · <a href="./confirmar.html?estado=demo">abrir</a> · <code>#confirmar-padrao</code></figcaption></figure>
+    <figure id="confirmar-talkback"><iframe src="./confirmar.html?estado=talkback" title="Confirmar — Só você pode olhar — TalkBack ligado — aviso do fone" loading="lazy"></iframe><figcaption>TalkBack ligado — aviso do fone · <a href="./confirmar.html?estado=talkback">abrir</a> · <code>#confirmar-talkback</code></figcaption></figure>
+    <figure id="confirmar-longo"><iframe src="./confirmar.html?estado=longo" title="Confirmar — Só você pode olhar — Nome longo" loading="lazy"></iframe><figcaption>Nome longo · <a href="./confirmar.html?estado=longo">abrir</a> · <code>#confirmar-longo</code></figcaption></figure>
+    <figure id="confirmar-pin"><iframe src="./confirmar.html?estado=pin" title="Confirmar — W2 · Crie um PIN — vazio" loading="lazy"></iframe><figcaption>Confirmar — W2 · Crie um PIN — vazio · <a href="./confirmar.html?estado=pin">abrir</a> · <code>#confirmar-pin</code></figcaption></figure>
+    <figure id="confirmar-pin-parcial"><iframe src="./confirmar.html?estado=pin-parcial" title="Confirmar — W2 · Crie um PIN — faltam 2 números" loading="lazy"></iframe><figcaption>Confirmar — W2 · Crie um PIN — faltam 2 números · <a href="./confirmar.html?estado=pin-parcial">abrir</a> · <code>#confirmar-pin-parcial</code></figcaption></figure>
+    <figure id="confirmar-pin-pronto"><iframe src="./confirmar.html?estado=pin-pronto" title="Confirmar — W2 · Crie um PIN — pronto" loading="lazy"></iframe><figcaption>Confirmar — W2 · Crie um PIN — pronto · <a href="./confirmar.html?estado=pin-pronto">abrir</a> · <code>#confirmar-pin-pronto</code></figcaption></figure>
+    <figure id="confirmar-pin-facil"><iframe src="./confirmar.html?estado=pin-facil" title="Confirmar — W2 · Crie um PIN — fácil de adivinhar" loading="lazy"></iframe><figcaption>Confirmar — W2 · Crie um PIN — fácil de adivinhar · <a href="./confirmar.html?estado=pin-facil">abrir</a> · <code>#confirmar-pin-facil</code></figcaption></figure>
+    <figure id="confirmar-pin-mostrar"><iframe src="./confirmar.html?estado=pin-mostrar" title="Confirmar — W2 · Crie um PIN — Mostrar PIN" loading="lazy"></iframe><figcaption>Confirmar — W2 · Crie um PIN — Mostrar PIN · <a href="./confirmar.html?estado=pin-mostrar">abrir</a> · <code>#confirmar-pin-mostrar</code></figcaption></figure>
+  </div>
+  <h2>Revelação — raspadinha</h2>
+  <div class="gal">
+    <figure id="revelacao-repouso"><iframe src="./revelacao.html?estado=demo" title="Revelação — raspadinha — Repouso — raspe aqui (interativo)" loading="lazy"></iframe><figcaption>Repouso — raspe aqui (interativo) · <a href="./revelacao.html?estado=demo">abrir</a> · <code>#revelacao-repouso</code></figcaption></figure>
+    <figure id="revelacao-salvando"><iframe src="./revelacao.html?estado=salvando" title="Revelação — raspadinha — Gravando (mais de 150 ms)" loading="lazy"></iframe><figcaption>Gravando (mais de 150 ms) · <a href="./revelacao.html?estado=salvando">abrir</a> · <code>#revelacao-salvando</code></figcaption></figure>
+    <figure id="revelacao-revelado"><iframe src="./revelacao.html?estado=revelado" title="Revelação — raspadinha — Revelado — só o cartão brilha" loading="lazy"></iframe><figcaption>Revelado — só o cartão brilha · <a href="./revelacao.html?estado=revelado">abrir</a> · <code>#revelacao-revelado</code></figcaption></figure>
+    <figure id="revelacao-erro"><iframe src="./revelacao.html?estado=erro" title="Revelação — raspadinha — Erro ao gravar — o nome nunca aparece" loading="lazy"></iframe><figcaption>Erro ao gravar — o nome nunca aparece · <a href="./revelacao.html?estado=erro">abrir</a> · <code>#revelacao-erro</code></figcaption></figure>
+    <figure id="revelacao-talkback"><iframe src="./revelacao.html?estado=talkback" title="Revelação — raspadinha — TalkBack ligado" loading="lazy"></iframe><figcaption>TalkBack ligado · <a href="./revelacao.html?estado=talkback">abrir</a> · <code>#revelacao-talkback</code></figcaption></figure>
+    <figure id="revelacao-longo"><iframe src="./revelacao.html?estado=longo" title="Revelação — raspadinha — Nome longo revelado" loading="lazy"></iframe><figcaption>Nome longo revelado · <a href="./revelacao.html?estado=longo">abrir</a> · <code>#revelacao-longo</code></figcaption></figure>
+    <figure id="revelacao-revelado-pin"><iframe src="./revelacao.html?estado=revelado-pin" title="Revelação — W2 · Revelado com PIN — "Se esquecer, dá para rever"" loading="lazy"></iframe><figcaption>Revelação — W2 · Revelado com PIN — "Se esquecer, dá para rever" · <a href="./revelacao.html?estado=revelado-pin">abrir</a> · <code>#revelacao-revelado-pin</code></figcaption></figure>
+  </div>
+  <h2>Rever — Digite seu PIN (W2)</h2>
+  <div class="gal">
+    <figure id="rever-digitando"><iframe src="./rever.html?estado=demo" title="Rever — Digitando" loading="lazy"></iframe><figcaption>Rever — Digitando · <a href="./rever.html?estado=demo">abrir</a> · <code>#rever-digitando</code></figcaption></figure>
+    <figure id="rever-conferindo"><iframe src="./rever.html?estado=conferindo" title="Rever — Conferindo (mais de 150 ms)" loading="lazy"></iframe><figcaption>Rever — Conferindo (mais de 150 ms) · <a href="./rever.html?estado=conferindo">abrir</a> · <code>#rever-conferindo</code></figcaption></figure>
+    <figure id="rever-erro-2"><iframe src="./rever.html?estado=erro-2" title="Rever — PIN incorreto, faltam 2" loading="lazy"></iframe><figcaption>Rever — PIN incorreto, faltam 2 · <a href="./rever.html?estado=erro-2">abrir</a> · <code>#rever-erro-2</code></figcaption></figure>
+    <figure id="rever-erro-1"><iframe src="./rever.html?estado=erro-1" title="Rever — PIN incorreto, falta 1" loading="lazy"></iframe><figcaption>Rever — PIN incorreto, falta 1 · <a href="./rever.html?estado=erro-1">abrir</a> · <code>#rever-erro-1</code></figcaption></figure>
+    <figure id="rever-bloqueado"><iframe src="./rever.html?estado=bloqueado" title="Rever — Bloqueado com contagem" loading="lazy"></iframe><figcaption>Rever — Bloqueado com contagem · <a href="./rever.html?estado=bloqueado">abrir</a> · <code>#rever-bloqueado</code></figcaption></figure>
+    <figure id="rever-revisto"><iframe src="./rever.html?estado=revisto" title="Rever — Revisto: o nome, sem raspadinha" loading="lazy"></iframe><figcaption>Rever — Revisto: o nome, sem raspadinha · <a href="./rever.html?estado=revisto">abrir</a> · <code>#rever-revisto</code></figcaption></figure>
+    <figure id="rever-longo"><iframe src="./rever.html?estado=longo" title="Rever — Revisto, nome longo" loading="lazy"></iframe><figcaption>Rever — Revisto, nome longo · <a href="./rever.html?estado=longo">abrir</a> · <code>#rever-longo</code></figcaption></figure>
+    <figure id="rever-esqueci"><iframe src="./rever.html?estado=esqueci" title="Rever — Diálogo Esqueceu o PIN?" loading="lazy"></iframe><figcaption>Rever — Diálogo Esqueceu o PIN? · <a href="./rever.html?estado=esqueci">abrir</a> · <code>#rever-esqueci</code></figcaption></figure>
+    <figure id="rever-falha"><iframe src="./rever.html?estado=falha" title="Rever — Falha ao conferir" loading="lazy"></iframe><figcaption>Rever — Falha ao conferir · <a href="./rever.html?estado=falha">abrir</a> · <code>#rever-falha</code></figcaption></figure>
+    <figure id="rever-talkback"><iframe src="./rever.html?estado=talkback" title="Rever — TalkBack ligado" loading="lazy"></iframe><figcaption>Rever — TalkBack ligado · <a href="./rever.html?estado=talkback">abrir</a> · <code>#rever-talkback</code></figcaption></figure>
+  </div>
+  <h2>Fim</h2>
+  <div class="gal">
+    <figure id="fim-padrao"><iframe src="./fim.html?estado=demo" title="Fim — Com troca (W2 com PIN: nota de rever)" loading="lazy"></iframe><figcaption>Com troca (W2 com PIN: nota de rever) · <a href="./fim.html?estado=demo">abrir</a> · <code>#fim-padrao</code></figcaption></figure>
+    <figure id="fim-sem-troca"><iframe src="./fim.html?estado=sem-troca" title="Fim — Sem troca" loading="lazy"></iframe><figcaption>Sem troca · <a href="./fim.html?estado=sem-troca">abrir</a> · <code>#fim-sem-troca</code></figcaption></figure>
+  </div>
+</div>
+</body>
+</html>

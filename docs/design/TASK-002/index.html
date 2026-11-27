@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Amigo Oculto — design system Orla Neon</title>
+<link rel="stylesheet" href="./tokens.css">
+<link rel="stylesheet" href="./components.css">
+<script src="./proto.js"></script>
+<style>
+  /* moldura da galeria (só tokens) */
+  .g{max-width:1120px;margin:0 auto;padding:0 var(--layout-gutter) 120px}
+  .g h2{margin:var(--space-12) 0 var(--space-1);font:var(--type-headlineSmall)}
+  .g h3{margin:var(--space-6) 0 var(--space-2);font:var(--type-titleSmall);color:var(--color-on-surface-variant)}
+  .g p.lead{margin:0 0 var(--space-4);max-width:70ch;color:var(--color-on-surface-variant);font:var(--type-bodySmall)}
+  .row{display:flex;flex-wrap:wrap;gap:var(--space-4);align-items:flex-start}
+  .spec{display:grid;gap:var(--space-2);justify-items:start;min-width:0}
+  .spec>small{font:var(--type-labelSmall);letter-spacing:var(--track-labelSmall);color:var(--color-on-surface-variant)}
+  .col{display:grid;gap:var(--space-3);width:min(100%,320px)}
+  .toc{display:flex;flex-wrap:wrap;gap:var(--space-2);margin:var(--space-4) 0}
+  .toc a{display:inline-flex;align-items:center;min-height:48px;padding:0 var(--space-4);border-radius:var(--radius-full);background:var(--color-surface-container-high);color:var(--color-on-surface);font:var(--type-labelLarge);text-decoration:none}
+  .toc a:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+  .hero{height:320px;border-radius:0 0 var(--radius-xl) var(--radius-xl)}
+  .hero .palco__body{padding-top:var(--space-8)}
+  .sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--space-2)}
+  .sw div{min-height:72px;padding:var(--space-2);border-radius:var(--radius-sm);font:var(--type-labelSmall);box-shadow:inset 0 0 0 1px var(--color-outline-variant)}
+  .type-row{display:flex;gap:var(--space-4);align-items:baseline;padding:var(--space-2) 0;border-bottom:1px solid var(--color-outline-variant)}
+  .type-row small{flex:0 0 150px;font:var(--type-labelSmall);color:var(--color-on-surface-variant)}
+  .bar-s{height:16px;border-radius:var(--radius-xs);background:var(--color-primary)}
+  .box{width:96px;height:72px;display:grid;place-items:center;background:var(--color-surface-container);font:var(--type-labelSmall)}
+  .glowbox{padding:var(--space-6);border-radius:var(--radius-lg);background:var(--color-surface-container-lowest)}
+  [data-theme="dark"] .glowbox{background:var(--color-sky-zenith)}
+  .demo-scr{position:absolute;inset:0;display:grid;place-content:center;gap:var(--space-2);text-align:center;opacity:0;transform:translateX(8%);transition:opacity var(--dur-fast) var(--ease-standard),transform var(--dur-base) var(--ease-emphasizedDecelerate)}
+  .demo-scr.is-on{opacity:1;transform:none;transition:opacity var(--dur-base) var(--ease-emphasizedDecelerate),transform var(--dur-base) var(--ease-emphasizedDecelerate)}
+  .demo-scr.is-back{transform:translateX(-8%)}
+  .demo-scr.is-through{transform:scale(.96)}
+  [data-motion="reduce"] .demo-scr{transform:none!important;transition:opacity var(--dur-fade) linear!important}
+  table.t{border-collapse:collapse;font:var(--type-bodySmall);margin:var(--space-2) 0}
+  table.t td,table.t th{padding:var(--space-2) var(--space-3);border-bottom:1px solid var(--color-outline-variant);text-align:left}
+  .log{font:var(--type-bodySmall);color:var(--color-on-surface-variant)}
+  @media (max-width:420px){.phone{transform:scale(.86);transform-origin:top left;margin:0 -50px -104px 0}}
+</style>
+</head>
+<body class="ds" data-screen="Design system — galeria" data-route="docs/design/TASK-002/index.html">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-add" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-delete" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol>
+  <symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M7 3h10M7 21h10M8 3v3.5l4 5.5 4-5.5V3M8 21v-3.5l4-5.5 4 5.5V21"/></symbol>
+  <symbol id="i-group" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.5 0 4.5 1.5 4.5 4.5"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 7h3.5L17 17h4M3 17h3.5l3-3M14 10l3-3h4M18.5 4.5L21 7l-2.5 2.5M18.5 14.5L21 17l-2.5 2.5"/></symbol>
+  <symbol id="i-swipe" viewBox="0 0 24 24"><path d="M9.5 12V5.5a1.5 1.5 0 013 0V11m0-1.5a1.5 1.5 0 013 0V11m0-.5a1.5 1.5 0 013 0v4a6.5 6.5 0 01-6.5 6.5h-.5a6 6 0 01-5-2.6L4 15.5a1.5 1.5 0 012.3-1.9l3.2 2.4M3 4.5h5M5.5 2L3 4.5 5.5 7"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 018 0v3"/></symbol>
+  <symbol id="i-celebration" viewBox="0 0 24 24"><path d="M4 20l4.5-11.5 7 7L4 20zM14 3.5v2M19 9h2M17.5 4l-1.5 2M20.5 13.5l-2 .5"/></symbol>
+  <symbol id="i-error" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></symbol>
+  <symbol id="i-warning" viewBox="0 0 24 24"><path d="M12 3.5l9.5 17h-19L12 3.5zM12 10v4.5M12 17.5h.01"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 5.5l6.5 6.5L9 18.5"/></symbol>
+  <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6.5 8-6.5s8 2.5 8 6.5"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 010 11H11"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 120 120"><path d="M20 78a40 40 0 0180 0M26 64h68M30 56h60M38 48h44M22 72h76M10 78h100M18 88c8-5 14-5 22 0s14 5 22 0 14-5 22 0 14 5 22 0M30 98c6-4 11-4 17 0s11 4 17 0 11-4 17 0M86 78V40M86 40c-6-8-16-10-24-6M86 40c4-10 14-14 22-10M86 40c-10-2-18 4-20 12M86 40c10-3 18 2 22 10"/></symbol>
+</svg>
+
+<header class="sky sky--palco hero is-playing" id="hero">
+  <div class="palco__body">
+    <h1 class="neon neon--l is-playing" id="wordmark"><span class="neon__kicker">Design system · Orla Neon</span>Amigo Oculto<span class="neon__tube"></span></h1>
+  </div>
+  <div class="sky__floor" style="flex-basis:34%"></div>
+  <div class="sky__sun"></div><div class="sky__sea"></div>
+</header>
+
+<main class="g">
+  <p class="lead" style="margin-top:var(--space-6)">Festivo · luminoso · cúmplice. Use a barra embaixo para trocar <b>Claro/Escuro</b>, ver em <b>Wire</b> (escala de cinza: a ação principal ainda vence?), <b>Reduzido</b> (sem movimento) e <b>Sem blur</b> (brilho plano de aparelho modesto). 1 px aqui = 1 dp no Android. Especificação: <code>.factory/design-system.md</code>; tokens: <code>.factory/tokens.json</code>.</p>
+  <nav class="toc" aria-label="Seções">
+    <a href="#cor">Cor</a><a href="#tipo">Tipo</a><a href="#ritmo">Ritmo e forma</a><a href="#brilho">Brilho</a><a href="#botao">Botão</a><a href="#campo">Campo</a><a href="#chip">Chip</a><a href="#progresso">Progresso</a><a href="#letreiro">Letreiro</a><a href="#appbar">App bar</a><a href="#item">Item</a><a href="#cartao">Cartão</a><a href="#sobreposicoes">Diálogo, sheet, snackbar</a><a href="#vazio">Vazio e privacidade</a><a href="#raspadinha">Raspadinha</a><a href="#ceu">Céu e templates</a><a href="#movimento">Movimento</a><a href="./palette.html">Auditoria de cor</a>
+  </nav>
+
+  <section id="cor">
+    <h2>Cor</h2>
+    <p class="lead">Papéis semânticos no tema atual. Split-complementar: turquesa 196° + magenta 354° + coral 46°; neutros noite 296° e areia 52°. 118 pares auditados, 0 falhas, 0 avisos — <a href="./palette.html">ver auditoria completa (palette.html)</a>.</p>
+    <div class="sw">
+      <div style="background:var(--color-primary);color:var(--color-on-primary)">primary / on-primary</div>
+      <div style="background:var(--color-primary-container);color:var(--color-on-primary-container)">primary-container</div>
+      <div style="background:var(--color-secondary);color:var(--color-on-secondary)">secondary</div>
+      <div style="background:var(--color-secondary-container);color:var(--color-on-secondary-container)">secondary-container</div>
+      <div style="background:var(--color-tertiary);color:var(--color-on-tertiary)">tertiary</div>
+      <div style="background:var(--color-tertiary-container);color:var(--color-on-tertiary-container)">tertiary-container</div>
+      <div style="background:var(--color-surface);color:var(--color-on-surface)">surface / on-surface</div>
+      <div style="background:var(--color-surface-container-low);color:var(--color-on-surface)">container-low</div>
+      <div style="background:var(--color-surface-container);color:var(--color-on-surface)">container</div>
+      <div style="background:var(--color-surface-container-high);color:var(--color-on-surface)">container-high</div>
+      <div style="background:var(--color-surface-container-highest);color:var(--color-on-surface-variant)">container-highest / on-surface-variant</div>
+      <div style="background:var(--color-inverse-surface);color:var(--color-inverse-on-surface)">inverse-surface</div>
+      <div style="background:var(--color-surface);color:var(--color-on-surface);box-shadow:inset 0 0 0 2px var(--color-outline)">outline (3:1)</div>
+      <div style="background:var(--color-error-container);color:var(--color-on-error-container)">error-container</div>
+      <div style="background:var(--color-success-container);color:var(--color-on-success-container)">success-container</div>
+      <div style="background:var(--color-warning-container);color:var(--color-on-warning-container)">warning-container</div>
+      <div style="background:var(--color-sky-zenith);color:var(--color-on-sky)">sky-zenith / on-sky</div>
+      <div style="background:var(--color-sky-high);color:var(--color-on-sky)">sky-high</div>
+      <div style="background:var(--color-sky-low);color:var(--color-on-sky)">sky-low</div>
+      <div style="background:var(--color-sky-horizon)"><span style="background:var(--color-surface);color:var(--color-on-surface);padding:2px 6px;border-radius:var(--radius-xs)">sky-horizon (sem texto)</span></div>
+      <div style="background:var(--color-glow-primary)"><span style="background:var(--color-surface);color:var(--color-on-surface);padding:2px 6px;border-radius:var(--radius-xs)">glow-primary (decorativo)</span></div>
+      <div style="background:var(--color-scratch-foil);color:var(--color-on-scratch-foil)">scratch-foil</div>
+      <div style="background:var(--color-surface);color:var(--color-focus-ring);box-shadow:inset 0 0 0 2px var(--color-focus-ring)">focus-ring</div>
+      <div style="background:var(--color-surface);color:var(--color-letreiro-primary)"><span class="t-titleLarge">letreiro-primary</span></div>
+    </div>
+  </section>
+
+  <section id="tipo">
+    <h2>Tipo</h2>
+    <p class="lead">Righteous (letreiro, só texto fixo) + Lexend (todo o resto). Razão ≈ 1,2. Tudo em sp, escala até 200 %.</p>
+    <div class="type-row"><small>displayLarge 56/64 Righteous</small><span class="t-displayLarge">Amigo Oculto</span></div>
+    <div class="type-row"><small>displayMedium 44/52 Righteous</small><span class="t-displayMedium">Sua vez</span></div>
+    <div class="type-row"><small>displaySmall 36/44 Righteous</small><span class="t-displaySmall">Todos revelaram</span></div>
+    <div class="type-row"><small>revealName 40/48 Lexend 800</small><span class="t-revealName">Fernanda Lima</span></div>
+    <div class="type-row"><small>headlineLarge 32/40 700</small><span class="t-headlineLarge">Carla Souza</span></div>
+    <div class="type-row"><small>headlineMedium 28/36 700</small><span class="t-headlineMedium">Passe o celular</span></div>
+    <div class="type-row"><small>headlineSmall 24/32 700</small><span class="t-headlineSmall">Família 2026</span></div>
+    <div class="type-row"><small>titleLarge 22/28 600</small><span class="t-titleLarge">Participantes</span></div>
+    <div class="type-row"><small>titleMedium 18/24 600</small><span class="t-titleMedium">Dona Lúcia · 3 de 7 revelaram</span></div>
+    <div class="type-row"><small>titleSmall 16/22 600</small><span class="t-titleSmall">Quem participa</span></div>
+    <div class="type-row"><small>bodyLarge 18/28</small><span class="t-bodyLarge">Só a pessoa da vez deve olhar a tela.</span></div>
+    <div class="type-row"><small>bodyMedium 16/24</small><span class="t-bodyMedium">Ninguém tira a si mesmo, e ninguém fica sabendo dos outros.</span></div>
+    <div class="type-row"><small>bodySmall 14/20</small><span class="t-bodySmall">Os nomes ficam só neste aparelho.</span></div>
+    <div class="type-row"><small>labelLarge 16/20 600</small><span class="t-labelLarge">Sortear</span></div>
+    <div class="type-row"><small>labelMedium 14/18 600</small><span class="t-labelMedium">7 pessoas</span></div>
+    <div class="type-row"><small>labelSmall 12/16 600</small><span class="t-labelSmall">32/40</span></div>
+  </section>
+
+  <section id="ritmo">
+    <h2>Ritmo e forma</h2>
+    <h3>Espaço (base 4)</h3>
+    <div class="col" style="width:min(100%,420px)">
+      <div class="row" style="align-items:center"><small class="t-labelSmall" style="width:96px">space-1 4</small><div class="bar-s" style="width:var(--space-1)"></div></div>
+      <div class="row" style="align-items:center"><small class="t-labelSmall" style="width:96px">space-2 8</small><div class="bar-s" style="width:var(--space-2)"></div></div>
+      <div class="row" style="align-items:center"><small class="t-labelSmall" style="width:96px">space-3 12</small><div class="bar-s" style="width:var(--space-3)"></div></div>
+      <div class="row" style="align-items:center"><small class="t-labelSmall" style="width:96px">space-4 16</small><div class="bar-s" style="width:var(--space-4)"></div></div>
+      <div class="row" style="align-items:center"><small class="t-labelSmall" style="width:96px">space-5 20</small><div class="bar-s" style="width:var(--space-5)"></div></div>
+      <div class="row" style="align-items:center"><small class="t-labelSmall" style="width:96px">space-6 24</small><div class="bar-s" style="width:var(--space-6)"></div></div>
+      <div class="row" style="align-items:center"><small class="t-labelSmall" style="width:96px">space-8 32</small><div class="bar-s" style="width:var(--space-8)"></div></div>
+      <div class="row" style="align-items:center"><small class="t-labelSmall" style="width:96px">space-12 48</small><div class="bar-s" style="width:var(--space-12)"></div></div>
+      <div class="row" style="align-items:center"><small class="t-labelSmall" style="width:96px">space-16 64</small><div class="bar-s" style="width:var(--space-16)"></div></div>
+    </div>
+    <h3>Raio</h3>
+    <div class="row">
+      <div class="box" style="border-radius:var(--radius-xs)">xs 6</div><div class="box" style="border-radius:var(--radius-sm)">sm 10</div><div class="box" style="border-radius:var(--radius-md)">md 16</div><div class="box" style="border-radius:var(--radius-lg)">lg 24</div><div class="box" style="border-radius:var(--radius-xl)">xl 32</div><div class="box" style="border-radius:var(--radius-full)">full</div>
+    </div>
+    <h3>Elevação (claro: sombra · escuro: tom do container, sem sombra)</h3>
+    <div class="row">
+      <div class="box" style="border-radius:var(--radius-md);background:var(--color-surface)">0</div>
+      <div class="box" style="border-radius:var(--radius-md);background:var(--color-surface-container-low);box-shadow:var(--elevation-1)">1</div>
+      <div class="box" style="border-radius:var(--radius-md);background:var(--color-surface-container);box-shadow:var(--elevation-2)">2</div>
+      <div class="box" style="border-radius:var(--radius-md);background:var(--color-surface-container-high);box-shadow:var(--elevation-3)">3</div>
+      <div class="box" style="border-radius:var(--radius-md);background:var(--color-surface-container-highest);box-shadow:var(--elevation-4)">4</div>
+    </div>
+  </section>
+
+  <section id="brilho">
+    <h2>Brilho (glow)</h2>
+    <p class="lead">Escuro = neon aceso (camadas de blur). Claro = letreiro pintado de dia (sombra dura deslocada). "Sem blur" na barra = modo plano: contorno 2 dp + halo radial, para aparelho modesto ou economia de bateria. Uma luz por tela.</p>
+    <div class="row">
+      <div class="glowbox spec"><small>glow.soft</small><p class="neon neon--s" style="text-shadow:var(--glow-soft-primary)">Brilho</p></div>
+      <div class="glowbox spec"><small>glow.sign</small><p class="neon neon--s">Letreiro</p></div>
+      <div class="glowbox spec"><small>glow.hero</small><p class="neon neon--s" style="text-shadow:var(--glow-hero-primary)">Destaque</p></div>
+      <div class="glowbox spec"><small>tertiary · sign</small><p class="neon neon--s neon--tertiary">Orla</p></div>
+    </div>
+  </section>
+
+  <section id="botao">
+    <h2>Botão</h2>
+    <p class="lead">Pílula (tubo de neon). 56 dp no rodapé/palco, 48 dp inline. Uma primária por tela; desabilitado sempre com o motivo acima.</p>
+    <h3>Primário</h3>
+    <div class="row">
+      <div class="spec"><small>padrão</small><button class="btn btn--primary">Sortear</button></div>
+      <div class="spec"><small>hover</small><button class="btn btn--primary is-hover">Sortear</button></div>
+      <div class="spec"><small>foco visível</small><button class="btn btn--primary is-focus">Sortear</button></div>
+      <div class="spec"><small>pressionado</small><button class="btn btn--primary is-pressed">Sortear</button></div>
+      <div class="spec"><small>desabilitado</small><button class="btn btn--primary" disabled>Sortear</button></div>
+      <div class="spec"><small>carregando</small><button class="btn btn--primary is-loading" aria-busy="true"><span class="spinner" aria-hidden="true"></span>Sorteando…</button></div>
+      <div class="spec"><small>com ícone</small><button class="btn btn--primary"><svg class="ic ic--20" aria-hidden="true"><use href="#i-shuffle"/></svg>Sortear</button></div>
+    </div>
+    <h3>Secundário (tonal)</h3>
+    <div class="row">
+      <div class="spec"><small>padrão</small><button class="btn btn--secondary">Adicionar</button></div>
+      <div class="spec"><small>hover</small><button class="btn btn--secondary is-hover">Adicionar</button></div>
+      <div class="spec"><small>foco visível</small><button class="btn btn--secondary is-focus">Adicionar</button></div>
+      <div class="spec"><small>pressionado</small><button class="btn btn--secondary is-pressed">Adicionar</button></div>
+      <div class="spec"><small>desabilitado</small><button class="btn btn--secondary" disabled>Adicionar</button></div>
+    </div>
+    <h3>Texto</h3>
+    <div class="row">
+      <div class="spec"><small>padrão</small><button class="btn btn--text">Cancelar</button></div>
+      <div class="spec"><small>hover</small><button class="btn btn--text is-hover">Cancelar</button></div>
+      <div class="spec"><small>foco visível</small><button class="btn btn--text is-focus">Cancelar</button></div>
+      <div class="spec"><small>pressionado</small><button class="btn btn--text is-pressed">Cancelar</button></div>
+      <div class="spec"><small>desabilitado</small><button class="btn btn--text" disabled>Cancelar</button></div>
+    </div>
+    <h3>Perigo (só em diálogo)</h3>
+    <div class="row">
+      <div class="spec"><small>padrão</small><button class="btn btn--danger">Apagar grupo</button></div>
+      <div class="spec"><small>hover</small><button class="btn btn--danger is-hover">Apagar grupo</button></div>
+      <div class="spec"><small>foco visível</small><button class="btn btn--danger is-focus">Apagar grupo</button></div>
+      <div class="spec"><small>pressionado</small><button class="btn btn--danger is-pressed">Apagar grupo</button></div>
+      <div class="spec"><small>desabilitado</small><button class="btn btn--danger" disabled>Apagar grupo</button></div>
+    </div>
+    <h3>Rodapé de ação (L, largura total) — desabilitado com motivo · e foco do palco com halo (escuro)</h3>
+    <div class="row">
+      <div class="col"><p class="reason">Faltam 2 pessoas para sortear (mínimo 3).</p><button class="btn btn--primary btn--l btn--block" disabled>Sortear</button></div>
+      <div class="col" style="padding:var(--space-4);border-radius:var(--radius-lg);background:var(--color-sky-zenith)"><button class="btn btn--primary btn--l btn--block btn--glow">Sou Carla, revelar</button><button class="btn btn--text btn--block" style="--btn-fg:var(--color-on-sky)">Não sou Carla</button></div>
+    </div>
+  </section>
+
+  <section id="campo">
+    <h2>Campo de texto</h2>
+    <p class="lead">Contornado, raio 16, 56 dp. Valida ao enviar ou sair do campo, mantém o que foi digitado, erro com ícone + texto.</p>
+    <div class="row">
+      <div class="spec col"><small>vazio</small><label class="field"><span class="field__box"><input class="field__input" placeholder=" "><span class="field__label">Nome de quem participa</span></span><span class="field__support"><span class="field__hint">Ex.: Ana, Tio Beto</span></span></label></div>
+      <div class="spec col"><small>foco</small><label class="field is-focus"><span class="field__box"><input class="field__input" placeholder=" " value="Fern"><span class="field__label">Nome de quem participa</span></span><span class="field__support"><span class="field__hint">Ex.: Ana, Tio Beto</span></span></label></div>
+      <div class="spec col"><small>preenchido</small><label class="field"><span class="field__box"><input class="field__input" placeholder=" " value="Fernanda Lima"><span class="field__label">Nome de quem participa</span><button class="ic-btn" type="button" aria-label="Limpar"><svg class="ic ic--20" aria-hidden="true"><use href="#i-close"/></svg></button></span><span class="field__support"><span class="field__hint">Ex.: Ana, Tio Beto</span></span></label></div>
+      <div class="spec col"><small>erro</small><label class="field is-error"><span class="field__box"><input class="field__input" placeholder=" " value="ana " aria-invalid="true" aria-describedby="e1"><span class="field__label">Nome de quem participa</span><svg class="ic" style="color:var(--color-error);margin-right:12px" aria-hidden="true"><use href="#i-error"/></svg></span><span class="field__support"><span class="field__err" id="e1">“Ana” já está no grupo.</span></span></label></div>
+      <div class="spec col"><small>desabilitado</small><label class="field is-disabled"><span class="field__box"><input class="field__input" placeholder=" " value="Família 2026" disabled><span class="field__label">Nome do grupo</span></span><span class="field__support"><span class="field__hint">Não dá para mudar depois do sorteio</span></span></label></div>
+      <div class="spec col"><small>contador (≥ 30 caracteres)</small><label class="field is-focus"><span class="field__box"><input class="field__input" placeholder=" " value="Amigo oculto da firma — setor de vendas"><span class="field__label">Nome do grupo</span></span><span class="field__support"><span class="field__hint">Até 40 letras</span><span>39/40</span></span></label></div>
+    </div>
+  </section>
+
+  <section id="chip">
+    <h2>Chip / tag</h2>
+    <p class="lead">Nunca só cor: ícone + texto. Contorno = pendente, preenchido = concluído (distingue em escala de cinza).</p>
+    <div class="row">
+      <span class="chip chip--pendente"><svg class="ic ic--18" aria-hidden="true"><use href="#i-hourglass"/></svg>Pendente</span>
+      <span class="chip chip--revelou"><svg class="ic ic--18" aria-hidden="true"><use href="#i-check"/></svg>Revelou</span>
+      <span class="chip chip--contagem"><svg class="ic ic--18" aria-hidden="true"><use href="#i-group"/></svg>7 pessoas</span>
+      <span class="chip chip--pendente"><svg class="ic ic--18" aria-hidden="true"><use href="#i-edit"/></svg>Montando</span>
+      <span class="chip chip--sorteado"><svg class="ic ic--18" aria-hidden="true"><use href="#i-shuffle"/></svg>Sorteado</span>
+      <span class="chip chip--concluido"><svg class="ic ic--18" aria-hidden="true"><use href="#i-celebration"/></svg>Concluído</span>
+    </div>
+  </section>
+
+  <section id="progresso">
+    <h2>Progresso "N de M"</h2>
+    <p class="lead">Segmentado até 12 pessoas, contínuo acima. Barra + número; no fim, ícone + "Todos revelaram".</p>
+    <div class="row">
+      <div class="col spec"><small>segmentado (interativo)</small>
+        <div class="progress" id="pg" role="progressbar" aria-valuemin="0" aria-valuemax="7" aria-valuenow="3" aria-valuetext="3 de 7 revelaram">
+          <span class="progress__label" id="pg-l">3 de 7 revelaram</span><div class="bar bar--seg" id="pg-b"></div>
+        </div>
+        <button class="btn btn--secondary" id="pg-add">Mais uma revelou</button>
+      </div>
+      <div class="col spec"><small>contínuo (24 pessoas)</small>
+        <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="24" aria-valuenow="9"><span class="progress__label">9 de 24 revelaram</span><div class="bar"><div class="bar__fill" style="width:37.5%"></div></div></div>
+      </div>
+      <div class="col spec"><small>concluído</small>
+        <div class="progress"><span class="progress__label"><svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg>Todos revelaram</span><div class="bar"><div class="bar__fill" style="width:100%"></div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="letreiro">
+    <h2>Letreiro neon</h2>
+    <p class="lead">Só texto fixo de até 4 palavras. Escuro: acende com cintilação (900 ms, uma vez). Claro: entra pintado. Reduzido: aparece direto.</p>
+    <div class="row">
+      <div class="glowbox spec" style="min-width:min(100%,320px)"><small>L · primary · hero</small><p class="neon neon--l lt">Amigo Oculto<span class="neon__tube"></span></p></div>
+      <div class="glowbox spec" style="min-width:min(100%,320px)"><small>M · primary · sign</small><p class="neon lt"><span class="neon__kicker">Agora é com você</span>Sua vez</p></div>
+      <div class="glowbox spec" style="min-width:min(100%,320px)"><small>S · tertiary · sign</small><p class="neon neon--s neon--tertiary lt">Todos revelaram!<span class="neon__tube"></span></p></div>
+    </div>
+    <p><button class="btn btn--secondary" data-replay=".lt">Acender de novo</button></p>
+  </section>
+
+  <section id="appbar">
+    <h2>App bar</h2>
+    <div class="row">
+      <div class="spec col" style="width:min(100%,360px)"><small>topo (sobre a faixa de céu)</small><div class="sky sky--orla" style="width:100%;border-radius:var(--radius-md)"><div class="appbar"><button class="ic-btn" aria-label="Voltar"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg></button><h3 class="appbar__title" style="color:inherit">Família 2026</h3><button class="ic-btn" aria-label="Mais opções"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3"/></svg></button></div></div></div>
+      <div class="spec col" style="width:min(100%,360px)"><small>rolada</small><div class="appbar is-scrolled" style="width:100%;border-radius:var(--radius-md)"><button class="ic-btn" aria-label="Voltar"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg></button><h3 class="appbar__title" style="color:inherit">Família 2026</h3></div></div>
+    </div>
+  </section>
+
+  <section id="item">
+    <h2>Item de participante</h2>
+    <p class="lead">64 dp, raio 16. Montagem (remover com Desfazer), passagem pendente (tocável) e revelado (não clicável, chip). O nome repetido faz o item existente piscar o contorno.</p>
+    <div class="row">
+      <div class="col spec"><small>montagem · padrão / pressionado / foco</small>
+        <ul class="list" id="lst">
+          <li class="item item--tap" tabindex="0" id="it-ana"><svg class="ic item__lead" aria-hidden="true"><use href="#i-person"/></svg><span class="item__body"><span class="item__title">Ana</span></span><span class="item__end" style="padding:0"><button class="ic-btn" aria-label="Remover Ana" data-remove="it-ana"><svg class="ic" aria-hidden="true"><use href="#i-delete"/></svg></button></span></li>
+          <li class="item item--tap is-pressed" tabindex="0"><svg class="ic item__lead" aria-hidden="true"><use href="#i-person"/></svg><span class="item__body"><span class="item__title">Tio Beto</span></span><span class="item__end" style="padding:0"><button class="ic-btn" aria-label="Remover Tio Beto"><svg class="ic" aria-hidden="true"><use href="#i-delete"/></svg></button></span></li>
+          <li class="item item--tap is-focus" tabindex="0"><svg class="ic item__lead" aria-hidden="true"><use href="#i-person"/></svg><span class="item__body"><span class="item__title">Maria Eduarda dos Santos Albuquerque Ferreira</span></span><span class="item__end" style="padding:0"><button class="ic-btn" aria-label="Remover Maria Eduarda"><svg class="ic" aria-hidden="true"><use href="#i-delete"/></svg></button></span></li>
+        </ul>
+        <button class="btn btn--text" data-flash="it-ana">Simular nome repetido</button>
+      </div>
+      <div class="col spec"><small>passagem · pendente / revelado</small>
+        <ul class="list">
+          <li class="item item--tap" tabindex="0"><svg class="ic item__lead" aria-hidden="true"><use href="#i-hourglass"/></svg><span class="item__body"><span class="item__title">Carla Souza</span></span><span class="item__end"><svg class="ic" aria-hidden="true"><use href="#i-chevron"/></svg></span></li>
+          <li class="item" aria-label="Dona Lúcia, já revelou"><svg class="ic item__lead" aria-hidden="true"><use href="#i-check-circle"/></svg><span class="item__body"><span class="item__title">Dona Lúcia</span></span><span class="item__end"><span class="chip chip--revelou"><svg class="ic ic--18" aria-hidden="true"><use href="#i-check"/></svg>Revelou</span></span></li>
+          <li class="item is-error"><svg class="ic item__lead" aria-hidden="true"><use href="#i-person"/></svg><span class="item__body"><span class="item__title">Ana</span><span class="item__sub" style="color:var(--color-error)">Nome repetido</span></span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="cartao">
+    <h2>Cartão do grupo</h2>
+    <p class="lead">Faixa da orla no topo (magenta → coral → turquesa). Nunca mostra par nenhum.</p>
+    <div class="row">
+      <div class="col spec"><small>montando</small><article class="card"><h3 class="card__title">Família 2026</h3><div class="card__chips"><span class="chip chip--contagem"><svg class="ic ic--18" aria-hidden="true"><use href="#i-group"/></svg>2 pessoas</span><span class="chip chip--pendente"><svg class="ic ic--18" aria-hidden="true"><use href="#i-edit"/></svg>Montando</span></div></article></div>
+      <div class="col spec"><small>sorteado</small><article class="card"><h3 class="card__title">Amigo oculto da firma — setor de vendas</h3><div class="card__chips"><span class="chip chip--contagem"><svg class="ic ic--18" aria-hidden="true"><use href="#i-group"/></svg>7 pessoas</span><span class="chip chip--sorteado"><svg class="ic ic--18" aria-hidden="true"><use href="#i-shuffle"/></svg>Sorteado</span></div><div class="progress"><span class="progress__label">3 de 7 revelaram</span><div class="bar bar--seg"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></div></div></article></div>
+      <div class="col spec"><small>concluído</small><article class="card"><h3 class="card__title">Família 2026</h3><div class="card__chips"><span class="chip chip--contagem"><svg class="ic ic--18" aria-hidden="true"><use href="#i-group"/></svg>7 pessoas</span><span class="chip chip--concluido"><svg class="ic ic--18" aria-hidden="true"><use href="#i-celebration"/></svg>Concluído</span></div></article></div>
+    </div>
+  </section>
+
+  <section id="sobreposicoes">
+    <h2>Diálogo, bottom sheet, snackbar</h2>
+    <p class="lead">Toque para ver o movimento real. Diálogo: fade + escala 0,92 → 1 (220 ms). Sheet: sobe em 360 ms, desce em 220 ms. Snackbar: sobe 16 dp. Esc/scrim fecha.</p>
+    <div class="row">
+      <div class="stage" style="width:min(100%,360px);height:520px">
+        <div style="display:grid;gap:var(--space-2);padding:var(--space-5)">
+          <button class="btn btn--danger" data-open="#dlg">Abrir diálogo destrutivo</button>
+          <button class="btn btn--secondary" data-open="#sht">Abrir bottom sheet</button>
+          <button class="btn btn--text" data-open="#snk">Mostrar snackbar</button>
+        </div>
+        <div class="overlay" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-t">
+          <div class="scrim" data-close></div>
+          <div class="dialog"><svg class="ic dialog__icon" aria-hidden="true"><use href="#i-warning"/></svg><h3 class="dialog__title" id="dlg-t">Apagar o grupo Família 2026?</h3><p class="dialog__body">O sorteio e as revelações somem deste aparelho. Não dá para desfazer.</p><div class="dialog__actions"><button class="btn btn--text" data-close autofocus>Cancelar</button><button class="btn btn--danger" data-close>Apagar grupo</button></div></div>
+        </div>
+        <div class="overlay" id="sht" role="dialog" aria-modal="true" aria-label="Editar participante">
+          <div class="scrim" data-close></div>
+          <div class="sheet on-container"><span class="sheet__handle"></span><h3 class="t-titleLarge" style="margin:0 0 var(--space-4)">Editar nome</h3><label class="field"><span class="field__box"><input class="field__input" placeholder=" " value="Tio Beto" autofocus><span class="field__label">Nome</span></span><span class="field__support"><span class="field__hint">Até 40 letras</span></span></label><div class="dialog__actions" style="margin-top:var(--space-4)"><button class="btn btn--text" data-close>Cancelar</button><button class="btn btn--primary" data-close>Salvar</button></div></div>
+        </div>
+        <div class="snackbar" id="snk" data-autoclose="4000" role="status"><span>Ana saiu do grupo</span><button class="btn btn--text" data-close>Desfazer</button></div>
+      </div>
+      <div class="col spec"><small>snackbar (estático)</small><div class="snackbar is-static"><span>Ana saiu do grupo</span><button class="btn btn--text">Desfazer</button></div>
+        <small>diálogo (estático)</small><div class="dialog" style="opacity:1;transform:none;width:100%"><h3 class="dialog__title">Começar outro grupo?</h3><p class="dialog__body">O grupo atual, o sorteio e as revelações somem deste aparelho.</p><div class="dialog__actions"><button class="btn btn--text">Cancelar</button><button class="btn btn--danger">Apagar e começar</button></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="vazio">
+    <h2>Estado vazio e nota de privacidade</h2>
+    <div class="row">
+      <div class="col spec"><small>estado vazio</small><div class="empty" style="width:100%"><svg class="empty__art" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><use href="#i-sun"/></svg><h3 class="empty__title">Quem vai participar?</h3><p class="empty__body">Adicione pelo menos 3 nomes. Você também pode entrar na lista.</p><button class="btn btn--secondary"><svg class="ic ic--20" aria-hidden="true"><use href="#i-add"/></svg>Adicionar nome</button></div></div>
+      <div class="col spec"><small>nota de privacidade (no passo que coleta)</small><p class="privacy"><svg class="ic ic--20" aria-hidden="true"><use href="#i-lock"/></svg><span>Os nomes ficam só neste aparelho. Ninguém, nem quem organiza, vê quem tirou quem.</span></p></div>
+    </div>
+  </section>
+
+  <section id="raspadinha">
+    <h2>Raspadinha</h2>
+    <p class="lead">Raspe com o dedo ou o mouse. Ao passar de 55 % (ou em "Revelar sem raspar", visível desde o início), <code>onRevealed()</code> dispara uma vez, antes da animação. O nome fica fora da árvore de acessibilidade até lá. Película 100 % opaca.</p>
+    <div class="row">
+      <div class="col spec" style="width:min(100%,360px)"><small>interativa</small>
+        <div class="scratch" id="rasp">
+          <div class="scratch__wrap">
+            <div class="scratch__halo ticket" aria-hidden="true"></div>
+            <div class="scratch__card ticket" role="button" tabindex="0" aria-label="Raspadinha. Raspe com o dedo ou use Revelar sem raspar">
+              <div class="scratch__content" aria-hidden="true" inert tabindex="-1"><span class="scratch__caption">Você tirou</span><span class="scratch__name">Fernanda Lima</span></div>
+              <canvas class="scratch__foil" aria-hidden="true"></canvas>
+              <span class="scratch__hint" aria-hidden="true"></span>
+            </div>
+          </div>
+          <button class="btn btn--text" data-reveal>Revelar sem raspar</button>
+        </div>
+        <p class="log" id="rasp-log" role="status">Aguardando — onRevealed() ainda não chamado</p>
+        <div class="row"><button class="btn btn--secondary" id="rasp-reset">Reiniciar demonstração</button><button class="btn btn--text" id="rasp-tb" aria-pressed="false">Simular TalkBack</button></div>
+      </div>
+      <div class="col spec" style="width:min(100%,360px)"><small>revelado (estático) · nome longo</small>
+        <div class="scratch is-revealed"><div class="scratch__wrap"><div class="scratch__halo ticket"></div><div class="scratch__card ticket"><div class="scratch__content"><span class="scratch__caption">Você tirou</span><span class="scratch__name" style="font-size:32px;line-height:40px">Maria Eduarda dos Santos</span></div></div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="ceu">
+    <h2>Céu e templates</h2>
+    <p class="lead">Palco: céu (texto só nos 58 % de cima; os 42 % de baixo são sol, horizonte e mar, sem texto) + calçadão com borda de ondas para as ações. Orla: faixa de céu de 200 dp atrás da app bar, conteúdo em superfície. Exemplos ilustrativos — as telas reais são da TASK-003.</p>
+    <div class="row">
+      <div class="spec"><small>template Palco · passagem</small>
+        <div class="phone"><div class="screen">
+          <div class="sky sky--palco is-playing" style="flex:1">
+            <div class="statusbar"><span>21:47</span><span>100%</span></div>
+            <div class="palco__top"><button class="ic-btn" aria-label="Fechar"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+            <div class="palco__body"><span class="t-titleSmall" style="color:var(--color-on-sky-variant)">Passe o celular para</span><span class="t-headlineLarge">Carla Souza</span><span class="t-bodyLarge">Só Carla deve olhar a próxima tela.</span></div>
+            <div class="sky__floor"></div><div class="sky__sun"></div><div class="sky__sea"></div>
+          </div>
+          <div class="calcadao"><button class="btn btn--primary btn--l btn--block btn--glow">Sou Carla, revelar</button><button class="btn btn--text btn--block">Não sou Carla</button></div>
+        </div></div>
+      </div>
+      <div class="spec"><small>template Palco compacto · revelação</small>
+        <div class="phone"><div class="screen">
+          <div class="sky sky--palco sky--compacto" style="flex:1">
+            <div class="statusbar"><span>21:48</span><span>100%</span></div>
+            <div class="palco__body" style="padding-top:var(--space-6)"><p class="neon neon--s" style="margin:0">Raspe e descubra</p>
+              <div class="scratch"><div class="scratch__wrap"><div class="scratch__card ticket"><div class="scratch__content" aria-hidden="true"></div><div class="scratch__foil" style="background:linear-gradient(135deg,var(--raspadinha-sheen-a),transparent 50%,var(--raspadinha-sheen-b)),var(--raspadinha-foil);display:grid;place-content:center;color:var(--raspadinha-label)"><svg class="ic ic--32" style="margin:0 auto" aria-hidden="true"><use href="#i-swipe"/></svg><span class="t-titleLarge">Raspe aqui</span><span class="t-bodyMedium">Use o dedo</span></div></div></div></div>
+            </div>
+            <div class="sky__floor"></div><div class="sky__sun"></div><div class="sky__sea"></div>
+          </div>
+          <div class="calcadao"><button class="btn btn--text btn--block">Revelar sem raspar</button></div>
+        </div></div>
+      </div>
+      <div class="spec"><small>template Orla · lista e formulário</small>
+        <div class="phone"><div class="screen sky sky--orla">
+          <div class="statusbar"><span>21:30</span><span>100%</span></div>
+          <div class="appbar"><button class="ic-btn" aria-label="Voltar"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg></button><h3 class="appbar__title" style="color:inherit">Família 2026</h3></div>
+          <div class="scroll">
+            <label class="field" style="margin-top:var(--space-2)"><span class="field__box"><input class="field__input" placeholder=" "><span class="field__label">Nome de quem participa</span></span><span class="field__support"><span class="field__hint">Toque em Adicionar no teclado</span></span></label>
+            <p class="privacy" style="margin:var(--space-3) 0"><svg class="ic ic--20" aria-hidden="true"><use href="#i-lock"/></svg><span>Os nomes ficam só neste aparelho.</span></p>
+            <div style="margin:var(--space-4) 0 var(--space-2)"><span class="chip chip--contagem"><svg class="ic ic--18" aria-hidden="true"><use href="#i-group"/></svg>5 pessoas</span></div>
+            <ul class="list"><li class="item item--tap"><svg class="ic item__lead" aria-hidden="true"><use href="#i-person"/></svg><span class="item__body"><span class="item__title">Ana</span></span><span class="item__end" style="padding:0"><button class="ic-btn" aria-label="Remover Ana"><svg class="ic" aria-hidden="true"><use href="#i-delete"/></svg></button></span></li><li class="item item--tap"><svg class="ic item__lead" aria-hidden="true"><use href="#i-person"/></svg><span class="item__body"><span class="item__title">Tio Beto</span></span><span class="item__end" style="padding:0"><button class="ic-btn" aria-label="Remover Tio Beto"><svg class="ic" aria-hidden="true"><use href="#i-delete"/></svg></button></span></li><li class="item item--tap"><svg class="ic item__lead" aria-hidden="true"><use href="#i-person"/></svg><span class="item__body"><span class="item__title">Carla Souza</span></span><span class="item__end" style="padding:0"><button class="ic-btn" aria-label="Remover Carla Souza"><svg class="ic" aria-hidden="true"><use href="#i-delete"/></svg></button></span></li><li class="item item--tap"><svg class="ic item__lead" aria-hidden="true"><use href="#i-person"/></svg><span class="item__body"><span class="item__title">Dona Lúcia</span></span><span class="item__end" style="padding:0"><button class="ic-btn" aria-label="Remover Dona Lúcia"><svg class="ic" aria-hidden="true"><use href="#i-delete"/></svg></button></span></li><li class="item item--tap"><svg class="ic item__lead" aria-hidden="true"><use href="#i-person"/></svg><span class="item__body"><span class="item__title">Edu</span></span><span class="item__end" style="padding:0"><button class="ic-btn" aria-label="Remover Edu"><svg class="ic" aria-hidden="true"><use href="#i-delete"/></svg></button></span></li></ul>
+          </div>
+          <div class="bottombar"><button class="btn btn--primary btn--l btn--block"><svg class="ic ic--20" aria-hidden="true"><use href="#i-shuffle"/></svg>Sortear</button></div>
+        </div></div>
+      </div>
+    </div>
+    <p><button class="btn btn--secondary" data-replay=".sky">Repetir entrada (sol sobe)</button></p>
+  </section>
+
+  <section id="movimento">
+    <h2>Movimento</h2>
+    <table class="t">
+      <tr><th>token</th><th>ms</th><th>uso</th></tr>
+      <tr><td>fade / fast</td><td>120</td><td>esmaecer, saída, troca pequena (fica no modo reduzido)</td></tr>
+      <tr><td>base</td><td>220</td><td>componente entrando, troca de tela, diálogo</td></tr>
+      <tr><td>slow</td><td>360</td><td>bottom sheet, sol subindo</td></tr>
+      <tr><td>reveal</td><td>480</td><td>película sumindo + nome saltando (spring 0,6 / 380)</td></tr>
+      <tr><td>flicker</td><td>900</td><td>letreiro acendendo, só escuro, uma vez</td></tr>
+      <tr><td>hint</td><td>1600</td><td>dica "raspe", até 3 ciclos após 1,5 s parado</td></tr>
+    </table>
+    <div class="row">
+      <div class="stage" style="width:min(100%,360px);height:220px" id="nav-demo">
+        <div class="demo-scr is-on" id="ds-a"><span class="t-titleLarge">Participantes</span><span class="muted">tela de nível 1</span></div>
+        <div class="demo-scr" id="ds-b"><span class="t-titleLarge">Quem revela agora?</span><span class="muted">tela seguinte</span></div>
+        <div class="demo-scr sky sky--palco" id="ds-c" style="color:var(--color-on-sky)"><span class="neon neon--s">Sua vez</span><span>palco: a luz muda</span></div>
+      </div>
+      <div class="col"><button class="btn btn--secondary" data-nav="fwd">Avançar (eixo X)</button><button class="btn btn--secondary" data-nav="back">Voltar (espelho)</button><button class="btn btn--secondary" data-nav="palco">Entrar no palco (fade-through)</button></div>
+    </div>
+  </section>
+</main>
+
+<script>
+/* demos da galeria: progresso, item, raspadinha, navegação */
+(function () {
+  var n = 3, m = 7, pb = document.getElementById('pg-b'), pl = document.getElementById('pg-l'), pg = document.getElementById('pg');
+  function pr() { pb.innerHTML = ''; for (var i = 0; i < m; i++) { var s = document.createElement('i'); if (i < n) s.className = 'on'; pb.appendChild(s); }
+    var t = n >= m ? 'Todos revelaram' : n + ' de ' + m + ' revelaram'; pl.innerHTML = (n >= m ? '<svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg>' : '') + t;
+    pg.setAttribute('aria-valuenow', n); pg.setAttribute('aria-valuetext', t); }
+  pr(); document.getElementById('pg-add').onclick = function () { n = n >= m ? 0 : n + 1; pr(); };
+  document.addEventListener('click', function (e) {
+    var f = e.target.closest('[data-flash]'); if (f) { var it = document.getElementById(f.dataset.flash); it.classList.remove('is-flash'); void it.offsetWidth; it.classList.add('is-flash'); }
+    var r = e.target.closest('[data-remove]'); if (r) { var li = document.getElementById(r.dataset.remove); li.classList.add('is-leaving'); var sn = document.getElementById('snk'); sn.classList.add('is-open'); setTimeout(function () { li.classList.remove('is-leaving'); sn.classList.remove('is-open'); }, 2400); }
+    var nv = e.target.closest('[data-nav]'); if (nv) nav(nv.dataset.nav);
+  });
+  var cur = 'ds-a';
+  function nav(k) { var to = k === 'fwd' ? 'ds-b' : k === 'back' ? 'ds-a' : 'ds-c', a = document.getElementById(cur), b = document.getElementById(to);
+    if (to === cur) return; [a, b].forEach(function (x) { x.classList.remove('is-back', 'is-through'); });
+    b.style.transition = 'none'; b.classList.toggle('is-back', k === 'back'); b.classList.toggle('is-through', k === 'palco'); void b.offsetWidth; b.style.transition = '';
+    a.classList.remove('is-on'); if (k === 'fwd') a.classList.add('is-back'); if (k === 'palco') a.classList.add('is-through'); b.classList.remove('is-back', 'is-through'); b.classList.add('is-on'); cur = to; }
+
+  var root = document.getElementById('rasp'), card = root.querySelector('.scratch__card'), cv = root.querySelector('canvas'), content = root.querySelector('.scratch__content'),
+    btn = root.querySelector('[data-reveal]'), log = document.getElementById('rasp-log'), tbb = document.getElementById('rasp-tb'), ctx, cells, done = false, down = false, last = null, tb = false, W, H, GX = 24, GY = 18;
+  var swipe = new Path2D('M9.5 12V5.5a1.5 1.5 0 013 0V11m0-1.5a1.5 1.5 0 013 0V11m0-.5a1.5 1.5 0 013 0v4a6.5 6.5 0 01-6.5 6.5h-.5a6 6 0 01-5-2.6L4 15.5a1.5 1.5 0 012.3-1.9l3.2 2.4M3 4.5h5M5.5 2L3 4.5 5.5 7');
+  function v(n) { return getComputedStyle(card).getPropertyValue(n).trim(); }
+  function font(role) { return v('--type-' + role).replace(/\/[\d.]+px/, '').replace('var(--font-body)', v('--font-body')); }
+  function draw() {
+    var r = card.getBoundingClientRect(), d = window.devicePixelRatio || 1; W = r.width; H = r.height; cv.width = W * d; cv.height = H * d;
+    ctx = cv.getContext('2d'); ctx.setTransform(d, 0, 0, d, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    ctx.fillStyle = v('--raspadinha-foil'); ctx.fillRect(0, 0, W, H);
+    var g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, v('--raspadinha-sheen-a')); g.addColorStop(0.5, 'rgba(0,0,0,0)'); g.addColorStop(1, v('--raspadinha-sheen-b'));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = v('--raspadinha-label'); ctx.globalAlpha = 0.08; ctx.lineWidth = 6;
+    for (var y = -10; y < H + 20; y += 22) { ctx.beginPath(); for (var x = 0; x <= W; x += 4) ctx.lineTo(x, y + Math.sin(x / 18 + y / 22 * 3.1) * 6); ctx.stroke(); }
+    ctx.globalAlpha = 1; ctx.fillStyle = v('--raspadinha-label'); ctx.textAlign = 'center';
+    ctx.save(); ctx.translate(W / 2 - 16, H / 2 - 60); ctx.scale(32 / 24, 32 / 24); ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = v('--raspadinha-label'); ctx.stroke(swipe); ctx.restore();
+    ctx.font = font('titleLarge'); ctx.fillText(tb ? 'Toque duas vezes para revelar' : 'Raspe aqui', W / 2, H / 2 + 6);
+    ctx.font = font('bodyMedium'); ctx.fillText(tb ? 'Leitor de tela ligado' : 'Use o dedo', W / 2, H / 2 + 34);
+    cells = new Uint8Array(GX * GY);
+  }
+  function mark(x, y) { var cw = W / GX, ch = H / GY, rr = 22;
+    for (var gy = Math.max(0, Math.floor((y - rr) / ch)); gy <= Math.min(GY - 1, Math.floor((y + rr) / ch)); gy++)
+      for (var gx = Math.max(0, Math.floor((x - rr) / cw)); gx <= Math.min(GX - 1, Math.floor((x + rr) / cw)); gx++) {
+        var cx = (gx + 0.5) * cw, cy = (gy + 0.5) * ch; if ((cx - x) * (cx - x) + (cy - y) * (cy - y) <= rr * rr) cells[gy * GX + gx] = 1; } }
+  function scratch(x, y) { ctx.globalCompositeOperation = 'destination-out'; ctx.lineWidth = 44; ctx.lineCap = 'round'; ctx.beginPath();
+    var p = last || { x: x, y: y }; ctx.moveTo(p.x, p.y); ctx.lineTo(x + 0.01, y); ctx.stroke();
+    var steps = Math.max(1, Math.ceil(Math.hypot(x - p.x, y - p.y) / 8)); for (var i = 0; i <= steps; i++) mark(p.x + (x - p.x) * i / steps, p.y + (y - p.y) * i / steps);
+    last = { x: x, y: y }; var s = 0; for (var k = 0; k < cells.length; k++) s += cells[k]; if (s / cells.length >= 0.55) reveal('raspou 55 %'); }
+  function reveal(why) { if (done) return; done = true; log.textContent = 'onRevealed() chamado 1× (' + why + ') — antes da animação'; root.classList.add('is-revealed');
+    content.removeAttribute('aria-hidden'); content.inert = false; content.setAttribute('aria-label', 'Você tirou Fernanda Lima'); btn.hidden = true; card.removeAttribute('role'); card.removeAttribute('aria-label'); content.focus({ preventScroll: true }); }
+  function pos(e) { var r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  cv.addEventListener('pointerdown', function (e) { if (done || tb) return; down = true; last = null; cv.setPointerCapture(e.pointerId); root.classList.add('is-scratching'); var p = pos(e); scratch(p.x, p.y); });
+  cv.addEventListener('pointermove', function (e) { if (!down || done) return; var p = pos(e); scratch(p.x, p.y); });
+  cv.addEventListener('pointerup', function () { down = false; last = null; });
+  card.addEventListener('dblclick', function () { if (tb) reveal('toque duplo com TalkBack'); });
+  card.addEventListener('keydown', function (e) { if (!done && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); reveal('ação Revelar'); } });
+  btn.addEventListener('click', function () { reveal('Revelar sem raspar'); });
+  function reset() { done = false; root.classList.remove('is-revealed', 'is-scratching'); content.setAttribute('aria-hidden', 'true'); content.inert = true; content.removeAttribute('aria-label');
+    card.setAttribute('role', 'button'); card.setAttribute('aria-label', 'Raspadinha. Raspe com o dedo ou use Revelar sem raspar'); btn.hidden = false;
+    log.textContent = 'Aguardando — onRevealed() ainda não chamado'; var h = root.querySelector('.scratch__hint'); h.style.animation = 'none'; void h.offsetWidth; h.style.animation = ''; draw(); }
+  document.getElementById('rasp-reset').onclick = reset;
+  tbb.onclick = function () { tb = !tb; tbb.setAttribute('aria-pressed', tb); tbb.textContent = tb ? 'TalkBack ligado (toque duplo)' : 'Simular TalkBack'; reset(); };
+  document.addEventListener('proto:change', function () { if (!done && ctx) draw(); });
+  window.addEventListener('resize', function () { if (!done) draw(); });
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(draw);
+})();
+</script>
+</body>
+</html>

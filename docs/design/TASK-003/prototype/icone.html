@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ícone adaptativo e splash — Amigo Oculto (protótipo)</title>
+<link rel="stylesheet" href="./tokens.css">
+<link rel="stylesheet" href="./components.css">
+<link rel="stylesheet" href="./screens.css">
+<script src="./proto.js"></script>
+<style>
+  /* moldura da página do ícone (só tokens; a arte do ícone está nos SVG de ./icone/) */
+  .icrow{display:flex;flex-wrap:wrap;gap:var(--space-6);align-items:flex-end}
+  .icrow figure{margin:0;display:grid;gap:var(--space-2);justify-items:center}
+  .icrow figcaption{font:var(--type-bodySmall);color:var(--color-on-surface-variant);text-align:center;max-width:160px}
+  .layer{position:relative;width:216px;height:216px;border-radius:var(--radius-sm);box-shadow:inset 0 0 0 1px var(--color-outline-variant);background:repeating-conic-gradient(var(--color-surface-container) 0 25%,var(--color-surface-container-high) 0 50%) 0 0/24px 24px;overflow:hidden}
+  .layer img,.mask img{position:absolute;inset:0;width:100%;height:100%}
+  .layer .safe{position:absolute;left:50%;top:50%;width:61.1%;height:61.1%;border:2px dashed var(--color-tertiary);border-radius:50%;transform:translate(-50%,-50%)}
+  .mask{position:relative;width:96px;height:96px;overflow:hidden}
+  .mask img{inset:-16.7%;width:133.3%;height:133.3%}
+  .m-circle{border-radius:50%}.m-squircle{border-radius:30%}.m-rounded{border-radius:18%}.m-drop{border-radius:50% 50% 50% 12%}
+  .themed{position:relative;width:96px;height:96px;border-radius:50%;background:var(--color-primary-container);overflow:hidden}
+  .home{display:flex;gap:var(--space-6);padding:var(--space-6) var(--space-5);border-radius:var(--radius-xl);background:linear-gradient(180deg,var(--color-sky-zenith),var(--color-sky-high) 55%,var(--color-sky-low))}
+  .home figure{margin:0;display:grid;gap:6px;justify-items:center;font:var(--type-labelMedium);color:var(--color-on-sky)}
+  .home .mask{width:56px;height:56px}
+  .splash{position:relative;width:200px;height:400px;border-radius:24px;overflow:hidden;box-shadow:0 0 0 6px color-mix(in srgb,CanvasText 86%,Canvas);display:grid;place-items:center}
+  .splash .mask{width:160px;height:160px;border-radius:50%}
+  .splash--light{background:#FFF8F4}.splash--dark{background:#180C2E}
+  .splash .mask .bg{display:none}
+  .store{width:192px;height:192px;border-radius:18%;overflow:hidden;position:relative;box-shadow:var(--elevation-2)}
+  .store img{position:absolute;inset:-16.7%;width:133.3%;height:133.3%}
+</style>
+</head>
+<body class="ds doc" data-screen="Ícone adaptativo e splash" data-route="res/mipmap-anydpi/ic_launcher.xml">
+<div class="doc__in">
+  <h1>Ícone adaptativo e splash</h1>
+  <p class="lead">O sol retrô <b>metade escondido</b> atrás do horizonte — o amigo que está oculto. Três cortes no sol (synthwave), horizonte turquesa e três ondas que encurtam (a orla em perspectiva). Spec: DESIGN.md → tela 14. <a href="./index.html">Voltar ao índice</a>.</p>
+
+  <h2>Camadas (108 × 108 dp; zona segura = círculo de 66 dp, tracejado)</h2>
+  <div class="icrow">
+    <figure><div class="layer"><img src="./icone/ic_launcher_background.svg" alt=""><span class="safe"></span></div><figcaption>fundo — <code>ic_launcher_background</code><br>noite.6 → noite.17 → magenta.20</figcaption></figure>
+    <figure><div class="layer"><img src="./icone/ic_launcher_foreground.svg" alt=""><span class="safe"></span></div><figcaption>frente — <code>ic_launcher_foreground</code><br>tudo dentro da zona segura</figcaption></figure>
+    <figure><div class="layer"><img src="./icone/ic_launcher_monochrome.svg" alt=""><span class="safe"></span></div><figcaption>monocromático — <code>ic_launcher_monochrome</code> (ícones temáticos, Android 13+)</figcaption></figure>
+  </div>
+
+  <h2>Máscaras do launcher</h2>
+  <div class="icrow">
+    <figure><div class="mask m-circle"><img src="./icone/ic_launcher_background.svg" alt=""><img src="./icone/ic_launcher_foreground.svg" alt="Amigo Oculto"></div><figcaption>círculo</figcaption></figure>
+    <figure><div class="mask m-squircle"><img src="./icone/ic_launcher_background.svg" alt=""><img src="./icone/ic_launcher_foreground.svg" alt="Amigo Oculto"></div><figcaption>squircle</figcaption></figure>
+    <figure><div class="mask m-rounded"><img src="./icone/ic_launcher_background.svg" alt=""><img src="./icone/ic_launcher_foreground.svg" alt="Amigo Oculto"></div><figcaption>quadrado arredondado</figcaption></figure>
+    <figure><div class="mask m-drop"><img src="./icone/ic_launcher_background.svg" alt=""><img src="./icone/ic_launcher_foreground.svg" alt="Amigo Oculto"></div><figcaption>gota</figcaption></figure>
+    <figure><div class="themed"><svg viewBox="18 18 72 72" width="100%" height="100%" aria-hidden="true" style="position:absolute;inset:0;color:var(--color-on-primary-container)"><defs><mask id="mc1" maskUnits="userSpaceOnUse" x="0" y="0" width="108" height="108"><rect width="108" height="61" fill="#fff"/><rect y="47" width="108" height="1.5" fill="#000"/><rect y="51.5" width="108" height="2" fill="#000"/><rect y="56" width="108" height="2.5" fill="#000"/></mask></defs><circle cx="54" cy="61" r="25" fill="currentColor" mask="url(#mc1)"/><rect x="23" y="62" width="62" height="2" rx="1" fill="currentColor"/><path d="M31 69h46M37 74h34M43 79h22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></div><figcaption>temático (cor do sistema; aqui com <code>primary-container</code>)</figcaption></figure>
+  </div>
+
+  <h2>Na tela inicial</h2>
+  <div class="home">
+    <figure><div class="mask m-circle"><img src="./icone/ic_launcher_background.svg" alt=""><img src="./icone/ic_launcher_foreground.svg" alt=""></div>Amigo Oculto</figure>
+    <figure><div class="mask m-squircle"><img src="./icone/ic_launcher_background.svg" alt=""><img src="./icone/ic_launcher_foreground.svg" alt=""></div>Amigo Oculto</figure>
+    <figure><div class="themed" style="width:56px;height:56px"><svg viewBox="18 18 72 72" width="100%" height="100%" aria-hidden="true" style="position:absolute;inset:0;color:var(--color-on-primary-container)"><defs><mask id="mc2" maskUnits="userSpaceOnUse" x="0" y="0" width="108" height="108"><rect width="108" height="61" fill="#fff"/><rect y="47" width="108" height="1.5" fill="#000"/><rect y="51.5" width="108" height="2" fill="#000"/><rect y="56" width="108" height="2.5" fill="#000"/></mask></defs><circle cx="54" cy="61" r="25" fill="currentColor" mask="url(#mc2)"/><rect x="23" y="62" width="62" height="2" rx="1" fill="currentColor"/><path d="M31 69h46M37 74h34M43 79h22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></div>Amigo Oculto</figure>
+  </div>
+
+  <h2>Splash (SplashScreen API)</h2>
+  <p class="lead">Fundo = <code>surface</code> do tema (claro areia.98, escuro noite.6), ícone = só a camada da frente, sem animação: o app abre direto na etapa atual.</p>
+  <div class="icrow">
+    <figure><div class="splash splash--light"><div class="mask"><img src="./icone/ic_launcher_foreground.svg" alt=""></div></div><figcaption>claro — entardecer</figcaption></figure>
+    <figure><div class="splash splash--dark"><div class="mask"><img src="./icone/ic_launcher_foreground.svg" alt=""></div></div><figcaption>escuro — noite</figcaption></figure>
+    <figure><div class="store"><img src="./icone/ic_launcher_background.svg" alt=""><img src="./icone/ic_launcher_foreground.svg" alt=""></div><figcaption>loja (512 px, exportado das duas camadas)</figcaption></figure>
+  </div>
+</div>
+</body>
+</html>

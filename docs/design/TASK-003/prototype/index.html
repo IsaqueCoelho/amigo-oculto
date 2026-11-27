@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Amigo Oculto — protótipo das telas (W1 + W2)</title>
+<link rel="stylesheet" href="./tokens.css">
+<link rel="stylesheet" href="./components.css">
+<link rel="stylesheet" href="./screens.css">
+<script src="./proto.js"></script>
+</head>
+<body class="ds doc" data-screen="Índice do protótipo" data-route="docs/design/TASK-003/prototype/index.html">
+<div class="doc__in">
+  <h1>Amigo Oculto — protótipo navegável</h1>
+  <p class="lead">TASK-003 · telas do cupcake (W1) e do cake (W2) no design system Orla Neon — revisão D2: PIN para rever no W2 (o W1 continua sem PIN). Funciona offline: abra direto do disco. Os dados ficam só neste navegador e servem para o protótipo navegar; no app real o sorteio nunca sai do domínio. Spec completa: <a href="../DESIGN.md">DESIGN.md</a>.</p>
+  <p>Na barra de baixo (fora do design): <b>Claro/Escuro</b> · <b>Wire</b> (escala de cinza: a ação principal ainda vence?) · <b>W2 cake / W1 cupcake</b> (o que cada wave entrega) · <b>Movimento/Reduzido</b> · <b>Fonte 200%</b> · <b>360/320 dp</b> · <b>Sem blur</b> · <b>Notas Compose</b> (o componente nativo de cada peça). Em cada tela: o seletor de <b>estado</b> e <b>Voltar do sistema</b> (o botão/gesto Voltar do Android; Esc faz o mesmo).</p>
+  <div class="btnrow">
+    <a class="btn btn--primary" href="./inicio.html?abrir=1">Abrir o app (retoma onde parou)</a>
+    <button class="btn btn--secondary" type="button" id="zero">Começar do zero (primeira vez)</button>
+    <button class="btn btn--text" type="button" id="demo">Restaurar dados de exemplo</button>
+  </div>
+  <p class="lead" id="msg" role="status"></p>
+
+  <h2>Jornadas para caminhar, nesta ordem</h2>
+  <ol class="journeys">
+    <li><b>1 · Primeira vez: montar e sortear (S1–S4, W1)</b>Toque em <i>Começar do zero</i> → "Criar grupo" → dê um nome → adicione nomes pelo teclado (tente um vazio e um repetido, remova um e desfaça) → "Sortear" → "Sortear agora?" → a passagem abre com "Sorteio feito!".</li>
+    <li><b>2 · A passagem: cada um revela o seu (S5–S8)</b>Na passagem, toque num nome → "Sou eu, revelar" (no W2: "Sou eu" → "Pular" ou crie um PIN) → raspe com o mouse/dedo (ou "Revelar sem raspar") → "Esconder e passar". Repita até "Todos revelaram!". Com dados de exemplo: <a href="./passagem.html?g=praia">Turma da praia</a> (2 de 6 já revelaram).</li>
+    <li><b>3 · Tentar trapacear (S7, S11)</b>Na revelação, depois de raspar: use o Voltar do navegador, o "Voltar do sistema", troque de aba (simula sair do app) e volte, recarregue. Nenhum caminho mostra o nome de novo; quem saiu aparece com o aviso de revelação interrompida.</li>
+    <li><b>4 · Casal não se tira (S12, S13, W2)</b><a href="./grupo.html?g=fam">Família 2026</a> → "Quem não se tira" → "Marcar duas pessoas" → escolha 2 (quem já é dupla fica desabilitado). Veja o aviso de impossível em <a href="./restricoes.html?estado=impossivel">Quem não se tira · impossível</a>.</li>
+    <li><b>5 · Troca e vários grupos (S14, S15, W2)</b><a href="./inicio.html">Meus grupos</a> → "Novo grupo" com data, local e valor → o resumo aparece no grupo, no cartão e no fim. Apague um grupo pelo menu ⋮.</li>
+    <li><b>6 · Desistência: refazer o sorteio (S16, S18, W2)</b><a href="./grupo.html?g=praia">Turma da praia</a> (sorteado, lista travada) → "Refazer sorteio" → aviso forte → a lista destrava → remova alguém → sorteie de novo.</li>
+    <li><b>7 · Ausente (S17)</b>Na passagem, feche com ✕ antes de todos revelarem: o grupo mostra "N de M revelaram" e "Continuar a passagem"; quem faltou revela depois.</li>
+    <li><b>8 · Criar um PIN na sua vez (S19, W2)</b>Na passagem de <a href="./passagem.html?g=praia">Turma da praia</a>, toque num nome pendente → "Sou eu" → <i>Crie um PIN</i>: digite 4 números (tente 1234: é fácil de adivinhar; use "Mostrar PIN") → "Revelar" → raspe → "Se esquecer, dá para rever com o seu PIN." → "Esconder e passar": a pessoa aparece em "Já revelaram" como <i>Revelou · rever com PIN</i>. Faça outra vez com "Pular" para ver o caminho sem PIN.</li>
+    <li><b>9 · Rever com o PIN e o bloqueio (S25, S26, W2)</b>Na mesma passagem, toque em <i>Bia · Revelou · rever com PIN</i> (PIN dos dados de exemplo: <b>1987</b>) → o nome aparece sem raspadinha → "Esconder e passar". Volte e erre 3 vezes: "Faltam 2 tentativas", "Falta 1", depois a espera de 0:30 com contagem (recarregar não zera). "Esqueci o PIN" explica que só refazendo o sorteio. Depois de "Todos revelaram", reveja pelo grupo: <a href="./grupo.html?g=firma">Firma</a> → Cíntia (PIN 1987).</li>
+  </ol>
+
+  <h2>Mapa de telas</h2>
+  <ul class="tree">
+    <li><b>Nível 1</b> · <a href="./inicio.html">Meus grupos</a> <span class="tag">ListaGrupos</span> — <a href="./inicio.html?estado=vazio">primeira vez</a> · <a href="./inicio.html?estado=w1">W1 um grupo</a> · <a href="./inicio.html?estado=w1-dialogo">◇ Começar outro grupo? (W1)</a>
+      <ul>
+        <li><a href="./novo-grupo.html">Novo grupo</a> <span class="tag">NovoGrupo</span> — <a href="./novo-grupo.html?estado=descartar">◇ Descartar?</a></li>
+        <li><b>Nível 2</b> · <a href="./grupo.html?g=fam">Grupo</a> <span class="tag">Participantes(grupoId)</span> — <a href="./grupo.html?estado=editar-nome">▭ Editar nome</a> · <a href="./grupo.html?estado=menu">▤ menu ⋮</a> · <a href="./grupo.html?estado=confirmar-sorteio">◇ Sortear agora?</a> · <a href="./grupo.html?estado=falha-sorteio">◇ Não deu para sortear</a> · <a href="./grupo.html?estado=refazer">◇ Refazer o sorteio?</a> · <a href="./grupo.html?estado=apagar">◇ Apagar o grupo?</a>
+          <ul>
+            <li><a href="./novo-grupo.html?g=fam">Editar grupo</a> <span class="tag">Troca(grupoId) · W2</span></li>
+            <li><a href="./restricoes.html?g=fam">Quem não se tira</a> <span class="tag">Restricoes(grupoId) · W2</span> — <a href="./restricoes.html?estado=sheet">▭ Quem não deve se tirar?</a></li>
+          </ul>
+        </li>
+        <li><b>Palco</b> · <a href="./passagem.html?g=praia">Passagem</a> <span class="tag">Passagem(grupoId)</span> — <a href="./passagem.html?estado=interrompida-depois">revelação interrompida</a>
+          <ul>
+            <li><a href="./confirmar.html?g=praia&amp;p=praia-p2">Confirmar — Só você pode olhar</a> <span class="tag">ConfirmarIdentidade → Vez (ADR-14)</span> — W2: <a href="./confirmar.html?estado=pin">passo Crie um PIN</a>
+              <ul><li><a href="./revelacao.html?g=praia&amp;p=praia-p2">Revelação — raspadinha</a> <span class="tag">Revelacao · FLAG_SECURE</span> — <a href="./revelacao.html?estado=demo">exemplo interativo</a></li></ul></li>
+            <li><a href="./rever.html?g=praia&amp;p=praia-p1">Rever — Digite seu PIN</a> <span class="tag">Rever · FLAG_SECURE · W2</span> — <a href="./rever.html?estado=bloqueado">bloqueado</a> · <a href="./rever.html?estado=revisto">revisto</a> · <a href="./rever.html?estado=esqueci">◇ Esqueceu o PIN?</a> · também pelo <a href="./grupo.html?g=firma">Grupo concluído</a></li>
+            <li><a href="./fim.html?g=firma">Fim — Todos revelaram!</a> <span class="tag">Fim(grupoId)</span></li>
+          </ul>
+        </li>
+      </ul>
+    </li>
+    <li><b>Abertura</b> · SplashScreen → <a href="./inicio.html?abrir=1">Inicio</a> (sem UI: vai à etapa do grupo mais recente) · <a href="./icone.html">ícone adaptativo e splash</a></li>
+  </ul>
+  <p class="lead">◇ diálogo · ▭ bottom sheet · ▤ menu. Os links de palco usam os dados de exemplo; se alguém já revelou, o app volta à passagem com "… já revelou." — é o comportamento certo.</p>
+
+  <h2>Mais</h2>
+  <ul>
+    <li><a href="./estados.html">Galeria de estados</a> — todo estado de toda tela (vazio, erro, carregando, travado, longo…), nos dois temas pelo seletor da barra.</li>
+    <li><a href="./icone.html">Ícone adaptativo e splash</a></li>
+    <li><a href="../../TASK-002/index.html">Design system Orla Neon — galeria de componentes</a> · <a href="../../TASK-002/palette.html">auditoria de cor</a></li>
+    <li><a href="../DESIGN.md">DESIGN.md</a> — jobs, objetos, sitemap, fluxos, cada tela, textos, checks e gaps.</li>
+  </ul>
+</div>
+<script>
+  /* botões do índice: só mexem nos dados do protótipo (localStorage deste navegador) */
+  document.getElementById('zero').onclick = function () { localStorage.setItem('amigo-dados-v2', JSON.stringify({ seq: 1, grupos: [] })); location.href = './inicio.html'; };
+  document.getElementById('demo').onclick = function () { localStorage.removeItem('amigo-dados-v2'); document.getElementById('msg').textContent = 'Dados de exemplo restaurados: Turma da praia (sorteado), Família 2026 (montando), Firma (concluído).'; };
+</script>
+</body>
+</html>
