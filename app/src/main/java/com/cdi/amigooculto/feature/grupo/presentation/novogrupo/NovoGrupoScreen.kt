@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -162,6 +164,7 @@ private fun CampoDoNome(estado: NovoGrupoUiState, acoes: NovoGrupoAcoes, foco: F
 /** "A troca": o título, o apoio e os campos Data, Local e Valor sugerido (tela 2). */
 @Composable
 private fun BlocoDaTroca(estado: NovoGrupoUiState, acoes: NovoGrupoAcoes, focoDoValor: FocusRequester) {
+    val focoDaTela = LocalFocusManager.current
     Column(
         modifier = Modifier.padding(top = AmigoTheme.spacing.s4),
         verticalArrangement = Arrangement.spacedBy(AmigoTheme.spacing.s1),
@@ -195,6 +198,8 @@ private fun BlocoDaTroca(estado: NovoGrupoUiState, acoes: NovoGrupoAcoes, focoDo
         apoio = stringResource(R.string.grupo_valor_apoio),
         erro = if (estado.erroDoValor) stringResource(R.string.grupo_valor_erro) else null,
         teclado = AmigoTextFieldDefaults.campoDeValor(ImeAction.Done),
+        // "Concluído" é o último campo: tira o foco (o teclado fecha e o valor é conferido, como ao sair do campo).
+        acoesDoTeclado = KeyboardActions(onDone = { focoDaTela.clearFocus() }),
         prefixo = stringResource(R.string.grupo_valor_prefixo),
         descricaoDoRotulo = stringResource(R.string.grupo_valor_descricao),
     )

@@ -13,7 +13,9 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isDialog
@@ -24,6 +26,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.requestFocus
 import com.cdi.amigooculto.core.designsystem.componentes.AmigoSnackbarState
@@ -169,6 +172,20 @@ class TrocaDoGrupoTelasTest {
             listOf("nome:Firma", "sair-do-nome", "local:Bar", "valor:50"),
             registro.chamadas,
         )
+    }
+
+    @Test
+    fun concluir_no_teclado_do_valor_tira_o_foco_e_confere_o_campo() {
+        montarFormulario(NovoGrupoUiState())
+        val valor = compose.onAllNodes(hasSetTextAction())[2]
+        valor.requestFocus()
+        valor.assertIsFocused()
+        registro.chamadas.clear()
+
+        valor.performImeAction()
+
+        valor.assertIsNotFocused()
+        assertEquals("Concluído no Valor deixa o campo, como sair dele", listOf("sair-do-valor"), registro.chamadas)
     }
 
     @Test
