@@ -9,5 +9,8 @@
     <!-- TASK-022: PinField. O estado diz so quantos numeros ha ("2 de 4 números"), nunca quais. -->
     <string name="ds_pin_mostrar">Mostrar PIN</string>
     <string name="ds_pin_esconder">Esconder PIN</string>
-    <string name="ds_pin_estado">%1$d de %2$d números</string>
+    <plurals name="ds_pin_estado">
+        <item quantity="one">%1$d de %2$d número</item>
+        <item quantity="other">%1$d de %2$d números</item>
+    </plurals>
 </resources>

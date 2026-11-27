@@ -62,6 +62,7 @@ import androidx.compose.ui.platform.LocalTextToolbar
 import androidx.compose.ui.platform.TextToolbar
 import androidx.compose.ui.platform.TextToolbarStatus
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
@@ -125,6 +126,7 @@ class PinApoio(val texto: String, val tom: PinApoioTom = PinApoioTom.Neutro, @Dr
  *   "Esconder PIN"); nulo = sem botão (o Rever).
  * - A linha de 288 dp (casas, vãos e botão) cabe na coluna de 320 dp; se a coluna for menor, as casas encolhem até
  *   44 dp. A altura da casa cresce com a escala da fonte.
+ * - O anel de foco (teclado, D-pad) é desenhado 4 dp para fora das casas: quem chama deixa essa folga em volta.
  * - [aoConcluir] é a ação "Concluído" do teclado (sem ele o teclado só perde o foco); [focusRequester] deixa quem
  *   chama levar o foco ao campo (o teclado abre junto).
  */
@@ -220,7 +222,7 @@ private fun CampoDoPin(
     val quantidade = estado.text.length
     val descricao = DescricaoDoPin(
         rotulo = rotulo,
-        estado = stringResource(R.string.ds_pin_estado, quantidade, aparencia.tamanho),
+        estado = pluralStringResource(R.plurals.ds_pin_estado, aparencia.tamanho, quantidade, aparencia.tamanho),
         pontos = PONTO_DO_LEITOR.repeat(quantidade),
         habilitado = aparencia.habilitado,
     )
