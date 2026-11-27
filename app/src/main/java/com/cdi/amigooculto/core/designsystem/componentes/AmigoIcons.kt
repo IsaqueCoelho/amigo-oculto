@@ -23,6 +23,7 @@ import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
 object AmigoIcons {
     val Add: Int @DrawableRes get() = R.drawable.ic_add
     val ArrowBack: Int @DrawableRes get() = R.drawable.ic_arrow_back
+    val Block: Int @DrawableRes get() = R.drawable.ic_block
     val Celebration: Int @DrawableRes get() = R.drawable.ic_celebration
     val Check: Int @DrawableRes get() = R.drawable.ic_check
     val CheckCircle: Int @DrawableRes get() = R.drawable.ic_check_circle
