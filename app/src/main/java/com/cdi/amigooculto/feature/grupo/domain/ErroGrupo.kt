@@ -20,6 +20,9 @@ sealed interface ErroGrupo {
     /** Menos de [MINIMO_PARA_SORTEAR] participantes (RN3). */
     data object ParticipantesInsuficientes : ErroGrupo
 
+    /** Uma dupla que não se tira precisa de duas pessoas diferentes (RN2). */
+    data object DuplaInvalida : ErroGrupo
+
     /** O `Sorteador` não achou atribuição válida; [motivo] é o texto dele, para o usuário. */
     data class SorteioImpossivel(val motivo: String) : ErroGrupo
 

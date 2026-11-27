@@ -1,6 +1,7 @@
 package com.cdi.amigooculto.feature.grupo.domain
 
 import com.cdi.amigooculto.domain.Participante
+import com.cdi.amigooculto.domain.Restricao
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -230,5 +231,119 @@ class ParticipantesDoGrupoTest {
         assertEquals(ErroGrupo.FalhaAoSalvar, adicionar("g1", "Beto").erro())
 
         assertEquals(listOf("Ana"), nomes)
+    }
+
+    // --- remover e desfazer com dupla (RN2, tela 3) ---
+
+    private val marcar = MarcarDupla(repositorio, relogio)
+
+    private val restricoes: List<Restricao>
+        get() = repositorio.completo("g1")!!.restricoes
+
+    @Test
+    fun remover_tira_as_duplas_dele_e_diz_com_quem_formava_dupla() = runTest {
+        adicionarTodos("Ana", "Beto", "Carla", "Davi")
+        marcar("g1", "novo-1", "novo-2").valor()
+        marcar("g1", "novo-2", "novo-3").valor()
+        marcar("g1", "novo-3", "novo-4").valor()
+
+        val removido = remover("g1", "novo-2").valor()
+
+        assertEquals(Participante("novo-2", "Beto"), removido.participante)
+        assertEquals(1, removido.posicao)
+        assertEquals(listOf(Participante("novo-1", "Ana"), Participante("novo-3", "Carla")), removido.duplasCom)
+        assertEquals(
+            listOf(
+                Restricao("novo-1", "novo-2"),
+                Restricao("novo-2", "novo-1"),
+                Restricao("novo-2", "novo-3"),
+                Restricao("novo-3", "novo-2"),
+            ),
+            removido.restricoes,
+        )
+        assertEquals(listOf(Restricao("novo-3", "novo-4"), Restricao("novo-4", "novo-3")), restricoes)
+    }
+
+    @Test
+    fun remover_quem_nao_tem_dupla_nao_mexe_nas_restricoes_dos_outros() = runTest {
+        adicionarTodos("Ana", "Beto", "Carla")
+        marcar("g1", "novo-1", "novo-2").valor()
+
+        val removido = remover("g1", "novo-3").valor()
+
+        assertEquals(emptyList<Participante>(), removido.duplasCom)
+        assertEquals(emptyList<Restricao>(), removido.restricoes)
+        assertEquals(2, restricoes.size)
+    }
+
+    @Test
+    fun desfazer_devolve_nome_posicao_e_duplas_de_quem_saiu() = runTest {
+        adicionarTodos("Ana", "Beto", "Carla", "Davi")
+        marcar("g1", "novo-2", "novo-3").valor()
+        marcar("g1", "novo-1", "novo-2").valor()
+        val removido = remover("g1", "novo-2").valor()
+        assertEquals(emptyList<Restricao>(), restricoes)
+
+        restaurar("g1", removido.participante, removido.posicao, removido.restricoes).valor()
+
+        assertEquals(listOf("Ana", "Beto", "Carla", "Davi"), nomes)
+        assertEquals(
+            listOf(
+                Restricao("novo-2", "novo-3"),
+                Restricao("novo-3", "novo-2"),
+                Restricao("novo-1", "novo-2"),
+                Restricao("novo-2", "novo-1"),
+            ),
+            restricoes,
+        )
+        assertEquals(
+            listOf("Ana e Beto", "Beto e Carla"),
+            duplasDe(restricoes, repositorio.completo("g1")!!.participantes)
+                .map { "${it.primeira.nome} e ${it.segunda.nome}" }
+                .sorted(),
+        )
+    }
+
+    @Test
+    fun desfazer_nao_devolve_a_dupla_cuja_outra_ponta_tambem_saiu_nem_a_que_ja_existe() = runTest {
+        adicionarTodos("Ana", "Beto", "Carla")
+        marcar("g1", "novo-1", "novo-2").valor()
+        marcar("g1", "novo-2", "novo-3").valor()
+        val removido = remover("g1", "novo-2").valor()
+        remover("g1", "novo-3").valor()
+
+        restaurar("g1", removido.participante, removido.posicao, removido.restricoes).valor()
+
+        assertEquals(
+            "a dupla com Carla não volta: Carla não está mais no grupo",
+            listOf(Restricao("novo-1", "novo-2"), Restricao("novo-2", "novo-1")),
+            restricoes,
+        )
+    }
+
+    @Test
+    fun desfazer_so_aceita_restricoes_que_citam_quem_esta_voltando() = runTest {
+        adicionarTodos("Ana", "Beto", "Carla")
+        val removido = remover("g1", "novo-3").valor()
+
+        restaurar(
+            "g1",
+            removido.participante,
+            removido.posicao,
+            listOf(Restricao("novo-1", "novo-2"), Restricao("novo-3", "novo-3"), Restricao("novo-3", "novo-1")),
+        ).valor()
+
+        assertEquals(listOf(Restricao("novo-3", "novo-1")), restricoes)
+    }
+
+    @Test
+    fun desfazer_sem_restricoes_continua_devolvendo_so_a_pessoa() = runTest {
+        adicionarTodos("Ana", "Beto")
+        val removido = remover("g1", "novo-1").valor()
+
+        restaurar("g1", removido.participante, removido.posicao).valor()
+
+        assertEquals(listOf("Ana", "Beto"), nomes)
+        assertEquals(emptyList<Restricao>(), restricoes)
     }
 }

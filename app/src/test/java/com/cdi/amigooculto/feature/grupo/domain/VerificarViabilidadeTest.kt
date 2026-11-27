@@ -1,6 +1,9 @@
 package com.cdi.amigooculto.feature.grupo.domain
 
+import com.cdi.amigooculto.domain.Participante
+import com.cdi.amigooculto.domain.Restricao
 import com.cdi.amigooculto.domain.ResultadoSorteio
+import com.cdi.amigooculto.domain.SorteadorProvider
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -73,6 +76,66 @@ class VerificarViabilidadeTest {
         assertEquals(setOf("Possivel", "Impossivel"), casos)
         val campos = camposDeDados(Viabilidade.Impossivel::class.java).map { it.type }
         assertEquals(listOf(String::class.java), campos)
+    }
+
+    @Test
+    fun sobre_um_grupo_na_mao_responde_com_a_mesma_regra_sem_tocar_o_repositorio() {
+        val grupo = grupoCompleto(
+            participantes = lista,
+            restricoes = listOf(Restricao("p1", "p2"), Restricao("p2", "p1")),
+        ).paraLeitura()
+
+        assertEquals(Viabilidade.Possivel, verificar.paraGrupo(grupo))
+        sorteador.resposta = { ResultadoSorteio.Falha("Ana e Beto só podem tirar Carla Souza.") }
+        assertEquals(Viabilidade.Impossivel("Ana e Beto só podem tirar Carla Souza."), verificar.paraGrupo(grupo))
+
+        val chamada = sorteador.chamadas.last()
+        assertEquals(grupo.restricoes, chamada.restricoes)
+        assertEquals(VerificarViabilidade.SEED_DA_VIABILIDADE, chamada.seed)
+        assertEquals(0, repositorio.chamadasDeAlterar)
+        assertEquals(0, repositorio.gravacoes)
+    }
+
+    @Test
+    fun ao_vivo_so_pergunta_ao_sorteador_com_grupo_montando_restricoes_e_pessoas_para_sortear() {
+        sorteador.resposta = { ResultadoSorteio.Falha("Beto não tem com quem sortear.") }
+        val mutua = listOf(Restricao("p1", "p2"), Restricao("p2", "p1"))
+        fun grupo(restricoes: List<Restricao>, gente: List<Participante> = lista) =
+            grupoCompleto(participantes = gente, restricoes = restricoes).paraLeitura()
+
+        assertEquals(Viabilidade.Impossivel("Beto não tem com quem sortear."), verificar.aoVivo(grupo(mutua)))
+        assertEquals(1, sorteador.chamadas.size)
+
+        // sem restrições, com menos de 3 pessoas ou já sorteado: nada a verificar, o sorteador nem é chamado
+        assertEquals(Viabilidade.Possivel, verificar.aoVivo(grupo(emptyList())))
+        assertEquals(Viabilidade.Possivel, verificar.aoVivo(grupo(mutua, participantes("Ana", "Beto"))))
+        val sorteado = grupoCompleto(participantes = lista, restricoes = mutua, sorteio = sorteioDeTeste(lista))
+        assertEquals(Viabilidade.Possivel, verificar.aoVivo(sorteado.paraLeitura()))
+        assertEquals(1, sorteador.chamadas.size)
+    }
+
+    @Test
+    fun duplas_que_travam_o_grupo_viram_Impossivel_com_o_motivo_do_sorteador_de_verdade() = runTest {
+        val gente = participantes("Ana", "Beto", "Carla Souza", "Davi")
+        val real = GrupoRepositoryFalso(listOf(grupoCompleto(participantes = gente)))
+        val marcar = MarcarDupla(real, RelogioFalso())
+        val verificarDeVerdade = VerificarViabilidade(real, SorteadorProvider.criar())
+        assertEquals(Viabilidade.Possivel, verificarDeVerdade("g1").valor())
+
+        // Ana, Beto e Davi não se tiram entre si: os três só podem tirar Carla Souza.
+        marcar("g1", "p1", "p2").valor()
+        marcar("g1", "p1", "p4").valor()
+        marcar("g1", "p2", "p4").valor()
+        val gravacoes = real.gravacoes
+
+        assertEquals(
+            Viabilidade.Impossivel(
+                "Ana, Beto e Davi só podem tirar Carla Souza, e cada pessoa só pode ser tirada uma vez. " +
+                    "Desmarque uma dupla de um deles ou chame mais gente.",
+            ),
+            verificarDeVerdade("g1").valor(),
+        )
+        assertEquals("verificar nunca grava", gravacoes, real.gravacoes)
     }
 
     /** Os campos de dados de [classe], sem o `INSTANCE` do objeto nem o `$stable` que o compilador do Compose põe. */
