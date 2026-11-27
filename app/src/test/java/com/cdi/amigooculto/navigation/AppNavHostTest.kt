@@ -271,7 +271,7 @@ class AppNavHostTest {
         val motivo = "Ana e Beto só podem tirar Carla Souza, e cada pessoa só pode ser tirada uma vez. " +
             "Desmarque uma dupla de um deles ou chame mais gente."
         val sorteador = SorteadorFalso { ResultadoSorteio.Falha(motivo) }
-        val container = AppContainer(FabricaDeDocumentStoreEmMemoria(), sorteador)
+        val container = AppContainer(FabricaDeDocumentStoreEmMemoria(), sorteador, RelogioMonotonicoFalso())
         val gente = participantes("Ana", "Beto", "Carla Souza")
         val dupla = listOf(Restricao("p1", "p2"), Restricao("p2", "p1"))
         val grupo = grupoCompleto(id = "g1", participantes = gente, restricoes = dupla)
