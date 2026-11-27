@@ -108,16 +108,20 @@ class StringsTest {
 
     @Test
     fun nenhum_texto_do_grupo_leva_emoji_nem_tecnicismo() {
-        val proibidos = Regex("[\\u2600-\\u27BF\\uD83C-\\uD83E]|\\b(usu[aá]rio|match|deletar|resultado)\\b", RegexOption.IGNORE_CASE)
+        val proibidos = Regex(
+            "[\\u2600-\\u27BF\\uD83C-\\uD83E]|\\b(usu[aá]rio|match|deletar|resultado)\\b",
+            RegexOption.IGNORE_CASE,
+        )
         val achados = textos.filter { (nome, texto) -> nome.startsWith("grupo_") && proibidos.containsMatchIn(texto) }
         assertEquals(emptyMap<String, String>(), achados)
     }
 
     private companion object {
-        /** Recursos cuja copy pode falar em "rever" (só a copy com PIN, W2). Vazia no W1: acrescentar aparece no diff. */
+        /** Recursos cuja copy pode falar em "rever" (só a copy com PIN, W2). Vazia no W1: acrescentar vai ao diff. */
         val COPY_COM_PIN: Set<String> = setOf()
 
-        val PROMETE_REVER = Regex("\\b(rever|ver de novo|ver novamente|ver outra vez|consultar depois|voltar a ver|reve)\\b")
+        val PROMETE_REVER =
+            Regex("\\b(rever|ver de novo|ver novamente|ver outra vez|consultar depois|voltar a ver|reve)\\b")
 
         fun prometeRever(texto: String): Boolean = PROMETE_REVER.containsMatchIn(semAcentos(texto))
 
@@ -151,7 +155,8 @@ class StringsTest {
             "grupo_inicio_comecar_outro" to "Começar outro grupo",
             // Tela 12 (W1)
             "grupo_outro_titulo" to "Começar outro grupo?",
-            "grupo_outro_corpo" to "%1\$s vai ser apagado deste aparelho, com os nomes e o sorteio. Não dá para desfazer.",
+            "grupo_outro_corpo" to
+                "%1\$s vai ser apagado deste aparelho, com os nomes e o sorteio. Não dá para desfazer.",
             "grupo_outro_confirmar" to "Apagar e começar",
             // Tela 2 (W1)
             "grupo_novo_titulo" to "Novo grupo",
