@@ -15,7 +15,12 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
@@ -29,8 +34,10 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.cdi.amigooculto.R
@@ -90,6 +97,8 @@ object AmigoTextFieldDefaults {
  * - **Teclado**: o padrão é o preset de campo de nome ([AmigoTextFieldDefaults.campoDeNome]); campos de outro tipo
  *   passam o próprio [teclado]. Nenhum campo define autofill.
  * - [limite] só alimenta o contador; quem valida o tamanho é o domínio.
+ * - [selecionarTudoNaEntrada] abre o campo com o texto inteiro selecionado (o "Editar nome" da spec: digitar já
+ *   substitui o nome); vale só na primeira composição, depois a seleção é da pessoa.
  * - Ocupa a largura da coluna (o campo nunca encolhe ao tamanho do texto); a altura mínima é 56 dp e cresce com a
  *   escala da fonte.
  * - O rótulo flutuante sobe até a borda do contorno e passa dela pela metade da própria altura: o campo reserva essa
@@ -109,8 +118,10 @@ fun AmigoTextField(
     enabled: Boolean = true,
     teclado: KeyboardOptions = AmigoTextFieldDefaults.campoDeNome(),
     acoesDoTeclado: KeyboardActions = KeyboardActions.Default,
+    selecionarTudoNaEntrada: Boolean = false,
 ) {
     val interacao = remember { MutableInteractionSource() }
+    val estadoDoTexto = rememberEstadoDoTexto(valor, selecionarTudoNaEntrada, aoMudar)
     val cores = AmigoTextFieldDefaults.cores()
     val componentes = AmigoTheme.componentColors
     val comErro = erro != null
@@ -119,8 +130,8 @@ fun AmigoTextField(
     val cursor = if (comErro) componentes.textfieldOutlineError else componentes.textfieldOutlineFocused
     val campo: @Composable () -> Unit = {
         BasicTextField(
-            value = valor,
-            onValueChange = aoMudar,
+            value = estadoDoTexto.valor,
+            onValueChange = estadoDoTexto.aoMudar,
             modifier = modifier
                 .padding(top = reservaDoRotulo)
                 .fillMaxWidth()
@@ -164,6 +175,29 @@ fun AmigoTextField(
     InterceptPlatformTextInput(SemAprendizadoPersonalizado, campo)
 }
 
+/** O [valor] do `BasicTextField` (texto e seleção) e o que fazer quando ele muda ([aoMudar]). */
+private class EstadoDoTexto(val valor: TextFieldValue, val aoMudar: (TextFieldValue) -> Unit)
+
+/**
+ * Mesmo desenho do `BasicTextField(String)` do Compose: o texto é sempre o de [valor] e a seleção é do campo; a única
+ * diferença é a seleção inicial, que o overload de String não deixa escolher ([selecionarTudo]).
+ */
+@Composable
+private fun rememberEstadoDoTexto(valor: String, selecionarTudo: Boolean, aoMudar: (String) -> Unit): EstadoDoTexto {
+    var estado by remember {
+        val selecao = if (selecionarTudo) TextRange(0, valor.length) else TextRange.Zero
+        mutableStateOf(TextFieldValue(text = valor, selection = selecao))
+    }
+    val atual = estado.copy(text = valor)
+    SideEffect {
+        if (atual.selection != estado.selection || atual.composition != estado.composition) estado = atual
+    }
+    return EstadoDoTexto(atual) {
+        estado = it
+        if (valor != it.text) aoMudar(it.text)
+    }
+}
+
 @Composable
 private fun ContornoDoCampo(
     enabled: Boolean,
@@ -193,7 +227,7 @@ private fun mostraContador(valor: String, limite: Int?): Boolean =
 
 @Composable
 private fun FimDoCampo(comErro: Boolean, comTexto: Boolean, aoLimpar: () -> Unit) {
-    Row {
+    Row(verticalAlignment = Alignment.CenterVertically) {
         if (comErro) {
             AmigoIcon(
                 icone = AmigoIcons.Error,

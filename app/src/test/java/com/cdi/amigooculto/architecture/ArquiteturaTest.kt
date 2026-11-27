@@ -30,6 +30,10 @@ class ArquiteturaTest {
             "feature/grupo/data/GeradorDeSeedSeguro.kt",
             "feature/grupo/di/GrupoModule.kt",
             "feature/grupo/navigation/GrupoGraph.kt",
+            "feature/grupo/presentation/inicio/InicioViewModel.kt",
+            "feature/grupo/presentation/novogrupo/NovoGrupoViewModel.kt",
+            "feature/grupo/presentation/participantes/ParticipantesViewModel.kt",
+            "feature/grupo/presentation/participantes/ParticipantesScreen.kt",
             "feature/revelacao/navigation/RevelacaoGraph.kt",
         ).forEach { assertTrue("a varredura não leu $it", it in caminhos) }
     }

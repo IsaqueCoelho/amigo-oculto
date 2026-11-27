@@ -1,31 +1,69 @@
 package com.cdi.amigooculto.feature.grupo.navigation
 
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
-import com.cdi.amigooculto.feature.grupo.presentation.placeholder.GRUPO_DO_ESQUELETO
-import com.cdi.amigooculto.feature.grupo.presentation.placeholder.InicioPlaceholder
-import com.cdi.amigooculto.feature.grupo.presentation.placeholder.NovoGrupoPlaceholder
-import com.cdi.amigooculto.feature.grupo.presentation.placeholder.ParticipantesPlaceholder
+import com.cdi.amigooculto.feature.grupo.di.GrupoModule
+import com.cdi.amigooculto.feature.grupo.presentation.inicio.InicioAcoes
+import com.cdi.amigooculto.feature.grupo.presentation.inicio.InicioRoute
+import com.cdi.amigooculto.feature.grupo.presentation.inicio.InicioViewModel
+import com.cdi.amigooculto.feature.grupo.presentation.novogrupo.NovoGrupoRoute
+import com.cdi.amigooculto.feature.grupo.presentation.novogrupo.NovoGrupoViewModel
+import com.cdi.amigooculto.feature.grupo.presentation.participantes.ParticipantesRoute
+import com.cdi.amigooculto.feature.grupo.presentation.participantes.ParticipantesViewModel
 
 /**
  * Destinos da feature grupo. A navegação entre eles é da feature; o que sai dela vira callback, e o `AppNavHost`
  * traduz o callback em rota da outra feature (a feature não conhece as rotas das outras).
  *
- * @param onSorteado o grupo foi sorteado: [grupoId] segue para a passagem do celular.
+ * - `Inicio` é "Meus grupos" e também a abertura (S9): decide a etapa do grupo mais recente uma vez por abertura e
+ *   leva a ela, com a pilha Meus grupos › Grupo (› Passagem, pelo [onAbrirPassagem]).
+ * - `NovoGrupo` grava e abre o Grupo no lugar dele na pilha (Voltar do Grupo vai a Meus grupos).
+ *
+ * @param modulo as fábricas de ViewModel da feature (ADR-9).
+ * @param onAbrirPassagem a passagem do celular do grupo [grupoId] (depois do sorteio, ou "Começar/Continuar a
+ *   passagem"); o `AppNavHost` a liga à rota da revelação sem tirar o Grupo da pilha.
+ * @param onAberturaResolvida a etapa da abertura já foi decidida: o splash pode sair.
  */
-fun NavGraphBuilder.grupoGraph(navController: NavController, onSorteado: (grupoId: String) -> Unit) {
+fun NavGraphBuilder.grupoGraph(
+    navController: NavController,
+    modulo: GrupoModule,
+    onAbrirPassagem: (grupoId: String) -> Unit,
+    onAberturaResolvida: () -> Unit = {},
+) {
     composable<GrupoRotas.Inicio> {
-        InicioPlaceholder(onNovoGrupo = { navController.navigate(GrupoRotas.NovoGrupo) })
+        val viewModel: InicioViewModel = viewModel(factory = modulo.fabricaDoInicio())
+        InicioRoute(
+            viewModel = viewModel,
+            acoes = InicioAcoes(
+                aoAbrirGrupo = { grupoId -> navController.navigate(GrupoRotas.Participantes(grupoId)) },
+                aoAbrirPassagem = onAbrirPassagem,
+                aoCriarGrupo = { navController.navigate(GrupoRotas.NovoGrupo) },
+                aoResolverAbertura = onAberturaResolvida,
+            ),
+        )
     }
     composable<GrupoRotas.NovoGrupo> {
-        NovoGrupoPlaceholder(
-            onContinuar = { navController.navigate(GrupoRotas.Participantes(GRUPO_DO_ESQUELETO)) },
+        val viewModel: NovoGrupoViewModel = viewModel(factory = modulo.fabricaDoNovoGrupo())
+        NovoGrupoRoute(
+            viewModel = viewModel,
+            aoFechar = { navController.popBackStack() },
+            aoCriar = { grupoId ->
+                navController.navigate(GrupoRotas.Participantes(grupoId)) {
+                    popUpTo<GrupoRotas.NovoGrupo> { inclusive = true }
+                }
+            },
         )
     }
     composable<GrupoRotas.Participantes> { entrada ->
         val rota = entrada.toRoute<GrupoRotas.Participantes>()
-        ParticipantesPlaceholder(onSortear = { onSorteado(rota.grupoId) })
+        val viewModel: ParticipantesViewModel = viewModel(factory = modulo.fabricaDosParticipantes(rota.grupoId))
+        ParticipantesRoute(
+            viewModel = viewModel,
+            aoVoltar = { navController.popBackStack() },
+            aoAbrirPassagem = { onAbrirPassagem(rota.grupoId) },
+        )
     }
 }

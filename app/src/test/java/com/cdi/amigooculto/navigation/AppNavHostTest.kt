@@ -6,9 +6,16 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.ComposeNavigator
@@ -17,11 +24,17 @@ import androidx.navigation.createGraph
 import androidx.navigation.toRoute
 import com.cdi.amigooculto.R
 import com.cdi.amigooculto.core.designsystem.theme.AmigoOcultoTheme
+import com.cdi.amigooculto.di.AppContainer
+import com.cdi.amigooculto.feature.grupo.domain.grupoCompleto
+import com.cdi.amigooculto.feature.grupo.domain.participantes
+import com.cdi.amigooculto.feature.grupo.domain.sorteioDeTeste
 import com.cdi.amigooculto.feature.grupo.navigation.GrupoRotas
 import com.cdi.amigooculto.feature.grupo.navigation.grupoGraph
 import com.cdi.amigooculto.feature.revelacao.navigation.RevelacaoRotas
 import com.cdi.amigooculto.feature.revelacao.navigation.revelacaoGraph
 import com.cdi.amigooculto.testsupport.containerDeTeste
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -32,93 +45,216 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 
-/** O esqueleto navega Inicio → NovoGrupo → Participantes → Passagem → Vez → Fim → Inicio por callbacks (ADR-8). */
+/**
+ * O app navega Meus grupos → Novo grupo → Grupo → Passagem → Vez → Fim → Meus grupos por callbacks (ADR-8), com as
+ * telas reais do grupo; a revelação segue com os placeholders até a TASK-014. A pilha depois do sorteio é a da spec:
+ * Meus grupos › Grupo (Sorteado) › Passagem.
+ */
 @RunWith(RobolectricTestRunner::class)
 class AppNavHostTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private lateinit var navController: NavHostController
+    private var aberturasResolvidas = 0
 
     private val janelaSegura: Boolean
         get() = compose.activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0
 
-    private fun abrir() {
+    private fun abrir(container: AppContainer = containerDeTeste()) {
         compose.setContent {
             navController = rememberNavController()
-            AmigoOcultoTheme { AppNavHost(containerDeTeste(), navController = navController) }
+            AmigoOcultoTheme {
+                AppNavHost(container, navController = navController, aoResolverAbertura = { aberturasResolvidas++ })
+            }
         }
         compose.waitForIdle()
     }
 
+    private fun texto(@StringRes id: Int, vararg argumentos: Any): String = compose.activity.getString(id, *argumentos)
+
     private fun clicar(@StringRes botao: Int) {
-        compose.onNodeWithText(compose.activity.getString(botao)).performClick()
+        compose.onNodeWithText(texto(botao)).performClick()
         compose.waitForIdle()
     }
 
-    private fun assertTitulo(@StringRes titulo: Int) {
-        compose.onNodeWithText(compose.activity.getString(titulo)).assertIsDisplayed()
-    }
+    private fun assertTexto(@StringRes id: Int) = compose.onNodeWithText(texto(id)).assertIsDisplayed()
 
     /** Destinos na pilha, do fundo ao topo, sem o grafo raiz. */
     private fun pilha() = navController.currentBackStack.value
         .mapNotNull { it.destination.route?.substringAfterLast('.')?.substringBefore('/')?.substringBefore('?') }
         .filter { it != "null" }
 
-    @Test
-    fun abre_em_inicio() {
+    private fun voltar() {
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+    }
+
+    private fun digitarNoCampo(texto: String) {
+        compose.onNode(hasSetTextAction()).performTextInput(texto)
+        compose.waitForIdle()
+    }
+
+    /** Primeira vez → "Criar grupo" → nome → "Criar grupo": termina no Grupo vazio. */
+    private fun criarOGrupo(nome: String = "Família 2026") {
+        clicar(R.string.grupo_inicio_criar)
+        digitarNoCampo(nome)
+        clicar(R.string.grupo_novo_criar)
+    }
+
+    private fun adicionar(vararg nomes: String) = nomes.forEach {
+        digitarNoCampo(it)
+        compose.onNodeWithContentDescription(texto(R.string.grupo_campo_adicionar)).performClick()
+        compose.waitForIdle()
+    }
+
+    private fun sortearConfirmando() {
+        clicar(R.string.grupo_sortear)
+        compose.onNode(hasText(texto(R.string.grupo_sortear)) and hasAnyAncestor(isDialog())).performClick()
+        compose.waitForIdle()
+    }
+
+    private fun montarESortear() {
         abrir()
-        assertTitulo(R.string.esqueleto_inicio_titulo)
-        assertTrue(navController.currentDestination!!.hasRoute<GrupoRotas.Inicio>())
+        criarOGrupo()
+        adicionar("Ana", "Beto", "Carla Souza")
+        sortearConfirmando()
+    }
+
+    private fun containerComGrupo(situacao: String): AppContainer {
+        val container = containerDeTeste()
+        val gente = participantes("Ana", "Beto", "Carla Souza")
+        val todos = gente.map { it.id }.toSet()
+        val sorteio = when (situacao) {
+            "montando" -> null
+            "pendentes" -> sorteioDeTeste(gente, revelados = setOf("p1"))
+            else -> sorteioDeTeste(gente, revelados = todos)
+        }
+        val grupo = grupoCompleto(id = "g1", participantes = gente, sorteio = sorteio)
+        runBlocking { container.grupo.repositorio.criar(grupo) }
+        return container
     }
 
     @Test
-    fun percorre_do_inicio_ao_fim_e_volta_ao_inicio_com_a_pilha_limpa() {
+    fun abre_em_meus_grupos_na_primeira_vez_e_solta_a_abertura() {
         abrir()
+        assertTexto(R.string.grupo_inicio_criar)
+        assertTrue(navController.currentDestination!!.hasRoute<GrupoRotas.Inicio>())
+        assertEquals(1, aberturasResolvidas)
+        assertFalse(janelaSegura)
+    }
 
-        clicar(R.string.esqueleto_inicio_novo_grupo)
-        assertTitulo(R.string.esqueleto_novo_grupo_titulo)
-        assertTrue(navController.currentDestination!!.hasRoute<GrupoRotas.NovoGrupo>())
-
-        clicar(R.string.esqueleto_novo_grupo_continuar)
-        assertTitulo(R.string.esqueleto_participantes_titulo)
-        val participantes = navController.currentBackStackEntry!!.toRoute<GrupoRotas.Participantes>()
-
-        clicar(R.string.esqueleto_participantes_sortear)
-        assertTitulo(R.string.esqueleto_passagem_titulo)
+    @Test
+    fun percorre_do_inicio_ao_fim_e_volta_a_meus_grupos_com_a_pilha_limpa() {
+        montarESortear()
         val passagem = navController.currentBackStackEntry!!.toRoute<RevelacaoRotas.Passagem>()
-        assertEquals("o id do grupo segue do sorteio para a passagem", participantes.grupoId, passagem.grupoId)
+        assertTexto(R.string.esqueleto_passagem_titulo)
 
         clicar(R.string.esqueleto_passagem_vez)
-        assertTitulo(R.string.esqueleto_vez_titulo)
         assertEquals(passagem.grupoId, navController.currentBackStackEntry!!.toRoute<RevelacaoRotas.Vez>().grupoId)
 
         clicar(R.string.esqueleto_vez_concluir)
-        assertTitulo(R.string.esqueleto_fim_titulo)
         assertTrue(navController.currentDestination!!.hasRoute<RevelacaoRotas.Fim>())
 
         clicar(R.string.esqueleto_fim_recomecar)
-        assertTitulo(R.string.esqueleto_inicio_titulo)
-        assertTrue(navController.currentDestination!!.hasRoute<GrupoRotas.Inicio>())
-        assertEquals("só o início fica na pilha", 1, pilha().size)
+        assertTexto(R.string.grupo_inicio_comecar_outro)
+        assertEquals("só Meus grupos fica na pilha", listOf("Inicio"), pilha())
     }
 
     @Test
-    fun a_pilha_depois_do_sorteio_nao_guarda_a_montagem_do_grupo() {
-        abrir()
-        clicar(R.string.esqueleto_inicio_novo_grupo)
-        clicar(R.string.esqueleto_novo_grupo_continuar)
-        clicar(R.string.esqueleto_participantes_sortear)
+    fun a_pilha_depois_do_sorteio_e_meus_grupos_grupo_passagem() {
+        montarESortear()
 
-        assertEquals(listOf("Inicio", "Passagem"), pilha())
+        assertEquals(listOf("Inicio", "Participantes", "Passagem"), pilha())
+        val grupoId = navController.currentBackStackEntry!!.toRoute<RevelacaoRotas.Passagem>().grupoId
+        val grupo = navController.getBackStackEntry<GrupoRotas.Participantes>().toRoute<GrupoRotas.Participantes>()
+        assertEquals(grupoId, grupo.grupoId)
+    }
+
+    @Test
+    fun voltar_da_passagem_leva_ao_grupo_sorteado_e_dele_a_meus_grupos() {
+        montarESortear()
+
+        voltar()
+        assertTrue(navController.currentDestination!!.hasRoute<GrupoRotas.Participantes>())
+        assertTexto(R.string.grupo_sorteio_feito)
+        assertTexto(R.string.grupo_comecar_passagem)
+
+        voltar()
+        assertTrue(navController.currentDestination!!.hasRoute<GrupoRotas.Inicio>())
+        assertTexto(R.string.grupo_inicio_comecar_outro)
+    }
+
+    @Test
+    fun novo_grupo_substitui_a_si_mesmo_pelo_grupo_na_pilha() {
+        abrir()
+        criarOGrupo()
+        assertEquals(listOf("Inicio", "Participantes"), pilha())
+        compose.onNodeWithText(texto(R.string.grupo_vazio_titulo)).assertExists()
+    }
+
+    @Test
+    fun novo_grupo_com_texto_pergunta_antes_de_descartar_e_sem_texto_fecha() {
+        abrir()
+        clicar(R.string.grupo_inicio_criar)
+        voltar()
+        assertTrue("sem texto o Voltar fecha", navController.currentDestination!!.hasRoute<GrupoRotas.Inicio>())
+
+        clicar(R.string.grupo_inicio_criar)
+        digitarNoCampo("Firma")
+        voltar()
+        assertTexto(R.string.grupo_descartar_titulo)
+        assertTrue(navController.currentDestination!!.hasRoute<GrupoRotas.NovoGrupo>())
+
+        clicar(R.string.grupo_descartar_continuar)
+        assertTrue(navController.currentDestination!!.hasRoute<GrupoRotas.NovoGrupo>())
+
+        voltar()
+        clicar(R.string.grupo_descartar_confirmar)
+        assertTrue(navController.currentDestination!!.hasRoute<GrupoRotas.Inicio>())
+        assertTexto(R.string.grupo_inicio_criar)
+    }
+
+    @Test
+    fun comecar_outro_grupo_apaga_o_grupo_e_abre_o_novo_grupo() {
+        val container = containerComGrupo("pendentes")
+        abrir(container)
+        voltar() // a abertura levou à Passagem; Voltar → Grupo → Meus grupos
+        voltar()
+        clicar(R.string.grupo_inicio_comecar_outro)
+        assertTexto(R.string.grupo_outro_titulo)
+        compose.onNode(hasText(texto(R.string.grupo_outro_confirmar)) and hasAnyAncestor(isDialog())).performClick()
+        compose.waitForIdle()
+
+        assertTrue(navController.currentDestination!!.hasRoute<GrupoRotas.NovoGrupo>())
+        assertTrue(runBlocking { container.grupo.repositorio.observarGrupos().first() }.isEmpty())
+    }
+
+    @Test
+    fun abertura_a_frio_com_grupo_montando_vai_ao_grupo() {
+        abrir(containerComGrupo("montando"))
+        assertEquals(listOf("Inicio", "Participantes"), pilha())
+        assertEquals(1, aberturasResolvidas)
+    }
+
+    @Test
+    fun abertura_a_frio_com_sorteio_e_pendentes_vai_a_passagem_com_o_grupo_na_pilha() {
+        abrir(containerComGrupo("pendentes"))
+        assertEquals(listOf("Inicio", "Participantes", "Passagem"), pilha())
+        assertTexto(R.string.esqueleto_passagem_titulo)
+    }
+
+    @Test
+    fun abertura_a_frio_com_grupo_concluido_cai_em_meus_grupos() {
+        abrir(containerComGrupo("concluido"))
+        assertEquals(listOf("Inicio"), pilha())
+        assertTexto(R.string.grupo_inicio_comecar_outro)
+        compose.onNodeWithContentDescription("Família 2026, 3 pessoas, concluído").assertExists()
     }
 
     @Test
     fun voltar_da_vez_concluida_nunca_reabre_a_vez() {
-        abrir()
-        clicar(R.string.esqueleto_inicio_novo_grupo)
-        clicar(R.string.esqueleto_novo_grupo_continuar)
-        clicar(R.string.esqueleto_participantes_sortear)
+        montarESortear()
         clicar(R.string.esqueleto_passagem_vez)
         clicar(R.string.esqueleto_vez_concluir)
 
@@ -131,12 +267,14 @@ class AppNavHostTest {
     @Test
     fun so_a_vez_fica_em_tela_segura() {
         abrir()
-        assertFalse("Inicio", janelaSegura)
-        clicar(R.string.esqueleto_inicio_novo_grupo)
+        assertFalse("Meus grupos", janelaSegura)
+        clicar(R.string.grupo_inicio_criar)
         assertFalse("NovoGrupo", janelaSegura)
-        clicar(R.string.esqueleto_novo_grupo_continuar)
-        assertFalse("Participantes", janelaSegura)
-        clicar(R.string.esqueleto_participantes_sortear)
+        digitarNoCampo("Família 2026")
+        clicar(R.string.grupo_novo_criar)
+        assertFalse("Grupo", janelaSegura)
+        adicionar("Ana", "Beto", "Carla Souza")
+        sortearConfirmando()
         assertFalse("Passagem", janelaSegura)
 
         clicar(R.string.esqueleto_passagem_vez)
@@ -154,7 +292,7 @@ class AppNavHostTest {
 
         abrir()
 
-        assertTitulo(R.string.esqueleto_inicio_titulo)
+        assertTexto(R.string.grupo_inicio_criar)
         assertTrue(navController.currentDestination!!.hasRoute<GrupoRotas.Inicio>())
         assertFalse("a Vez não abriu: sem FLAG_SECURE de uma tela secreta", janelaSegura)
         assertEquals(listOf("Inicio"), pilha())
@@ -169,6 +307,15 @@ class AppNavHostTest {
         assertNull("nenhuma atividade foi iniciada", shadowOf(compose.activity).peekNextStartedActivity())
         assertFalse(compose.activity.isFinishing)
         assertTrue(navController.currentDestination!!.hasRoute<GrupoRotas.Inicio>())
+    }
+
+    @Test
+    fun o_botao_de_voltar_da_barra_do_grupo_leva_a_meus_grupos() {
+        abrir(containerComGrupo("montando"))
+        compose.onNodeWithContentDescription(texto(R.string.ds_voltar)).performClick()
+        compose.waitForIdle()
+        assertTrue(navController.currentDestination!!.hasRoute<GrupoRotas.Inicio>())
+        assertTrue(compose.onAllNodes(hasContentDescription(texto(R.string.ds_voltar))).fetchSemanticsNodes().isEmpty())
     }
 
     /**
@@ -192,7 +339,7 @@ class AppNavHostTest {
     private fun idsDoCaminhoAteAVez(): IntArray {
         val apoio = NavHostController(compose.activity).apply { navigatorProvider.addNavigator(ComposeNavigator()) }
         val grafo = apoio.createGraph(startDestination = GrupoRotas.Inicio) {
-            grupoGraph(navController = apoio, onSorteado = {})
+            grupoGraph(navController = apoio, modulo = containerDeTeste().grupo, onAbrirPassagem = {})
             revelacaoGraph(navController = apoio, onRevelacaoConcluida = {})
         }
         return intArrayOf(grafo.id, grafo.first { it.hasRoute<RevelacaoRotas.Vez>() }.id)

@@ -51,7 +51,8 @@ private fun coresDoBanner(tom: AmigoBannerTom): CoresDoBanner {
  * ícone de 20 dp, [texto] em `bodySmall` `on-{tom}-container`, raio `md`, padding 12/16 e a [acao] textual de 48 dp.
  * O ícone é decorativo: o texto diz o mesmo que a cor. Com [anunciar] (quando aparece por um evento, como uma falha
  * ao salvar)
- * vira região viva educada para o leitor de tela. Com a fonte a partir de 130 % a ação desce para baixo do texto.
+ * vira região viva educada para o leitor de tela. A [acao] fica sempre embaixo do texto, à direita, como no protótipo
+ * (`banner__act`): o texto usa a largura toda do banner em vez de ser espremido numa coluna ao lado do botão.
  */
 @Suppress("LongParameterList") // TASK-010: API de componente Compose, todos os parametros nomeados e com padrao.
 @Composable
@@ -73,7 +74,6 @@ fun InlineBanner(
         color = cores.container,
         contentColor = cores.conteudo,
     ) {
-        val empilhar = fonteGrande()
         Column(
             modifier = Modifier.padding(horizontal = espacamento.s4, vertical = espacamento.s3),
             horizontalAlignment = Alignment.End,
@@ -89,9 +89,8 @@ fun InlineBanner(
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.bodySmall,
                 )
-                if (acao != null && !empilhar) AcaoDoBanner(acao)
             }
-            if (acao != null && empilhar) AcaoDoBanner(acao)
+            if (acao != null) AcaoDoBanner(acao)
         }
     }
 }

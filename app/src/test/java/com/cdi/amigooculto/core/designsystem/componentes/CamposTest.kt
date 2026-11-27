@@ -20,7 +20,9 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -145,5 +147,36 @@ class CamposTest {
         compose.onNode(hasSetTextAction()).assertTextContains("Ana")
         val config = compose.onNode(hasSetTextAction()).fetchSemanticsNode().config
         assertEquals("Já existe uma Ana neste grupo.", config[SemanticsProperties.Error])
+    }
+
+    @Test
+    fun selecionar_tudo_na_entrada_abre_com_o_texto_selecionado_e_digitar_substitui() {
+        var valor by mutableStateOf("Ana")
+        compose.setContent {
+            AmigoOcultoTheme(escuro = false) {
+                AmigoTextField(valor = valor, aoMudar = { valor = it }, rotulo = "Nome", selecionarTudoNaEntrada = true)
+            }
+        }
+        val campo = compose.onNode(hasSetTextAction())
+        assertEquals(TextRange(0, 3), campo.fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange])
+
+        campo.performTextInput("Bia")
+        compose.waitForIdle()
+        assertEquals("Bia", valor)
+        // Depois de digitar a seleção é da pessoa: o cursor fica no fim e o texto seguinte não substitui nada.
+        assertEquals(TextRange(3), campo.fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange])
+        campo.performTextInput("s")
+        compose.waitForIdle()
+        assertEquals("Bias", valor)
+    }
+
+    @Test
+    fun sem_o_modo_o_campo_nao_abre_com_selecao() {
+        compose.setContent {
+            AmigoOcultoTheme(escuro = false) { AmigoTextField(valor = "Ana", aoMudar = {}, rotulo = "Nome") }
+        }
+        val config = compose.onNode(hasSetTextAction()).fetchSemanticsNode().config
+        val selecao = config[SemanticsProperties.TextSelectionRange]
+        assertTrue("sem o modo nada vem selecionado: $selecao", selecao.collapsed)
     }
 }

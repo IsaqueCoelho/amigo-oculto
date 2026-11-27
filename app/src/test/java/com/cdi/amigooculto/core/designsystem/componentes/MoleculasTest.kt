@@ -244,4 +244,26 @@ class MoleculasTest {
         assertEquals(1, cliques)
         assertTrue(compose.onAllNodes(hasText("Não deu para sortear.")).fetchSemanticsNodes().isNotEmpty())
     }
+
+    @Test
+    fun banner_com_acao_poe_a_acao_embaixo_do_texto_e_o_texto_na_largura_toda() {
+        val frase = "Não deu para guardar a última mudança. Confira se o aparelho tem espaço."
+        compose.setContent {
+            AmigoOcultoTheme(escuro = false) {
+                InlineBanner(
+                    tom = AmigoBannerTom.Erro,
+                    texto = frase,
+                    acao = AmigoBannerAcao("Tentar de novo") {},
+                    modifier = Modifier.testTag("banner"),
+                )
+            }
+        }
+        val banner = compose.onNodeWithTag("banner").getUnclippedBoundsInRoot()
+        val texto = compose.onNodeWithText(frase).getUnclippedBoundsInRoot()
+        val acao = compose.onNodeWithText("Tentar de novo").getUnclippedBoundsInRoot()
+        // Protótipo (`banner__act`): a ação vai embaixo do texto, à direita; o texto usa a largura toda do banner.
+        assertTrue("a ação fica embaixo do texto: ${acao.top} contra ${texto.bottom}", acao.top >= texto.bottom)
+        assertTrue("a ação fica à direita do banner", acao.right > banner.right - 32.dp)
+        assertTrue("o texto não é espremido ao lado do botão: ${texto.width}", texto.width > banner.width * 0.75f)
+    }
 }
