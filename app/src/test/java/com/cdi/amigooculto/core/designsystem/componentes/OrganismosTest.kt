@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.click
@@ -73,7 +74,9 @@ class OrganismosTest {
     }
 
     /** O cartão sozinho, na janela principal e com o teclado como modo de entrada (no toque, botão não recebe foco). */
-    private fun corpoDestrutivo() {
+    private fun corpoDestrutivo() = corpoDoDialogo(destrutivo = true, rotuloCancelar = "Cancelar")
+
+    private fun corpoDoDialogo(destrutivo: Boolean, rotuloCancelar: String?) {
         compose.setContent {
             val modoDeEntrada = LocalInputModeManager.current
             remember { modoDeEntrada.requestInputMode(InputMode.Keyboard) }
@@ -83,10 +86,10 @@ class OrganismosTest {
                     corpo = "Os 7 nomes e o sorteio somem deste aparelho. Não dá para desfazer.",
                     rotuloConfirmar = "Apagar grupo",
                     aoConfirmar = {},
-                    rotuloCancelar = "Cancelar",
+                    rotuloCancelar = rotuloCancelar,
                     aoCancelar = {},
                     modifier = Modifier,
-                    destrutivo = true,
+                    destrutivo = destrutivo,
                     icone = AmigoIcons.Warning,
                 )
             }
@@ -99,6 +102,21 @@ class OrganismosTest {
         corpoDestrutivo()
         compose.onNodeWithText("Apagar o grupo Família 2026?").assertIsDisplayed()
         compose.onNodeWithText("Cancelar").assertIsFocused()
+    }
+
+    /** TASK-013: "Sortear agora?" (não destrutivo) abre com o foco na confirmação, "Sortear". */
+    @Test
+    fun dialogo_comum_da_o_foco_inicial_a_confirmacao() {
+        corpoDoDialogo(destrutivo = false, rotuloCancelar = "Revisar")
+        compose.onNodeWithText("Apagar grupo").assertIsFocused()
+    }
+
+    /** TASK-013: "Não deu para sortear" só tem "Entendi": sem "Cancelar", e o foco vai para ela. */
+    @Test
+    fun dialogo_so_com_a_confirmacao_nao_tem_cancelar_e_a_foca() {
+        corpoDoDialogo(destrutivo = false, rotuloCancelar = null)
+        compose.onNodeWithText("Apagar grupo").assertIsFocused()
+        compose.onAllNodesWithText("Cancelar").assertCountEquals(0)
     }
 
     @Test
