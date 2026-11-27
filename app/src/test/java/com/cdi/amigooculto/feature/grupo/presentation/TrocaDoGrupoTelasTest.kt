@@ -113,7 +113,8 @@ class TrocaDoGrupoTelasTest {
 
     @Test
     fun com_data_o_campo_mostra_a_data_curta_com_o_ano_e_o_x_tira_a_data() {
-        montarFormulario(NovoGrupoUiState(campos = CamposDoGrupo(nome = "Família 2026", data = LocalDate.of(2026, 12, 19))))
+        val campos = CamposDoGrupo(nome = "Família 2026", data = LocalDate.of(2026, 12, 19))
+        montarFormulario(NovoGrupoUiState(campos = campos))
 
         texto("Sáb., 19 de dez. de 2026").assertExists()
         compose.onNodeWithContentDescription("Tirar a data").assertHasClickAction().performClick()

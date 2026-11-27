@@ -16,11 +16,7 @@ const val VALOR_MAXIMO_EM_CENTAVOS = 9_999_900L
  * [valorCentavos] são validados e limpos pelo domínio ao criar ou editar o grupo ([validarTroca]); aqui são só
  * o que a pessoa combinou.
  */
-data class Troca(
-    val data: LocalDate? = null,
-    val local: String? = null,
-    val valorCentavos: Long? = null,
-) {
+data class Troca(val data: LocalDate? = null, val local: String? = null, val valorCentavos: Long? = null) {
     /** Nada combinado: não vale guardar. */
     val vazia: Boolean get() = data == null && local == null && valorCentavos == null
 
@@ -62,6 +58,8 @@ sealed interface LeituraDoValor {
     data object Invalido : LeituraDoValor
 }
 
+private const val CENTAVOS_POR_REAL = 100L
+
 private val FORMATO_DO_VALOR = Regex("""^(\d{1,2}\.?\d{3}|\d{1,5})(,(\d{1,2}))?$""")
 
 /**
@@ -71,10 +69,17 @@ private val FORMATO_DO_VALOR = Regex("""^(\d{1,2}\.?\d{3}|\d{1,5})(,(\d{1,2}))?$
  */
 fun lerValorEmReais(texto: String): LeituraDoValor {
     val limpo = texto.filterNot { it.isWhitespace() }
-    if (limpo.isEmpty()) return LeituraDoValor.Vazio
-    val partes = FORMATO_DO_VALOR.matchEntire(limpo)?.groupValues ?: return LeituraDoValor.Invalido
-    val reais = partes[1].replace(".", "").toLong()
-    val centavos = partes[3].padEnd(2, '0').toLong()
-    val total = reais * 100 + centavos
-    return if (total in 1..VALOR_MAXIMO_EM_CENTAVOS) LeituraDoValor.Reais(total) else LeituraDoValor.Invalido
+    val partes = FORMATO_DO_VALOR.matchEntire(limpo)?.groupValues
+    return when {
+        limpo.isEmpty() -> LeituraDoValor.Vazio
+
+        partes == null -> LeituraDoValor.Invalido
+
+        else -> {
+            val reais = partes[1].replace(".", "").toLong()
+            val centavos = partes[3].padEnd(2, '0').toLong()
+            val total = reais * CENTAVOS_POR_REAL + centavos
+            if (total in 1..VALOR_MAXIMO_EM_CENTAVOS) LeituraDoValor.Reais(total) else LeituraDoValor.Invalido
+        }
+    }
 }

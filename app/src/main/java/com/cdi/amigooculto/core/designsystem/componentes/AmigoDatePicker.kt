@@ -4,19 +4,15 @@ import android.content.res.Configuration
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerColors
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
@@ -31,48 +27,11 @@ import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
-import java.util.Locale
-
-/** Localidade e forma do seletor de data (DESIGN.md → adições ao design system). */
-object AmigoDatePickerDefaults {
-    /** Largura fixa do seletor do Material: 7 colunas de 48 dp mais as margens. */
-    const val LARGURA_DO_SELETOR_DP: Int = 360
-
-    /** Folga de cada lado do seletor quando a tela é mais estreita que ele. */
-    const val FOLGA_DA_TELA_DP: Int = 8
-
-    /** O app é só em português do Brasil: a semana começa no domingo e os nomes de mês e dia são os de lá. */
-    val Localidade: Locale = Locale.forLanguageTag("pt-BR")
-
-    /** Cores do seletor a partir do tema: seleção `primary`/`on-primary` e hoje com contorno `primary`. */
-    @Composable
-    fun cores(): DatePickerColors {
-        val esquema = MaterialTheme.colorScheme
-        return DatePickerDefaults.colors(
-            containerColor = AmigoTheme.componentColors.dialogContainer,
-            titleContentColor = esquema.onSurfaceVariant,
-            headlineContentColor = esquema.onSurface,
-            weekdayContentColor = esquema.onSurfaceVariant,
-            subheadContentColor = esquema.onSurfaceVariant,
-            navigationContentColor = esquema.onSurfaceVariant,
-            yearContentColor = esquema.onSurfaceVariant,
-            currentYearContentColor = esquema.primary,
-            selectedYearContentColor = esquema.onPrimary,
-            selectedYearContainerColor = esquema.primary,
-            dayContentColor = esquema.onSurface,
-            disabledDayContentColor = AmigoTheme.colors.disabledContent,
-            selectedDayContentColor = esquema.onPrimary,
-            selectedDayContainerColor = esquema.primary,
-            todayContentColor = esquema.primary,
-            todayDateBorderColor = esquema.primary,
-        )
-    }
-}
 
 /**
  * Seletor de data (organismo do design system): o `DatePickerDialog` do Material com as cores do tema, em português do
  * Brasil (localidade `pt-BR`, semana começando no domingo, textos do próprio seletor em português) e os botões
- * "Cancelar" e "Ok" ([rotuloCancelar], [rotuloConfirmar]). [dataInicial] vem marcada. "Ok" entrega a data marcada a
+ * "Cancelar" e "Ok". [dataInicial] vem marcada. "Ok" entrega a data marcada a
  * [aoConfirmar]; "Cancelar", Voltar e o toque fora chamam [aoCancelar] e não mudam nada; "Ok" sem nenhuma data
  * marcada é o mesmo que cancelar. Entra com fade e escala 0,92 → 1 em `base`; com "Remover animações", só fade.
  *
@@ -85,8 +44,6 @@ fun AmigoDatePicker(
     aoConfirmar: (LocalDate) -> Unit,
     aoCancelar: () -> Unit,
     modifier: Modifier = Modifier,
-    rotuloConfirmar: String = stringResource(R.string.ds_ok),
-    rotuloCancelar: String = stringResource(R.string.ds_cancelar),
 ) {
     EmPortuguesDoBrasil {
         val estado = rememberDatePickerState(initialSelectedDateMillis = dataInicial?.emMilissegundosUtc())
@@ -102,7 +59,7 @@ fun AmigoDatePicker(
             onDismissRequest = aoCancelar,
             confirmButton = {
                 AmigoButton(
-                    texto = rotuloConfirmar,
+                    texto = stringResource(R.string.ds_ok),
                     onClick = {
                         val marcada = estado.selectedDateMillis?.deMilissegundosUtc()
                         if (marcada == null) aoCancelar() else aoConfirmar(marcada)
@@ -118,7 +75,7 @@ fun AmigoDatePicker(
             },
             dismissButton = {
                 AmigoButton(
-                    texto = rotuloCancelar,
+                    texto = stringResource(R.string.ds_cancelar),
                     onClick = aoCancelar,
                     variante = AmigoButtonVariant.Texto,
                     tamanho = AmigoButtonSize.M,
@@ -143,8 +100,8 @@ fun AmigoDatePicker(
 
 /**
  * O seletor do Material tem 360 dp de largura fixa e uma tela de 320 dp o cortaria dos dois lados (a coluna do domingo
- * e a do sábado ficariam pela metade). Em tela mais estreita ele encolhe, inteiro, até caber com uma folga de cada lado;
- * o toque acompanha o desenho porque a escala é da própria camada.
+ * e a do sábado ficariam pela metade). Em tela mais estreita ele encolhe, inteiro, até caber com uma folga de cada
+ * lado; o toque acompanha o desenho porque a escala é da própria camada.
  */
 @Composable
 private fun escalaParaCaberNaTela(): Float {

@@ -509,7 +509,9 @@ class TelasDaRevelacaoTest {
         compose.onNodeWithText("Sábado, 20 de dezembro", useUnmergedTree = true).assertExists()
         compose.onNodeWithText("Casa da vó", useUnmergedTree = true).assertExists()
         compose.onNodeWithText("R$ 50", useUnmergedTree = true).assertExists()
-        val resumo = compose.onNodeWithContentDescription("Troca: sábado, 20 de dezembro, Casa da vó, valor sugerido R$ 50.")
+        val resumo = compose.onNodeWithContentDescription(
+            "Troca: sábado, 20 de dezembro, Casa da vó, valor sugerido R$ 50.",
+        )
         resumo.assertHasNoClickAction()
         // Só a troca: nenhum participante, nenhum par (E2).
         texto("Você tirou").assertDoesNotExist()
@@ -523,10 +525,13 @@ class TelasDaRevelacaoTest {
     @Test
     fun fim_com_troca_so_de_valor_mostra_so_a_linha_do_valor() {
         bancada.montar {
-            FimScreen(
-                FimUiState(carregando = false, nomeDoGrupo = "Família 2026", total = 7, troca = Troca(valorCentavos = 4_990L)),
-                {},
+            val estado = FimUiState(
+                carregando = false,
+                nomeDoGrupo = "Família 2026",
+                total = 7,
+                troca = Troca(valorCentavos = 4_990L),
             )
+            FimScreen(estado, {})
         }
 
         compose.onNodeWithText("R$ 49,90", useUnmergedTree = true).assertExists()

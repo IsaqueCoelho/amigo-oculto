@@ -18,6 +18,7 @@ internal fun GrupoCompleto.editarGrupo(nome: String, troca: Troca?, agora: Long)
     val normalizado = NomeNormalizado.de(nome) ?: return Alteracao.Recusar(ErroGrupo.NomeVazio)
     return when (val validada = validarTroca(troca)) {
         is ResultadoGrupo.Erro -> Alteracao.Recusar(validada.erro)
+
         is ResultadoGrupo.Ok -> Alteracao.Aplicar(
             copy(nome = normalizado.texto, troca = validada.valor, atualizadoEm = agora),
             Unit,

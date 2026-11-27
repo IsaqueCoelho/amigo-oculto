@@ -11,20 +11,23 @@ class CriarGrupo(
 ) {
     suspend operator fun invoke(nome: String, troca: Troca? = null): ResultadoGrupo<String> {
         val normalizado = NomeNormalizado.de(nome) ?: return ResultadoGrupo.Erro(ErroGrupo.NomeVazio)
-        val validada = when (val resultado = validarTroca(troca)) {
-            is ResultadoGrupo.Ok -> resultado.valor
-            is ResultadoGrupo.Erro -> return resultado
+        return when (val validada = validarTroca(troca)) {
+            is ResultadoGrupo.Erro -> validada
+            is ResultadoGrupo.Ok -> gravar(normalizado.texto, validada.valor)
         }
+    }
+
+    private suspend fun gravar(nome: String, troca: Troca?): ResultadoGrupo<String> {
         val agora = relogio.agora()
         val grupo = GrupoCompleto(
             id = geradorDeId.novo(),
-            nome = normalizado.texto,
+            nome = nome,
             criadoEm = agora,
             atualizadoEm = agora,
             participantes = emptyList(),
             restricoes = emptyList(),
             sorteio = null,
-            troca = validada,
+            troca = troca,
         )
         return when (val resultado = repositorio.criar(grupo)) {
             is ResultadoGrupo.Ok -> ResultadoGrupo.Ok(grupo.id)

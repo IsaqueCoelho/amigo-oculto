@@ -13,6 +13,10 @@ import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
 import com.cdi.amigooculto.core.ui.FormatosPtBr
 import java.time.LocalDate
 
+/** Os valores de exemplo das galerias, em centavos: R$ 49,90 e R$ 1.200. */
+private const val VALOR_DE_EXEMPLO = 4_990L
+private const val VALOR_ALTO_DE_EXEMPLO = 120_000L
+
 /** O sábado de exemplo das galerias: 20 de dezembro de 2025. */
 private val SABADO_DA_TROCA: LocalDate = LocalDate.of(2025, 12, 20)
 
@@ -23,11 +27,11 @@ internal fun GaleriaDeTroca() {
         TrocaResumo(
             data = FormatosPtBr.dataCurta(SABADO_DA_TROCA),
             local = "Casa da vó",
-            valor = FormatosPtBr.valor(4_990L),
+            valor = FormatosPtBr.valor(VALOR_DE_EXEMPLO),
             descricao = descricaoDaTroca(
                 FormatosPtBr.dataLongaParaFala(SABADO_DA_TROCA),
                 "Casa da vó",
-                FormatosPtBr.valor(4_990L),
+                FormatosPtBr.valor(VALOR_DE_EXEMPLO),
                 editavel = true,
             ),
             aoClicar = {},
@@ -42,11 +46,11 @@ internal fun GaleriaDeTroca() {
         TrocaResumo(
             data = FormatosPtBr.dataLonga(SABADO_DA_TROCA),
             local = "Casa da vó",
-            valor = FormatosPtBr.valor(120_000L),
+            valor = FormatosPtBr.valor(VALOR_ALTO_DE_EXEMPLO),
             descricao = descricaoDaTroca(
                 FormatosPtBr.dataLongaParaFala(SABADO_DA_TROCA),
                 "Casa da vó",
-                FormatosPtBr.valor(120_000L),
+                FormatosPtBr.valor(VALOR_ALTO_DE_EXEMPLO),
                 editavel = false,
             ),
         )

@@ -226,7 +226,7 @@ class NovoGrupoViewModel(
 
     // --- Sair ---
 
-    /** ✕ ou Voltar com algo escrito (ou, em editar, mudado): pergunta antes de descartar. Devolve `true` se pode sair. */
+    /** ✕ ou Voltar com algo escrito (ou mudado, ao editar): pergunta antes de descartar. `true` = pode sair. */
     fun pedirSaida(): Boolean {
         if (!_estado.value.haAlgoParaDescartar) return true
         _estado.update { it.copy(confirmarDescarte = true) }

@@ -138,11 +138,7 @@ class CamposDaTrocaTest {
 
     // --- AmigoPickerField ---
 
-    private fun campoDeData(
-        valor: String,
-        aoAbrir: () -> Unit = {},
-        aoLimpar: (() -> Unit)? = {},
-    ) {
+    private fun campoDeData(valor: String, aoAbrir: () -> Unit = {}, aoLimpar: (() -> Unit)? = {}) {
         compose.setContent {
             AmigoOcultoTheme(escuro = false) {
                 AmigoPickerField(
@@ -214,7 +210,7 @@ class CamposDaTrocaTest {
     }
 
     @Test
-    @Config(qualifiers = "w320dp-h1400dp-xhdpi", fontScale = 2f) // 320 dp de largura; alta, para os cinco campos caberem
+    @Config(qualifiers = "w320dp-h1400dp-xhdpi", fontScale = 2f) // 320 dp de largura; alta: cinco campos cabem
     fun campos_da_troca_a_200_por_cento_em_320dp_nao_cortam_texto() {
         galeria(CAPTURAS_FONTE_GRANDE)
     }

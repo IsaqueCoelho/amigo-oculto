@@ -2,9 +2,9 @@ package com.cdi.amigooculto.core.designsystem.componentes
 
 import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
@@ -68,7 +68,9 @@ class TrocaMenuEDataTest {
         tocaveis.assertCountEquals(2)
         tocaveis[0].assertHasClickAction()
         tocaveis[1].assertHasClickAction()
-        val leitura = compose.onNode(hasContentDescription("Troca: sábado, 20 de dezembro, Casa da vó, valor sugerido R$ 1.200."))
+        val leitura = compose.onNode(
+            hasContentDescription("Troca: sábado, 20 de dezembro, Casa da vó, valor sugerido R$ 1.200."),
+        )
         leitura.assertHasNoClickAction()
     }
 
@@ -88,7 +90,13 @@ class TrocaMenuEDataTest {
     fun clicar_no_resumo_chama_aoClicar_uma_vez() {
         var cliques = 0
         noTema {
-            TrocaResumo(data = "Sáb., 20 de dez.", local = null, valor = null, descricao = "troca", aoClicar = { cliques++ })
+            TrocaResumo(
+                data = "Sáb., 20 de dez.",
+                local = null,
+                valor = null,
+                descricao = "troca",
+                aoClicar = { cliques++ },
+            )
         }
 
         compose.onNodeWithContentDescription("troca").performClick()
@@ -218,7 +226,8 @@ class TrocaMenuEDataTest {
 
     private fun menuComUmItem(destrutivo: Boolean) {
         noTema {
-            OverflowMenu(itens = listOf(ItemDoMenu("Apagar grupo", AmigoIcons.Delete, aoClicar = {}, destrutivo = destrutivo)))
+            val apagar = ItemDoMenu("Apagar grupo", AmigoIcons.Delete, aoClicar = {}, destrutivo = destrutivo)
+            OverflowMenu(itens = listOf(apagar))
         }
         compose.onNodeWithContentDescription("Mais opções").performClick()
         compose.onNodeWithText("Apagar grupo").assertIsDisplayed()
@@ -229,7 +238,8 @@ class TrocaMenuEDataTest {
         menuComUmItem(destrutivo = true)
 
         // O menu é outra janela: só a captura da tela inteira o enxerga.
-        assertTrue("texto e ícone em error", contem(telaParaBitmap(temporarios.novaCaptura()), AmigoLightColors.error.toArgb()))
+        val captura = telaParaBitmap(temporarios.novaCaptura())
+        assertTrue("texto e ícone em error", contem(captura, AmigoLightColors.error.toArgb()))
     }
 
     @Test
@@ -287,8 +297,18 @@ class TrocaMenuEDataTest {
         compose.onNodeWithText("Cancelar").assertIsDisplayed()
         compose.onNodeWithText("Ok").assertIsDisplayed()
         compose.onNodeWithText("dezembro de 2025").assertIsDisplayed()
-        val dias = listOf("domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado")
-        val esquerda = dias.map { compose.onNode(hasContentDescription(it), useUnmergedTree = true).getBoundsInRoot().left }
+        val dias = listOf(
+            "domingo",
+            "segunda-feira",
+            "terça-feira",
+            "quarta-feira",
+            "quinta-feira",
+            "sexta-feira",
+            "sábado",
+        )
+        val esquerda = dias.map { dia ->
+            compose.onNode(hasContentDescription(dia), useUnmergedTree = true).getBoundsInRoot().left
+        }
         assertEquals("a semana começa no domingo, da esquerda para a direita", esquerda.sorted(), esquerda)
     }
 

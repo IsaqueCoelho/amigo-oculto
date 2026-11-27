@@ -18,16 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.cdi.amigooculto.R
 import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
-
-/** Medidas do resumo da troca (DESIGN.md → adições ao design system). */
-object TrocaResumoDefaults {
-    /** Tamanho dos ícones das linhas: 20 dp. */
-    val TamanhoDoIcone: Dp = 20.dp
-}
 
 /**
  * Resumo da troca (organismo do design system, DESIGN.md → adições): até 3 linhas de ícone de 20 dp + `bodyMedium`
