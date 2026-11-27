@@ -16,7 +16,8 @@ class VarreduraDosComponentesTest {
 
     @Test
     fun a_varredura_enxerga_os_componentes() {
-        assertTrue("achou ${fontes.size} arquivos", fontes.count { it.first.startsWith("core/designsystem/componentes/") } >= 13)
+        val componentes = fontes.count { it.first.startsWith("core/designsystem/componentes/") }
+        assertTrue("achou $componentes arquivos de componentes", componentes >= 13)
     }
 
     @Test
@@ -27,9 +28,8 @@ class VarreduraDosComponentesTest {
 
     @Test
     fun nenhum_componente_define_autofill_nem_content_type() {
-        val achados = fontes
-            .filter { Regex("""\bcontentType\b|\bautofill\b|AutofillType""", RegexOption.IGNORE_CASE).containsMatchIn(it.second) }
-            .map { it.first }
+        val autofill = Regex("""\bcontentType\b|\bautofill\b|AutofillType""", RegexOption.IGNORE_CASE)
+        val achados = fontes.filter { autofill.containsMatchIn(it.second) }.map { it.first }
         assertEquals("autofill em componente (D3): $achados", emptyList<String>(), achados)
     }
 

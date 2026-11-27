@@ -10,7 +10,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.test.core.app.ApplicationProvider
 import com.cdi.amigooculto.core.designsystem.theme.AmigoOcultoTheme
@@ -36,7 +35,8 @@ class MovimentoReduzidoTest {
 
     private fun removerAnimacoes(ligado: Boolean) {
         val contexto = ApplicationProvider.getApplicationContext<Application>()
-        Settings.Global.putFloat(contexto.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, if (ligado) 0f else 1f)
+        val escala = if (ligado) 0f else 1f
+        Settings.Global.putFloat(contexto.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, escala)
     }
 
     private fun larguraDoBotaoPressionado(): Dp {
@@ -96,7 +96,10 @@ class MovimentoReduzidoTest {
     fun dialogo_entra_com_escala_com_animacoes() {
         removerAnimacoes(false)
         val diferenca = larguraDoTituloNaEntrada()
-        assertTrue("na entrada o diálogo ainda está menor que o final (escala 0,92 → 1): $diferenca", diferenca.value < -1f)
+        assertTrue(
+            "na entrada o diálogo ainda está menor que o final (escala 0,92 → 1): $diferenca",
+            diferenca.value < -1f,
+        )
     }
 
     @Test

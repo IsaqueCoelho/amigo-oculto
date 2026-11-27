@@ -15,7 +15,8 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -34,7 +35,7 @@ import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
 @Composable
 fun AmigoSheet(aoFechar: () -> Unit, modifier: Modifier = Modifier, conteudo: @Composable ColumnScope.() -> Unit) {
     val c = AmigoTheme.componentColors
-    val alturaDaTela = LocalConfiguration.current.screenHeightDp.dp
+    val alturaDaTela = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
     ModalBottomSheet(
         onDismissRequest = aoFechar,
         modifier = modifier.heightIn(max = alturaDaTela * AmigoSheetDefaults.ALTURA_MAXIMA),

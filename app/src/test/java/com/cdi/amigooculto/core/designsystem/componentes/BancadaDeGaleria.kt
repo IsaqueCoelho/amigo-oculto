@@ -4,17 +4,17 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -81,7 +81,10 @@ internal class BancadaDeGaleria(private val compose: ComposeContentTestRule) {
         compose.mainClock.advanceTimeBy(ESPERA_DA_GALERIA_MS)
     }
 
-    /** Percorre as quatro configurações: captura `<componente>-<config>.png` e depois [verificar] (a imagem fica mesmo se falhar). */
+    /**
+     * Percorre as quatro configurações: captura `<componente>-<config>.png` e depois [verificar] (a imagem fica
+     * mesmo se falhar).
+     */
     fun percorrer(
         componente: String,
         alvo: () -> SemanticsNodeInteraction = { compose.onNodeWithTag(TAG_DA_GALERIA) },

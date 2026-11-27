@@ -218,7 +218,7 @@ private fun Modifier.estiloDoBotao(
     val altura = if (cheio) AmigoTheme.layout.buttonHeight else AmigoTheme.layout.buttonHeightCompact
     return this
         .then(if (cheio) Modifier.fillMaxWidth() else Modifier)
-        .then(if (brilho && AmigoTheme.escuro) brilhoDoBotao() else Modifier)
+        .then(if (brilho && AmigoTheme.escuro) Modifier.brilhoDoBotao() else Modifier)
         .graphicsLayer {
             scaleX = escala
             scaleY = escala
@@ -293,7 +293,7 @@ private fun CorpoDoBotao(
 }
 
 @Composable
-private fun brilhoDoBotao(): Modifier = Modifier.brilhoDeCaixa(
+private fun Modifier.brilhoDoBotao(): Modifier = brilhoDeCaixa(
     glow = AmigoTheme.glow,
     nivel = AmigoTheme.glow.soft,
     cor = AmigoTheme.componentColors.buttonPrimaryGlow,

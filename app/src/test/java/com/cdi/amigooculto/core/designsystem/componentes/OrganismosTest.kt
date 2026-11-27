@@ -10,12 +10,12 @@ import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import com.cdi.amigooculto.core.designsystem.theme.AmigoLightColors
@@ -61,7 +61,7 @@ class OrganismosTest {
         compose.waitForIdle()
     }
 
-    /** O cartão sozinho, na janela principal e com o teclado como modo de entrada (no toque, botões não recebem foco). */
+    /** O cartão sozinho, na janela principal e com o teclado como modo de entrada (no toque, botão não recebe foco). */
     private fun corpoDestrutivo() {
         compose.setContent {
             val modoDeEntrada = LocalInputModeManager.current
@@ -96,7 +96,10 @@ class OrganismosTest {
         val imagem = compose.onNodeWithText("Apagar grupo").paraBitmap(temporarios.novaCaptura())
         // Um pixel do container (perto da borda esquerda, longe do rótulo) tem a cor `error` do tema claro.
         val container = imagem.getPixel(imagem.width / BORDA, imagem.height / 2)
-        assertTrue("container do Perigo = error: ${container.toString(16)}", perto(container, AmigoLightColors.error.toArgb()))
+        assertTrue(
+            "container do Perigo = error: ${container.toString(16)}",
+            perto(container, AmigoLightColors.error.toArgb()),
+        )
         // O rótulo é `on-error`: existe ao menos um pixel dessa cor no botão.
         assertTrue("rótulo em on-error", contem(imagem, AmigoLightColors.onError.toArgb()))
     }
