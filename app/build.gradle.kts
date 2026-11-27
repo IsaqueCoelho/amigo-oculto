@@ -37,6 +37,17 @@ android {
         compose = true
     }
 
+    lint {
+        warningsAsErrors = true
+        abortOnError = true
+        checkDependencies = true
+        baseline = file("lint-baseline.xml")
+        // TASK-006: estas checagens consultam o Maven/Gradle na rede e reprovam o build
+        // quando sai uma versao nova, quebrando a reprodutibilidade; as versoes sao
+        // fixadas no catalogo e atualizadas por task de devops. Nenhuma e de seguranca.
+        disable += setOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable")
+    }
+
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
