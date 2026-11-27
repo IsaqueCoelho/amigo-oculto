@@ -68,8 +68,9 @@ internal fun GaleriaDeRaspadinha(gravando: Boolean = false, revelada: Boolean = 
     }
 }
 
+/** O conteúdo da tela 9 depois de revelar ("Você tirou" + o nome em `revealName`), com o nome fictício da galeria. */
 @Composable
-private fun ConteudoFicticioDaGaleria() {
+internal fun ConteudoFicticioDaGaleria() {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = "Você tirou",

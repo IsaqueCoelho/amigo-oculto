@@ -30,7 +30,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
 import kotlin.math.sin
 
@@ -111,7 +110,7 @@ private fun RotuloDaPelicula(
     cor: Color,
     hint: State<Float>,
 ) {
-    val deslocamento = with(LocalDensity.current) { HINT_DISTANCE.dp.toPx() }
+    val deslocamento = with(LocalDensity.current) { ScratchCardDefaults.HintDistance.toPx() }
     Column(
         modifier = Modifier.padding(horizontal = AmigoTheme.spacing.s4),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -134,7 +133,7 @@ private fun RotuloDaPelicula(
                     this.alpha = 1f - ((p - HINT_FADE_START) / (1f - HINT_FADE_START)).coerceIn(0f, 1f)
                 },
                 tint = cor,
-                tamanho = SWIPE_SIZE.dp,
+                tamanho = ScratchCardDefaults.SwipeIconSize,
             )
         }
         Text(
@@ -202,9 +201,7 @@ private fun ondas(largura: Float, altura: Float, densidade: Float): Path {
 private fun onda(x: Float, y: Float, densidade: Float): Float =
     sin(x / densidade / WAVE_LENGTH + y / densidade / WAVE_SPACING * WAVE_PHASE) * WAVE_AMPLITUDE * densidade
 
-private const val HINT_DISTANCE = 40
 private const val HINT_FADE_START = 0.85f
-private const val SWIPE_SIZE = 32
 private const val SHEEN_MIDDLE = 0.5f
 private const val WAVE_ALPHA = 0.08f
 private const val WAVE_STROKE = 6f

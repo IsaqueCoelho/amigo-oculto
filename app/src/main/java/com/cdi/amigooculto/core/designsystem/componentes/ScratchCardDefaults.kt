@@ -11,6 +11,12 @@ object ScratchCardDefaults {
     /** Raio do entalhe semicircular de cada lateral do bilhete. */
     val Notch: Dp = 10.dp
 
+    /** Tamanho do ícone `swipe` da película (DS §5.3, tela 9). */
+    val SwipeIconSize: Dp = 32.dp
+
+    /** Distância que o ícone percorre em cada ciclo da dica de raspar. */
+    val HintDistance: Dp = 40.dp
+
     /** Atraso (ms) do indicador "Só um instante…", como o "carregando" do botão. */
     const val WAIT_DELAY_MS: Long = 150L
 

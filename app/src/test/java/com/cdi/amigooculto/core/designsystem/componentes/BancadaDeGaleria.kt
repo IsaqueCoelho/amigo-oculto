@@ -97,16 +97,18 @@ internal class BancadaDeGaleria(private val compose: ComposeContentTestRule) {
 
     /**
      * Percorre as quatro configurações: captura `<componente>-<config>.png` e depois [verificar] (a imagem fica
-     * mesmo se falhar).
+     * mesmo se falhar). [avancarAntesDeCapturarMs] move o relógio antes de cada captura (animações que giram sem fim).
      */
     fun percorrer(
         componente: String,
         configs: List<ConfigDeCaptura> = CAPTURAS,
         alvo: () -> SemanticsNodeInteraction = { compose.onNodeWithTag(TAG_DA_GALERIA) },
+        avancarAntesDeCapturarMs: Long = 0L,
         verificar: (ConfigDeCaptura) -> Unit = {},
     ) {
         configs.forEach { config ->
             usar(config)
+            if (avancarAntesDeCapturarMs > 0L) compose.mainClock.advanceTimeBy(avancarAntesDeCapturarMs)
             alvo().captureRoboImage("$PASTA_DAS_CAPTURAS/$componente-${config.nome}.png")
             verificar(config)
         }

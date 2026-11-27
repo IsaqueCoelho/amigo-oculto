@@ -102,7 +102,8 @@ fun ScratchCard(
         animationSpec = tween(if (AmigoTheme.motion.reduceMotion) AmigoTheme.motion.fade else AmigoTheme.motion.reveal),
         label = "brilhoDoCartao",
     )
-    val forma = remember { BilheteShape(cantos = 24.dp, entalhe = ScratchCardDefaults.Notch) }
+    val raio = AmigoTheme.radius.lg
+    val forma = remember(raio) { BilheteShape(cantos = raio, entalhe = ScratchCardDefaults.Notch) }
     Box(modifier = modifier.widthIn(max = AmigoTheme.layout.raspadinhaMaxWidth).fillMaxWidth()) {
         BrilhoDoCartao(forma, glowAlpha)
         CorpoDoCartao(state, content, ready, forma, animacoes, texts)

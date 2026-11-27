@@ -343,8 +343,10 @@ class ScratchCardTest {
     @Test
     fun capturas_da_pelicula_gravando() {
         val bancada = BancadaDeGaleria(compose)
+        // Com o relógio manual o indicador gira de verdade; no automático a captura o pega parado no quadro 0.
+        compose.mainClock.autoAdvance = false
         bancada.montar { GaleriaDeRaspadinha(gravando = true) }
-        bancada.percorrer("raspadinha-gravando") {
+        bancada.percorrer("raspadinha-gravando", avancarAntesDeCapturarMs = QUADRO_COM_O_ARCO_ABERTO_MS) {
             compose.assertAlvosTocaveis()
             compose.assertTextosInteiros()
         }
@@ -407,6 +409,9 @@ class ScratchCardTest {
         const val MARGEM_PX = 8f
         const val ANIMACAO_MS = 700L
         const val FADE_MS = 120L
+
+        /** O indicador gira sem fim: este avanço o pega com o arco aberto, legível na captura. */
+        const val QUADRO_COM_O_ARCO_ABERTO_MS = 600L
         const val LIMIAR = 6
         const val GRADE = 4
     }

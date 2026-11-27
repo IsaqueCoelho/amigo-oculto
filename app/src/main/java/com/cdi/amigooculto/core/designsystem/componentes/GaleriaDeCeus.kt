@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,7 +46,10 @@ private fun AmostraDeCeu(variant: SkyVariant, palmeiras: Boolean = false, marca:
             palmeiras = palmeiras,
             animateSun = false,
             content = {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(
+                    modifier = Modifier.padding(horizontal = AmigoTheme.spacing.s4),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
                     NeonSign(text = "Sua vez", size = NeonSize.Small, animateEntry = false)
                     Text(
                         text = "Só Carla deve olhar a próxima tela.",

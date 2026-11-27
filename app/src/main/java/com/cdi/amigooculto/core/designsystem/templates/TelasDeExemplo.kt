@@ -15,8 +15,8 @@ import com.cdi.amigooculto.core.designsystem.componentes.AmigoButtonVariant
 import com.cdi.amigooculto.core.designsystem.componentes.AmigoIcon
 import com.cdi.amigooculto.core.designsystem.componentes.AmigoIcons
 import com.cdi.amigooculto.core.designsystem.componentes.AmigoListItem
+import com.cdi.amigooculto.core.designsystem.componentes.ConteudoFicticioDaGaleria
 import com.cdi.amigooculto.core.designsystem.componentes.CountChip
-import com.cdi.amigooculto.core.designsystem.componentes.NOME_FICTICIO_DA_GALERIA
 import com.cdi.amigooculto.core.designsystem.componentes.NeonSign
 import com.cdi.amigooculto.core.designsystem.componentes.NeonSize
 import com.cdi.amigooculto.core.designsystem.componentes.PrivacyNote
@@ -85,7 +85,7 @@ internal fun TelaDePalcoCompactoDeExemplo(revelada: Boolean = false) {
             Box(modifier = Modifier.testTag(MARCA_DA_RASPADINHA_DO_PALCO)) {
                 ScratchCard(
                     content = if (revelada) {
-                        { Text(text = NOME_FICTICIO_DA_GALERIA, color = AmigoTheme.componentColors.raspadinhaName) }
+                        { ConteudoFicticioDaGaleria() }
                     } else {
                         null
                     },
