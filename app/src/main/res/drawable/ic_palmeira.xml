@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TASK-010: arte de linha da galeria do design system (docs/design/TASK-002/index.html), traço 3 dp
+     com pontas redondas; a cor vem do chamador (tint). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="120dp"
+    android:viewportWidth="120"
+    android:viewportHeight="120">
+    <path
+        android:pathData="M86,78V40M86,40c-6,-8 -16,-10 -24,-6M86,40c4,-10 14,-14 22,-10M86,40c-10,-2 -18,4 -20,12M86,40c10,-3 18,2 22,10"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

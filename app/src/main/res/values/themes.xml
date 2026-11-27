@@ -1,4 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.AmigoOculto" parent="android:Theme.Material.Light.NoActionBar" />
+    <!--
+        TASK-010 (DS §9, nota 5): sem Material Components no classpath, o par DayNight sem action bar sao os dois
+        pais do framework, um por qualificador (`values/` claro, `values-night/` escuro). O fundo da janela e o
+        `surface` do tema, para o arranque nao piscar branco; o Compose continua a unica fonte de estilo das telas.
+    -->
+    <style name="Theme.AmigoOculto" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/amigo_surface</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
 </resources>

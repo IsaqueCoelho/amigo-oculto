@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- TASK-010: `surface` do tokens.json (areia.98) para o fundo da janela; o TokensSincronizadosTest confere o hex. -->
+    <color name="amigo_surface">#FFF8F4</color>
+</resources>
