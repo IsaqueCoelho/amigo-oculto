@@ -20,7 +20,8 @@ class PinEPrepararPinTest {
         assertNotNull(Pin.de("2468"))
         assertNotNull(Pin.de("0000"))
         assertNotNull(Pin.de("0123"))
-        for (invalido in listOf("12 4", "١٢٣٤", "١٢34", "12345", "123", "", " ", "abcd", "12a4", "-123", "12.4", "１２３４")) {
+        val invalidos = listOf("12 4", "١٢٣٤", "١٢34", "12345", "123", "", " ", "abcd", "12a4", "-123", "12.4", "１２３４")
+        for (invalido in invalidos) {
             assertNull("\"$invalido\" não é um PIN", Pin.de(invalido))
         }
     }

@@ -67,7 +67,8 @@ class RelogioMonotonicoAndroidTest {
 
         assertEquals(antes.boot, adiante.boot)
         assertEquals(antes.boot, atras.boot)
-        assertTrue("o relógio monotônico nunca anda para trás: ${antes.ms} ${adiante.ms} ${atras.ms}", atras.ms >= antes.ms)
+        val naoAndouParaTras = atras.ms >= antes.ms
+        assertTrue("o relógio monotônico nunca anda para trás: ${antes.ms} ${adiante.ms} ${atras.ms}", naoAndouParaTras)
     }
 
     @Test

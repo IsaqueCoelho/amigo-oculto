@@ -63,7 +63,6 @@ class OrcamentoDoDocumentoTest {
         assertEquals("a conta dos tamanhos não faz sentido", true, todosRevelaram > ninguemRevelou)
     }
 
-
     /**
      * ADR-13 supunha ~150 B por pessoa e 256 KB para 20 × 50 com PIN. Medido (TASK-021): cada PIN custa ~162 B e cada
      * entrada de tentativas ~80 B, e o documento sem PIN já usa ~202 KB; então a ADR só fecha o orçamento de 256 KB com

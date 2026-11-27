@@ -21,8 +21,8 @@ import com.cdi.amigooculto.feature.revelacao.domain.PIN_SENTINELA
 import com.cdi.amigooculto.feature.revelacao.domain.PinPreparado
 import com.cdi.amigooculto.feature.revelacao.domain.PrepararPin
 import com.cdi.amigooculto.feature.revelacao.domain.RelogioMonotonicoFalso
-import com.cdi.amigooculto.feature.revelacao.domain.RevelarAmigo
 import com.cdi.amigooculto.feature.revelacao.domain.ResultadoRever
+import com.cdi.amigooculto.feature.revelacao.domain.RevelarAmigo
 import com.cdi.amigooculto.feature.revelacao.domain.ReverAmigo
 import com.cdi.amigooculto.feature.revelacao.domain.pinDe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -392,10 +392,12 @@ class GrupoRepositoryDataStoreTest {
 
         val bytes = disco.read(arquivo) { readByteArray() }
         for (codificacao in listOf(Charsets.UTF_8, Charsets.UTF_16LE, Charsets.UTF_16BE)) {
-            assertFalse("o PIN está no arquivo em $codificacao", bytes.indexOf(PIN_SENTINELA.toByteArray(codificacao)) >= 0)
+            val achado = bytes.indexOf(PIN_SENTINELA.toByteArray(codificacao))
+            assertFalse("o PIN está no arquivo em $codificacao", achado >= 0)
         }
         val texto = bytes.toString(Charsets.UTF_8)
-        assertTrue("só a credencial persiste", texto.contains(hash) && texto.contains(sal) && texto.contains("\"pins\""))
+        val persistiuACredencial = texto.contains(hash) && texto.contains(sal) && texto.contains("\"pins\"")
+        assertTrue("só a credencial persiste", persistiuACredencial)
     }
 
     @Test
@@ -440,7 +442,8 @@ class GrupoRepositoryDataStoreTest {
         for (rastro in listOf("pins", "tentativas", hash, sal, "pbkdf2")) {
             assertFalse("depois de refazer o arquivo ainda tem «$rastro»", conteudoDoArquivo().contains(rastro))
         }
-        assertEquals(ResultadoRever.NaoEncontrado, ReverAmigo(repositorio, hasherFalso, relogioMonotonico)("g1", "p1", pinDe("1357")))
+        val rever = ReverAmigo(repositorio, hasherFalso, relogioMonotonico)
+        assertEquals(ResultadoRever.NaoEncontrado, rever("g1", "p1", pinDe("1357")))
 
         // Excluir o grupo (RN11) leva tudo, inclusive um sorteio novo com credenciais e tentativas montadas.
         repositorio.excluir("g1")

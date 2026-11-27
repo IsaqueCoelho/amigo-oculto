@@ -100,6 +100,7 @@ class SegredoDoGrupoTest {
         assertToStringRedigido(EstadoDoBloqueio.Bloqueado(marca), *segredos, "4242", "777888")
         assertToStringRedigido(TentativaDePin.Bloqueada(marca), *segredos, "4242", "777888")
         assertToStringRedigido(TentativaDePin.Contada(credencial, EstadoDoBloqueio.Livre(2)), *segredos)
-        assertToStringRedigido(Alteracao.Aplicar(grupo, TentativaDePin.Contada(credencial, EstadoDoBloqueio.Livre(1))), *segredos)
+        val contada = TentativaDePin.Contada(credencial, EstadoDoBloqueio.Livre(1))
+        assertToStringRedigido(Alteracao.Aplicar(grupo, contada), *segredos)
     }
 }

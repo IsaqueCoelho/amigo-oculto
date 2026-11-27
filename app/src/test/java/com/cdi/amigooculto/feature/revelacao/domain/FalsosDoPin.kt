@@ -3,7 +3,7 @@ package com.cdi.amigooculto.feature.revelacao.domain
 import com.cdi.amigooculto.feature.grupo.domain.CredencialPin
 import com.cdi.amigooculto.feature.grupo.domain.MarcaMonotonica
 
-/** Fakes do PIN para os testes de domínio e de módulo: sem hash lento, sem relógio de verdade. Só PINs fictícios. */
+// Fakes do PIN para os testes de domínio e de módulo: sem hash lento, sem relógio de verdade. Só PINs fictícios.
 
 /** O PIN sentinela dos testes: `2468` não é um dos 114 óbvios, e nenhum documento pode conter esses dígitos. */
 const val PIN_SENTINELA = "2468"

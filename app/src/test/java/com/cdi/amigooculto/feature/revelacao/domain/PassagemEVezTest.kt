@@ -269,7 +269,7 @@ class AvisosDaPassagemTest {
     }
 }
 
-/** ADR-13, RN14: ter PIN, errar o PIN ou estar bloqueado não muda a Passagem nem a vez, e nada disso vira nome ou par. */
+/** ADR-13, RN14: ter PIN, errar o PIN ou estar bloqueado não muda a Passagem nem a vez, nem vira nome ou par. */
 class PassagemEVezComPinTest {
     private val gente = participantes("Ana", "Beto", "Carla")
     private val hasher = HasherDePinFalso()

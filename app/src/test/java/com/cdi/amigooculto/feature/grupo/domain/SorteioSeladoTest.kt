@@ -123,7 +123,8 @@ class SorteioSeladoTest {
     fun nao_existe_funcao_que_grave_credencial_sem_revelar() {
         // Qualquer método que receba uma credencial para guardá-la tem de chamar-se `revelar`: nenhuma API "definir
         // PIN depois" (T21, T23), nem no sorteio selado nem no contrato do repositório.
-        val recebemCredencial = listOf(SorteioSelado::class.java, GrupoRepository::class.java, GrupoCompleto::class.java)
+        val recebemCredencial =
+            listOf(SorteioSelado::class.java, GrupoRepository::class.java, GrupoCompleto::class.java)
             .flatMap { tipo -> tipo.methods.toList() + tipo.declaredMethods.toList() }
             .filter { metodo -> metodo.parameterTypes.any { it == CredencialPin::class.java } }
             .map { it.name.substringBefore('$') }

@@ -29,7 +29,7 @@ internal object VerificadorDeArquitetura {
     private fun porPalavra(onde: String, vale: (String) -> Boolean, vararg palavras: String) =
         palavras.map { RegraDeTexto("$it $onde", palavra(it), vale) }
 
-    /** O bloqueio do PIN só lê o relógio monotônico (RN13, T24): estas duas regras de domínio do grupo valem como as de feature/revelacao. */
+    /** O bloqueio do PIN só lê o relógio monotônico (RN13, T24): estes arquivos do grupo valem como feature/revelacao. */
     private val arquivosDoBloqueio = setOf(
         "feature/grupo/domain/PoliticaDeBloqueio.kt",
         "feature/grupo/domain/TentativasDePin.kt",
@@ -45,9 +45,11 @@ internal object VerificadorDeArquitetura {
         "feature/revelacao/domain/RelogioMonotonico.kt",
     )
 
-    private val semRelogioDeParede: (String) -> Boolean = { it.startsWith("feature/revelacao/") || it in arquivosDoBloqueio }
+    private val semRelogioDeParede: (String) -> Boolean = {
+        it.startsWith("feature/revelacao/") || it in arquivosDoBloqueio
+    }
 
-    /** Onde nem a porta `Relogio` (a de parede, de `atualizadoEm`) entra: tudo que decide, mede ou guarda o bloqueio. */
+    /** Onde nem a porta `Relogio` (a de parede, de `atualizadoEm`) entra: o que decide, mede ou guarda o bloqueio. */
     private val soRelogioMonotonico: (String) -> Boolean = {
         it in arquivosDoBloqueio || it in arquivosDoPinNoDominio || it.startsWith("feature/revelacao/data/")
     }

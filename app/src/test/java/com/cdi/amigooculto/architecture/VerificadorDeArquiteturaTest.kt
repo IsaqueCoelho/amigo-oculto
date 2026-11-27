@@ -215,7 +215,7 @@ class VerificadorDeArquiteturaTest {
         reprovou("core/Um.kt", "val a = \"//\"\nfun f() { println(a) }", "println")
     }
 
-    // PIN para rever (TASK-021, E5a): bloqueio só com relógio monotônico, hasher sem comparação fraca, PIN fora de texto.
+    // PIN para rever (TASK-021, E5a): bloqueio só com relógio monotônico, hasher sem comparação fraca, PIN fora de texto
 
     @Test
     fun reprova_relogio_de_parede_na_revelacao_e_nos_arquivos_do_bloqueio() {
@@ -239,7 +239,8 @@ class VerificadorDeArquiteturaTest {
         }
         // Fora do PIN o relógio de parede é permitido (`atualizadoEm`), e `SystemClock` não é `Clock.`.
         aprovou("feature/grupo/domain/CriarGrupo.kt", "val a = System.currentTimeMillis()")
-        aprovou("feature/revelacao/data/RelogioMonotonicoAndroid.kt", "val a = android.os.SystemClock.elapsedRealtime()")
+        val monotonico = "val a = android.os.SystemClock.elapsedRealtime()"
+        aprovou("feature/revelacao/data/RelogioMonotonicoAndroid.kt", monotonico)
     }
 
     @Test

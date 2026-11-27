@@ -51,7 +51,7 @@ private class RepositorioComDiarioDoRever(private val interno: GrupoRepositoryFa
     }
 }
 
-/** ADR-13, RN13, T24, T25, T26, T28: rever com PIN, contagem pessimista, bloqueio monotônico e nome só depois de gravado. */
+/** ADR-13, RN13, T24-T28: rever com PIN, contagem pessimista, bloqueio monotônico e nome só depois de gravado. */
 class ReverAmigoTest {
     // Ana (p1) tirou Beto Souza (p2) e tem PIN; Beto Souza tirou Carla (p3) e não tem PIN; Carla tirou Ana e tem PIN.
     private val gente = participantes("Ana", SENTINELA, "Carla Souza")
@@ -161,7 +161,8 @@ class ReverAmigoTest {
         }
 
         assertEquals(List(respostas.size) { ResultadoRever.PinIncorreto(2) }, respostas)
-        assertEquals("a resposta não diz nada além de quantas restam", "PinIncorreto(restantes=2)", respostas[0].toString())
+        val diz = respostas[0].toString()
+        assertEquals("a resposta não diz nada além de quantas restam", "PinIncorreto(restantes=2)", diz)
     }
 
     @Test

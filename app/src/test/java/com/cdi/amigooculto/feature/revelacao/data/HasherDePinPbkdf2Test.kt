@@ -17,7 +17,7 @@ import java.util.concurrent.Executors
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
-/** ADR-13, T21, T22, MASVS-CRYPTO-1: o PBKDF2 do PIN para rever, com o padrão, o vetor da RFC e o sal por credencial. */
+/** ADR-13, T21, T22, MASVS-CRYPTO-1: o PBKDF2 do PIN para rever: o padrão, o vetor da RFC e o sal por credencial. */
 class HasherDePinPbkdf2Test {
     private val pin = pinDe(PIN_SENTINELA)
 
@@ -63,7 +63,8 @@ class HasherDePinPbkdf2Test {
 
     @Test
     fun vetor_da_rfc_7914_secao_11_com_uma_iteracao() {
-        val derivado = HasherDePinPbkdf2.derivar("passwd".toCharArray(), "salt".toByteArray(), iteracoes = 1, bytes = 64)
+        val senha = "passwd".toCharArray()
+        val derivado = HasherDePinPbkdf2.derivar(senha, "salt".toByteArray(), iteracoes = 1, bytes = 64)
 
         assertEquals(
             "55ac046e56e3089fec1691c22544b605f94185216dde0465e68b9d57c20dacbc49ca9cccf179b645991664b39d77ef3" +

@@ -155,10 +155,12 @@ class SigiloDaRevelacaoTest {
         )
         assertEquals(emptyList<String>(), violacoesDaCredencial(listOf(semPin)))
         // O núcleo do PIN (domínio e dados) cita; o módulo de DI e a navegação não.
-        val nucleo = ArquivoFonte("feature/revelacao/domain/Pin.kt", "@JvmInline value class Pin(private val d: String)")
+        val nucleo = ArquivoFonte("feature/revelacao/domain/Pin.kt", "value class Pin(private val d: String)")
         assertEquals(emptyList<String>(), violacoesDaCredencial(listOf(nucleo)))
-        for (caminho in listOf("feature/revelacao/di/RevelacaoModule.kt", "feature/revelacao/navigation/RevelacaoGraph.kt")) {
-            assertTrue(violacoesDaCredencial(listOf(ArquivoFonte(caminho, "val h: HasherDePin? = null; val p: Pin? = null"))).isNotEmpty())
+        val fora = listOf("feature/revelacao/di/RevelacaoModule.kt", "feature/revelacao/navigation/RevelacaoGraph.kt")
+        for (caminho in fora) {
+            val cita = ArquivoFonte(caminho, "val h: HasherDePin? = null; val p: Pin? = null")
+            assertTrue("$caminho não pode citar o PIN", violacoesDaCredencial(listOf(cita)).isNotEmpty())
         }
     }
 }

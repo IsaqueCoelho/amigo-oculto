@@ -44,8 +44,8 @@ class ArquiteturaTest {
     }
 
     /**
-     * O hash do PIN é o `SecretKeyFactory` da plataforma (T21, T20): nenhuma biblioteca de criptografia entra no que vai
-     * no APK. O lockfile do módulo é o que o Gradle trava (versões estritas), então ele é a fonte do que o
+     * O hash do PIN é o `SecretKeyFactory` da plataforma (T21, T20): nenhuma biblioteca de criptografia entra no
+     * que vai no APK. O lockfile do módulo é o que o Gradle trava (versões estritas), então ele é a fonte do que o
      * `releaseRuntimeClasspath` resolve; as ferramentas de build e de teste (Tink, BC, Conscrypt nos testes) ficam
      * de fora porque não estão nessa configuração.
      */
