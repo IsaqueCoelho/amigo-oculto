@@ -55,6 +55,7 @@ fun AppNavHost(
         )
         revelacaoGraph(
             navController = navController,
+            modulo = container.revelacao,
             onRevelacaoConcluida = {
                 // Concluir leva de volta a Meus grupos: tudo acima de `Inicio` sai da pilha.
                 navController.popBackStack<GrupoRotas.Inicio>(inclusive = false)

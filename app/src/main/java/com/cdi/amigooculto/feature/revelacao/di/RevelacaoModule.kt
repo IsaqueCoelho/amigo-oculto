@@ -1,6 +1,10 @@
 package com.cdi.amigooculto.feature.revelacao.di
 
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.cdi.amigooculto.feature.grupo.domain.GrupoRepository
+import com.cdi.amigooculto.feature.grupo.domain.ObservarGrupo
 import com.cdi.amigooculto.feature.grupo.domain.Relogio
 import com.cdi.amigooculto.feature.revelacao.domain.AvisosDaPassagem
 import com.cdi.amigooculto.feature.revelacao.domain.DispensarAvisoDaVez
@@ -9,6 +13,11 @@ import com.cdi.amigooculto.feature.revelacao.domain.IniciarVez
 import com.cdi.amigooculto.feature.revelacao.domain.ObterPassagem
 import com.cdi.amigooculto.feature.revelacao.domain.ObterVez
 import com.cdi.amigooculto.feature.revelacao.domain.RevelarAmigo
+import com.cdi.amigooculto.feature.revelacao.presentation.fim.FimViewModel
+import com.cdi.amigooculto.feature.revelacao.presentation.passagem.CasosDaPassagem
+import com.cdi.amigooculto.feature.revelacao.presentation.passagem.PassagemViewModel
+import com.cdi.amigooculto.feature.revelacao.presentation.vez.CasosDaVez
+import com.cdi.amigooculto.feature.revelacao.presentation.vez.VezViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -34,4 +43,33 @@ class RevelacaoModule(
 
     /** O recado "já revelou" da vez para a Passagem: uma instância por processo, só em memória, só com ids. */
     val avisosDaPassagem = AvisosDaPassagem()
+
+    private val observarGrupo = ObservarGrupo(grupoRepository)
+
+    /** A Passagem de [grupoId]: só nomes públicos; nenhum caso de uso aqui devolve par. */
+    fun fabricaDaPassagem(grupoId: String): ViewModelProvider.Factory = viewModelFactory {
+        initializer {
+            val casos = CasosDaPassagem(observarGrupo, obterPassagem, dispensarAvisoDaVez, avisosDaPassagem)
+            PassagemViewModel(grupoId, casos)
+        }
+    }
+
+    /**
+     * A vez de [participanteId] em [grupoId]: o único ViewModel que recebe o nome sorteado, e só do `RevelarAmigo`,
+     * depois de gravado. Os ids vêm da rota; o nome nunca.
+     */
+    fun fabricaDaVez(grupoId: String, participanteId: String): ViewModelProvider.Factory = viewModelFactory {
+        initializer {
+            VezViewModel(
+                grupoId = grupoId,
+                participanteId = participanteId,
+                casos = CasosDaVez(obterVez, revelarAmigo, iniciarVez, encerrarVez, avisosDaPassagem),
+                escopoDaAplicacao = escopoDaAplicacao,
+            )
+        }
+    }
+
+    fun fabricaDoFim(grupoId: String): ViewModelProvider.Factory = viewModelFactory {
+        initializer { FimViewModel(grupoId, observarGrupo) }
+    }
 }

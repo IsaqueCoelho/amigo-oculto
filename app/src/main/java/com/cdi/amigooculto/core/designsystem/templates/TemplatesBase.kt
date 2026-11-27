@@ -56,15 +56,16 @@ internal fun ColunaCentral(
 
 /**
  * O topo do céu do palco: o inset da status bar e, se houver [aoNavegar], o `close`/`arrow_back` de 48 dp em `on-sky`
- * (DS §5.4). É a única coisa interativa que o céu recebe.
+ * (DS §5.4). É a única coisa interativa que o céu recebe. [descricao] troca o rótulo de acessibilidade do botão
+ * ("Voltar ao grupo", "Sair sem revelar"); sem ele vale o padrão da [navegacao].
  */
 @Composable
-internal fun TopoDoCeu(navegacao: AmigoNavegacao, aoNavegar: (() -> Unit)?) {
+internal fun TopoDoCeu(navegacao: AmigoNavegacao, aoNavegar: (() -> Unit)?, descricao: String? = null) {
     Row(modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = AmigoTheme.spacing.s1)) {
         if (aoNavegar != null) {
             AmigoIconButton(
                 icone = navegacao.icone,
-                contentDescription = stringResource(navegacao.descricao),
+                contentDescription = descricao ?: stringResource(navegacao.descricao),
                 onClick = aoNavegar,
                 tint = AmigoTheme.colors.onSky,
             )

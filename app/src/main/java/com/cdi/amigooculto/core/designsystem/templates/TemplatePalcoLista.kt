@@ -41,7 +41,8 @@ private const val CHAVE_DO_FIM = "palco-lista-fim"
  * - [cabecalho] vai no céu, nos 80 % de cima (um letreiro ou título e uma instrução em `on-sky`); sem botão.
  * - [lista] monta os itens do calçadão: use `item`/`items` do [PalcoListaScope], que já põem a margem lateral e a
  *   coluna de 560 dp. Itens da lista ficam 8 dp separados.
- * - [aoNavegar] mostra o `close`/`arrow_back` de 48 dp no topo do céu.
+ * - [aoNavegar] mostra o `close`/`arrow_back` de 48 dp no topo do céu; [descricaoDaNavegacao] troca o rótulo de
+ *   acessibilidade dele (a copy é da tela).
  *
  * O template não conhece grupo nem participante: cabeçalho e itens são slots.
  */
@@ -53,6 +54,7 @@ fun TemplatePalcoLista(
     modifier: Modifier = Modifier,
     navegacao: AmigoNavegacao = AmigoNavegacao.Fechar,
     aoNavegar: (() -> Unit)? = null,
+    descricaoDaNavegacao: String? = null,
     estado: LazyListState = rememberLazyListState(),
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
@@ -67,7 +69,7 @@ fun TemplatePalcoLista(
                     variant = SkyVariant.PalcoCompacto,
                     modifier = Modifier.fillMaxWidth().heightIn(min = SkyBackdropDefaults.ListHeaderMinHeight),
                     bordaDeCalcadao = true,
-                    top = { TopoDoCeu(navegacao, aoNavegar) },
+                    top = { TopoDoCeu(navegacao, aoNavegar, descricaoDaNavegacao) },
                     content = { ColunaCentral(gutter, conteudo = cabecalho) },
                 )
             }

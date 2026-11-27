@@ -1,11 +1,3 @@
 <resources>
     <string name="app_name">Amigo Oculto</string>
-
-    <!-- TASK-008: destinos-placeholder da revelação. A TASK-014 apaga estes textos junto com presentation/placeholder. -->
-    <string name="esqueleto_passagem_titulo">Passagem (esqueleto)</string>
-    <string name="esqueleto_passagem_vez">Chamar a vez</string>
-    <string name="esqueleto_vez_titulo">Vez (esqueleto)</string>
-    <string name="esqueleto_vez_concluir">Concluir</string>
-    <string name="esqueleto_fim_titulo">Fim (esqueleto)</string>
-    <string name="esqueleto_fim_recomecar">Voltar ao início</string>
 </resources>

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        TASK-014: os textos da passagem, da vez (confirmar e raspadinha) e do fim, iguais às tabelas de Copy de
+        docs/design/TASK-003/DESIGN.md (telas 7, 8, 9, 10 e 13). Só o que é W1: sem PIN e sem nada que prometa rever.
+        Os textos da raspadinha em si ("Raspe aqui", "Use o dedo", "Só um instante…", "Revelar sem raspar") são os
+        padrões do componente, em strings_destaque.xml.
+    -->
+
+    <!-- Tela 7 · Passagem -->
+    <string name="revelacao_passagem_voltar">Voltar ao grupo</string>
+    <string name="revelacao_passagem_kicker_primeira">Sorteio feito! · %1$s</string>
+    <string name="revelacao_passagem_titulo">Quem revela agora?</string>
+    <string name="revelacao_passagem_instrucao">Pegou o celular? Toque no seu nome.</string>
+    <plurals name="revelacao_progresso">
+        <item quantity="one">%1$d de %2$d revelou</item>
+        <item quantity="other">%1$d de %2$d revelaram</item>
+    </plurals>
+    <string name="revelacao_progresso_completo">Todos revelaram</string>
+    <string name="revelacao_ja_revelaram">Já revelaram</string>
+    <string name="revelacao_chip_revelou">Revelou</string>
+    <string name="revelacao_item_pendente">%1$s, pendente. Toque duas vezes para revelar.</string>
+    <string name="revelacao_item_revelou">%1$s, já revelou</string>
+    <string name="revelacao_passagem_nota">Alguém não veio? Tudo bem: o nome fica pendente e a pessoa revela quando pegar o celular, mesmo em outro dia.</string>
+    <string name="revelacao_snackbar_ja_revelou">%1$s já revelou.</string>
+
+    <!-- Tela 13 · Revelação interrompida -->
+    <string name="revelacao_aviso_antes">%1$s ainda não revelou: a tela foi fechada antes de começar.</string>
+    <string name="revelacao_aviso_depois">A tela de %1$s foi escondida porque o app saiu da frente. Como a raspadinha já tinha sido tocada, conta como revelado.</string>
+    <string name="revelacao_aviso_entendi">Entendi</string>
+
+    <!-- Tela 8 · Confirmar -->
+    <string name="revelacao_confirmar_voltar">Voltar à lista</string>
+    <string name="revelacao_confirmar_kicker">Passe o celular para</string>
+    <string name="revelacao_confirmar_instrucao">Só você pode olhar a próxima tela.</string>
+    <string name="revelacao_confirmar_aviso_uma_vez">O nome aparece uma vez só, e tocar na raspadinha já conta como revelado.</string>
+    <string name="revelacao_confirmar_aviso_fone">O leitor de tela vai falar o nome. Use fone se tiver gente perto.</string>
+    <string name="revelacao_confirmar_revelar">Sou eu, revelar</string>
+    <string name="revelacao_confirmar_outro">Escolher outro nome</string>
+
+    <!-- Tela 9 · Revelação (raspadinha) -->
+    <string name="revelacao_vez_sair">Sair sem revelar</string>
+    <string name="revelacao_vez_titulo">Raspe e descubra</string>
+    <string name="revelacao_vez_voce_tirou">Você tirou</string>
+    <string name="revelacao_vez_decore">Decore bem: o nome não aparece de novo.</string>
+    <string name="revelacao_vez_esconder">Esconder e passar</string>
+    <string name="revelacao_vez_falha">Não deu para guardar a revelação, então o nome continua escondido.</string>
+    <string name="revelacao_vez_tentar_de_novo">Tentar de novo</string>
+    <string name="revelacao_vez_voltar_lista">Voltar à lista</string>
+
+    <!-- Tela 10 · Fim -->
+    <string name="revelacao_fim_titulo">Todos revelaram!</string>
+    <string name="revelacao_fim_contagem">%1$d de %2$d</string>
+    <string name="revelacao_fim_apoio">Agora é guardar segredo até a troca.</string>
+    <string name="revelacao_fim_concluir">Concluir</string>
+</resources>
