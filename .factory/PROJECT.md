@@ -74,6 +74,7 @@ push_after_wave: false
 - (tech-lead, W0) O documento do app fica em `noBackupFilesDir/datastore/amigo-oculto.json` (não `files/` do ADR-3) e o `AppContainer` do W0 não instancia store de produto → TASK-008
 - (tech-lead, W0) O "slot de `RelogioMonotonico` falso" é `AmigoOcultoApplication.criarContainer()` aberto, sobrescrito por `AmigoOcultoTestApplication`; o tipo `RelogioMonotonico` nasce no E5a (W2) → TASK-008
 - (tech-lead, W0) `ManifestoMescladoTest` nasce na TASK-006 sem a asserção `allowBackup="false"`; a TASK-008 a acrescenta ao trocar o manifesto; `AmigoOcultoTestRunner` nasce na TASK-006 e a TASK-008 só acrescenta `newApplication` → TASK-006, TASK-008
+- **D15 — osv-scanner: 5 alto/crítico (guava 33.4.0-jre, bcprov 1.79) só na configuração `androidLintTool` do AGP, fora do APK** (CEO, 2026-11-27) — Decision: B (recomendação aceita; CEO: "sim"): constraint em `androidLintTool` (guava ≥ 33.7.2, bcprov ≥ 1.86) numa task devops da W1, até o security-scan fechar N1 com 0 alto/crítico com correção.
 - Design spec, prototype, tokens.json and wave plan frozen as of 2026-11-27 (tag factory/approved-2026-11-27).
 
 ## Open decisions
@@ -82,7 +83,6 @@ push_after_wave: false
 - D9 · Depois do sorteio, mostrar a lista (só leitura) das duplas que NÃO podem se tirar, para o grupo conferir que o organizador não manipulou o sorteio? (nunca os pares sorteados; hoje a spec mostra só "N duplas") · opções: A) sim, lista visível a todos B) não, só a contagem (como o protótipo) · recomendação: A (W2, ajuste de design antes de TASK-016) · seguiu: B · origem: TASK-005 (security-analyst, N2) · precisa-até: W2
 - D12 · Distribuição: política de privacidade curta e declaração "nenhum dado coletado" no canal escolhido, e guarda da chave de assinatura fora do repositório · opções: A) publicar política + declaração e guardar a chave só com o CEO B) distribuir APK sem política · recomendação: A · seguiu: A · origem: TASK-005 (security-analyst) · precisa-até: W2
 - D14 · Recusar PIN fácil de adivinhar (0000, 1111, 1234, 9876, 1212…) na hora de criar? · opções: A) aceitar qualquer PIN de 4 números B) recusar as 114 combinações óbvias (4 iguais, sequência de 1 em 1, dois pares) com "Esse PIN é fácil de adivinhar. Tente outro." C) aceitar com um aviso, sem impedir · recomendação: B · seguiu: B · origem: TASK-003 (designer) · precisa-até: W2
-- D15 · osv-scanner acha 5 avisos alto/crítico (guava 33.4.0-jre, bcprov 1.79; 9 achados no total) só na configuração `androidLintTool` do AGP (ferramenta de lint, fora do APK) — o critério N1 "0 alto/crítico com correção" não fecha · opções: A) aceitar e documentar até o próximo AGP B) constraint em `androidLintTool` (guava ≥ 33.7.2, bcprov ≥ 1.86) numa task devops C) subir o AGP · recomendação: B · seguiu: A · origem: TASK-007 (devops, security-analyst) · precisa-até: W1
 
 ## Constraints
 - 100% offline: sem backend e sem permissão de internet.
