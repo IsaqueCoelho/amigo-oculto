@@ -9,6 +9,7 @@ package com.cdi.amigooculto.feature.grupo.presentation.participantes
 class ParticipantesAcoes(
     val aoVoltar: () -> Unit,
     val aoAbrirPassagem: () -> Unit,
+    val aoEditarGrupo: () -> Unit,
     val aoMudarCampo: (String) -> Unit,
     val aoAdicionar: () -> Unit,
     val aoEditar: (participanteId: String) -> Unit,

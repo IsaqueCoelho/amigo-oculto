@@ -53,6 +53,25 @@
     <string name="grupo_descartar_continuar">Continuar editando</string>
     <string name="grupo_descartar_confirmar">Descartar</string>
 
+    <!-- Tela 2 · Editar grupo e a troca (TASK-017) -->
+    <string name="grupo_editar_grupo">Editar grupo</string>
+    <string name="grupo_troca_titulo">A troca</string>
+    <string name="grupo_troca_apoio">Opcional. Dá para combinar depois.</string>
+    <string name="grupo_data_rotulo">Data</string>
+    <string name="grupo_data_apoio">Toque para escolher</string>
+    <string name="grupo_data_passou">Essa data já passou.</string>
+    <string name="grupo_data_tirar">Tirar a data</string>
+    <string name="grupo_data_escolher">Escolher a data</string>
+    <string name="grupo_local_rotulo">Local</string>
+    <string name="grupo_local_apoio">Ex.: casa da vó</string>
+    <string name="grupo_valor_rotulo">Valor sugerido</string>
+    <string name="grupo_valor_apoio">Por presente</string>
+    <string name="grupo_valor_prefixo">R$</string>
+    <string name="grupo_valor_descricao">Valor sugerido, em reais</string>
+    <string name="grupo_valor_erro">Use só números, como 50 ou 49,90.</string>
+    <string name="grupo_descartar_mudancas_titulo">Descartar as mudanças?</string>
+    <string name="grupo_descartar_mudancas_corpo">O grupo continua como estava.</string>
+
     <!-- Tela 3 · Grupo -->
     <string name="grupo_participantes_cabecalho">Participantes</string>
     <string name="grupo_campo_rotulo">Nome de quem participa</string>
@@ -80,6 +99,7 @@
     <string name="grupo_item_pendente">%1$s, pendente</string>
     <string name="grupo_item_revelou">%1$s, já revelou</string>
     <string name="grupo_banner_falha_ao_salvar">Não deu para guardar a última mudança. Confira se o aparelho tem espaço.</string>
+    <string name="grupo_troca_combinar">Combinar data, local e valor</string>
 
     <!-- Tela 4 · Editar nome -->
     <string name="grupo_editar_titulo">Editar nome</string>

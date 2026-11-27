@@ -19,6 +19,8 @@ import com.cdi.amigooculto.core.designsystem.componentes.AmigoDialog
 import com.cdi.amigooculto.core.designsystem.componentes.AmigoIcons
 import com.cdi.amigooculto.core.designsystem.componentes.AmigoSnackbarHost
 import com.cdi.amigooculto.core.designsystem.componentes.AmigoSnackbarState
+import com.cdi.amigooculto.core.designsystem.componentes.ItemDoMenu
+import com.cdi.amigooculto.core.designsystem.componentes.OverflowMenu
 import com.cdi.amigooculto.core.designsystem.componentes.rememberAmigoSnackbarState
 import com.cdi.amigooculto.core.designsystem.templates.TemplateOrla
 import com.cdi.amigooculto.feature.grupo.presentation.nomesPorExtenso
@@ -34,6 +36,7 @@ fun ParticipantesRoute(
     aoVoltar: () -> Unit,
     aoAbrirPassagem: () -> Unit,
     aoAbrirRestricoes: () -> Unit,
+    aoEditarGrupo: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
@@ -67,6 +70,7 @@ fun ParticipantesRoute(
     val acoes = ParticipantesAcoes(
         aoVoltar = aoVoltar,
         aoAbrirPassagem = aoAbrirPassagem,
+        aoEditarGrupo = aoEditarGrupo,
         aoMudarCampo = viewModel::mudarCampo,
         aoAdicionar = viewModel::adicionar,
         aoEditar = viewModel::editar,
@@ -107,6 +111,7 @@ fun ParticipantesScreen(
         titulo = estado.nomeDoGrupo,
         modifier = modifier,
         aoNavegar = acoes.aoVoltar,
+        acoesDaBarra = { OverflowMenu(itens = itensDoMenuDoGrupo(acoes)) },
         rodape = if (estado.etapa == EtapaDoGrupo.Concluido) null else ({ RodapeDoGrupo(estado, snackbar, acoes) }),
     ) {
         ConteudoDoGrupo(estado, acoes)
@@ -114,6 +119,19 @@ fun ParticipantesScreen(
     DialogosDoSorteio(estado, acoes)
     estado.edicao?.let { EditarNomeSheet(edicao = it, acoes = acoes) }
 }
+
+/**
+ * Os itens do menu ⋮ da app bar, na ordem da spec: "Editar grupo" · "Refazer sorteio" · "Apagar grupo". Hoje só o
+ * primeiro existe; quem acrescenta os outros (refazer e apagar) põe o item na lista, na posição dele.
+ */
+@Composable
+private fun itensDoMenuDoGrupo(acoes: ParticipantesAcoes): List<ItemDoMenu> = listOf(
+    ItemDoMenu(
+        rotulo = stringResource(R.string.grupo_editar_grupo),
+        icone = AmigoIcons.Edit,
+        aoClicar = acoes.aoEditarGrupo,
+    ),
+)
 
 @Composable
 private fun RodapeDoGrupo(estado: ParticipantesUiState, snackbar: AmigoSnackbarState, acoes: ParticipantesAcoes) {

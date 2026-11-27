@@ -25,6 +25,7 @@ import com.cdi.amigooculto.feature.grupo.presentation.restricoes.RestricoesViewM
  * - `NovoGrupo` grava e abre o Grupo no lugar dele na pilha (Voltar do Grupo vai a Meus grupos).
  * - `Restricoes` é "Quem não se tira", aberta pela linha do Grupo (ou pelo "Ajustar restrições" do diálogo de falha);
  *   Voltar leva ao Grupo, e o modo só leitura depois do sorteio vem da situação do grupo, não da rota.
+ * - `Troca(grupoId)` é o "Editar grupo" (nome e troca): guardar volta ao Grupo que o abriu, que já está na pilha.
  *
  * @param modulo as fábricas de ViewModel da feature (ADR-9).
  * @param onAbrirPassagem a passagem do celular do grupo [grupoId] (depois do sorteio, ou "Começar/Continuar a
@@ -54,11 +55,20 @@ fun NavGraphBuilder.grupoGraph(
         NovoGrupoRoute(
             viewModel = viewModel,
             aoFechar = { navController.popBackStack() },
-            aoCriar = { grupoId ->
+            aoSalvar = { grupoId ->
                 navController.navigate(GrupoRotas.Participantes(grupoId)) {
                     popUpTo<GrupoRotas.NovoGrupo> { inclusive = true }
                 }
             },
+        )
+    }
+    composable<GrupoRotas.Troca> { entrada ->
+        val rota = entrada.toRoute<GrupoRotas.Troca>()
+        val viewModel: NovoGrupoViewModel = viewModel(factory = modulo.fabricaDoEditarGrupo(rota.grupoId))
+        NovoGrupoRoute(
+            viewModel = viewModel,
+            aoFechar = { navController.popBackStack() },
+            aoSalvar = { navController.popBackStack() },
         )
     }
     composable<GrupoRotas.Participantes> { entrada ->
@@ -69,6 +79,7 @@ fun NavGraphBuilder.grupoGraph(
             aoVoltar = { navController.popBackStack() },
             aoAbrirPassagem = { onAbrirPassagem(rota.grupoId) },
             aoAbrirRestricoes = { navController.navigate(GrupoRotas.Restricoes(rota.grupoId)) },
+            aoEditarGrupo = { navController.navigate(GrupoRotas.Troca(rota.grupoId)) },
         )
     }
     composable<GrupoRotas.Restricoes> { entrada ->

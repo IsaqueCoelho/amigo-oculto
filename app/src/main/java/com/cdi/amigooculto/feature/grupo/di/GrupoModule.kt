@@ -30,6 +30,7 @@ import com.cdi.amigooculto.feature.grupo.domain.RestaurarParticipante
 import com.cdi.amigooculto.feature.grupo.domain.SortearGrupo
 import com.cdi.amigooculto.feature.grupo.domain.VerificarViabilidade
 import com.cdi.amigooculto.feature.grupo.presentation.inicio.InicioViewModel
+import com.cdi.amigooculto.feature.grupo.presentation.novogrupo.CasosDoFormularioDoGrupo
 import com.cdi.amigooculto.feature.grupo.presentation.novogrupo.NovoGrupoViewModel
 import com.cdi.amigooculto.feature.grupo.presentation.participantes.CasosDeUsoDoGrupo
 import com.cdi.amigooculto.feature.grupo.presentation.participantes.ParticipantesViewModel
@@ -75,7 +76,14 @@ class GrupoModule(
     }
 
     fun fabricaDoNovoGrupo(): ViewModelProvider.Factory = viewModelFactory {
-        initializer { NovoGrupoViewModel(criarGrupo) }
+        initializer { NovoGrupoViewModel(CasosDoFormularioDoGrupo(criarGrupo, editarGrupo, observarGrupo)) }
+    }
+
+    /** "Editar grupo" (nome e troca) do grupo [grupoId]: o mesmo formulário, pré-preenchido. */
+    fun fabricaDoEditarGrupo(grupoId: String): ViewModelProvider.Factory = viewModelFactory {
+        initializer {
+            NovoGrupoViewModel(CasosDoFormularioDoGrupo(criarGrupo, editarGrupo, observarGrupo), grupoId)
+        }
     }
 
     /** A tela Grupo de [grupoId]: só casos de uso do domínio; nenhum devolve par à apresentação. */

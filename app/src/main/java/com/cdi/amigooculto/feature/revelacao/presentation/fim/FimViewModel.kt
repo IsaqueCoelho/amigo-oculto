@@ -19,7 +19,12 @@ class FimViewModel(grupoId: String, observarGrupo: ObservarGrupo) : ViewModel() 
                 _estado.value = if (grupo == null) {
                     FimUiState(carregando = false, naoEncontrado = true)
                 } else {
-                    FimUiState(carregando = false, nomeDoGrupo = grupo.nome, total = grupo.participantes.size)
+                    FimUiState(
+                        carregando = false,
+                        nomeDoGrupo = grupo.nome,
+                        total = grupo.participantes.size,
+                        troca = grupo.troca,
+                    )
                 }
             }
         }
