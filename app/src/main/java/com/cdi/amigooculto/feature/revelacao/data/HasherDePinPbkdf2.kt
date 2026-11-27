@@ -50,14 +50,15 @@ internal class HasherDePinPbkdf2(
          * da RFC 7914 §11 (com 1 iteração) confere o resultado em teste.
          */
         internal fun derivar(senha: CharArray, sal: ByteArray, iteracoes: Int, bytes: Int): ByteArray {
-            val especificacao = PBEKeySpec(senha, sal, iteracoes, bytes * BITS_POR_BYTE)
+            var especificacao: PBEKeySpec? = null
             try {
+                especificacao = PBEKeySpec(senha, sal, iteracoes, bytes * BITS_POR_BYTE)
                 return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(especificacao).encoded
             } catch (_: GeneralSecurityException) {
                 // A causa não é encadeada: a mensagem de uma exceção de criptografia pode citar o que foi processado.
                 error("Não foi possível derivar o PIN.")
             } finally {
-                especificacao.clearPassword()
+                especificacao?.clearPassword()
                 senha.fill('0')
             }
         }
