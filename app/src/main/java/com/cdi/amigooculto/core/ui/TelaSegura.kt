@@ -83,13 +83,13 @@ private fun Context.activity(): Activity? {
 
 private fun View.atributosDeSigilo() = AtributosDeSigilo(
     autofill = importantForAutofill,
-    contentCapture = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) importantForContentCapture else 0,
+    contentCapture = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) importantForContentCapture else 0,
     sensibilidade = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) contentSensitivity else 0,
 )
 
 private fun View.protegerDeAutofillECaptura() {
     importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
         importantForContentCapture = View.IMPORTANT_FOR_CONTENT_CAPTURE_NO_EXCLUDE_DESCENDANTS
     }
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
@@ -99,7 +99,7 @@ private fun View.protegerDeAutofillECaptura() {
 
 private fun View.restaurar(originais: AtributosDeSigilo) {
     importantForAutofill = originais.autofill
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) importantForContentCapture = originais.contentCapture
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) importantForContentCapture = originais.contentCapture
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
         setContentSensitivity(originais.sensibilidade)
     }
