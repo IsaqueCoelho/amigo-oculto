@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.ComposeNavigator
@@ -105,8 +106,21 @@ class AppNavHostTest {
         compose.waitForIdle()
     }
 
+    /** Digita no primeiro campo de texto da tela: o Nome (Novo grupo tem também Local e Valor) ou o do participante. */
     private fun digitarNoCampo(texto: String) {
-        compose.onNode(hasSetTextAction()).performTextInput(texto)
+        compose.onAllNodes(hasSetTextAction())[0].performTextInput(texto)
+        compose.waitForIdle()
+    }
+
+    /** Digita no campo [indice] (0 Nome, 1 Local, 2 Valor no formulário do grupo). */
+    private fun digitarNoCampo(indice: Int, texto: String) {
+        compose.onAllNodes(hasSetTextAction())[indice].performTextInput(texto)
+        compose.waitForIdle()
+    }
+
+    private fun abrirOMenuEEscolher(item: String) {
+        compose.onNodeWithContentDescription(texto(R.string.ds_mais_opcoes)).performClick()
+        compose.onNodeWithText(item).performClick()
         compose.waitForIdle()
     }
 
@@ -307,6 +321,95 @@ class AppNavHostTest {
         criarOGrupo()
         assertEquals(listOf("Inicio", "Participantes"), pilha())
         compose.onNodeWithText(texto(R.string.grupo_vazio_titulo)).assertExists()
+    }
+
+    @Test
+    fun criar_o_grupo_com_local_e_valor_mostra_a_troca_no_grupo() {
+        abrir()
+        clicar(R.string.grupo_inicio_criar)
+        digitarNoCampo(0, "Família 2026")
+        digitarNoCampo(1, "Casa da vó")
+        digitarNoCampo(2, "49,90")
+        clicar(R.string.grupo_novo_criar)
+
+        assertEquals(listOf("Inicio", "Participantes"), pilha())
+        compose.onNodeWithContentDescription("Troca: Casa da vó, valor sugerido R$ 49,90. Toque para editar.")
+            .assertExists()
+        assertTrue(semTexto(R.string.grupo_troca_combinar))
+    }
+
+    @Test
+    fun combinar_data_local_e_valor_abre_o_editar_grupo_e_salvar_volta_ao_grupo_com_o_resumo() {
+        abrir()
+        criarOGrupo()
+        clicar(R.string.grupo_troca_combinar)
+        assertEquals(listOf("Inicio", "Participantes", "Troca"), pilha())
+        assertTexto(R.string.grupo_editar_grupo)
+
+        compose.onNodeWithText(texto(R.string.grupo_editar_sem_mudanca)).assertIsDisplayed()
+        digitarNoCampo(1, "Casa da vó")
+        digitarNoCampo(2, "50")
+        clicar(R.string.grupo_acao_salvar)
+
+        assertEquals(listOf("Inicio", "Participantes"), pilha())
+        compose.onNodeWithContentDescription("Troca: Casa da vó, valor sugerido R$ 50. Toque para editar.")
+            .assertExists()
+    }
+
+    @Test
+    fun editar_grupo_pelo_menu_renomeia_o_grupo_e_a_barra_mostra_o_nome_novo() {
+        abrir()
+        criarOGrupo("Família 2026")
+        abrirOMenuEEscolher(texto(R.string.grupo_editar_grupo))
+        assertEquals(listOf("Inicio", "Participantes", "Troca"), pilha())
+        compose.onNodeWithText("Família 2026").assertExists()
+
+        compose.onAllNodes(hasSetTextAction())[0].performTextReplacement("Firma 2027")
+        compose.waitForIdle()
+        clicar(R.string.grupo_acao_salvar)
+
+        assertEquals(listOf("Inicio", "Participantes"), pilha())
+        compose.onNodeWithText("Firma 2027").assertIsDisplayed()
+        voltar()
+        assertTrue(navController.currentDestination!!.hasRoute<GrupoRotas.Inicio>())
+        compose.onNodeWithContentDescription("Firma 2027", substring = true).assertExists()
+    }
+
+    @Test
+    fun editar_grupo_sem_mudanca_fecha_direto_e_com_mudanca_pergunta_antes_de_descartar() {
+        abrir()
+        criarOGrupo("Família 2026")
+        clicar(R.string.grupo_troca_combinar)
+        voltar()
+        assertEquals("sem mudança o Voltar fecha", listOf("Inicio", "Participantes"), pilha())
+
+        clicar(R.string.grupo_troca_combinar)
+        digitarNoCampo(1, "Casa da vó")
+        voltar()
+        assertTexto(R.string.grupo_descartar_mudancas_titulo)
+        assertEquals(listOf("Inicio", "Participantes", "Troca"), pilha())
+
+        clicar(R.string.grupo_descartar_continuar)
+        assertEquals(listOf("Inicio", "Participantes", "Troca"), pilha())
+        voltar()
+        clicar(R.string.grupo_descartar_confirmar)
+        assertEquals(listOf("Inicio", "Participantes"), pilha())
+        assertTexto(R.string.grupo_troca_combinar)
+    }
+
+    @Test
+    fun editar_grupo_depois_do_sorteio_guarda_a_troca_e_a_passagem_segue_igual() {
+        montarESortear()
+        voltar() // Passagem → Grupo (Sorteado)
+        abrirOMenuEEscolher(texto(R.string.grupo_editar_grupo))
+        digitarNoCampo(1, "Casa da vó")
+        clicar(R.string.grupo_acao_salvar)
+
+        assertEquals(listOf("Inicio", "Participantes"), pilha())
+        compose.onNodeWithContentDescription("Troca: Casa da vó. Toque para editar.").assertExists()
+        clicar(R.string.grupo_comecar_passagem)
+        assertTexto(R.string.revelacao_passagem_titulo)
+        compose.onNodeWithText("Ana").assertExists()
     }
 
     @Test

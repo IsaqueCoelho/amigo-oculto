@@ -23,6 +23,7 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -47,6 +48,7 @@ import com.cdi.amigooculto.core.designsystem.componentes.PASTA_DAS_CAPTURAS
 import com.cdi.amigooculto.core.designsystem.componentes.assertAlvosTocaveis
 import com.cdi.amigooculto.core.designsystem.componentes.assertTextosInteiros
 import com.cdi.amigooculto.core.designsystem.theme.AmigoOcultoTheme
+import com.cdi.amigooculto.feature.grupo.domain.Troca
 import com.cdi.amigooculto.feature.revelacao.domain.AvisoDeInterrupcao
 import com.cdi.amigooculto.feature.revelacao.domain.Passagem
 import com.cdi.amigooculto.feature.revelacao.domain.PessoaDaPassagem
@@ -68,6 +70,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDate
 
 private const val TELA = "tela-da-revelacao"
 private const val ESPERA_MS = 1_200L
@@ -482,6 +485,52 @@ class TelasDaRevelacaoTest {
         compose.assertAlvosTocaveis()
         assertFalse("o Fim não é tela segura", janelaSegura)
         bancada.percorrer("fim") { verificarTextos() }
+    }
+
+    @Test
+    fun fim_sem_troca_nao_desenha_o_resumo() {
+        bancada.montar { FimScreen(FimUiState(carregando = false, nomeDoGrupo = "Família 2026", total = 7), {}) }
+
+        compose.onAllNodes(hasContentDescription("Troca", substring = true)).assertCountEquals(0)
+        compose.onAllNodesWithText("Casa da vó", useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun fim_com_troca_mostra_o_resumo_de_leitura_com_a_data_por_extenso_e_so_a_troca() {
+        val troca = Troca(LocalDate.of(2025, 12, 20), "Casa da vó", 5_000L)
+        var concluiu = 0
+        bancada.montar {
+            FimScreen(
+                FimUiState(carregando = false, nomeDoGrupo = "Família 2026", total = 7, troca = troca),
+                { concluiu++ },
+            )
+        }
+
+        compose.onNodeWithText("Sábado, 20 de dezembro", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Casa da vó", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("R$ 50", useUnmergedTree = true).assertExists()
+        val resumo = compose.onNodeWithContentDescription("Troca: sábado, 20 de dezembro, Casa da vó, valor sugerido R$ 50.")
+        resumo.assertHasNoClickAction()
+        // Só a troca: nenhum participante, nenhum par (E2).
+        texto("Você tirou").assertDoesNotExist()
+        compose.onAllNodes(hasContentDescription("Toque para editar", substring = true)).assertCountEquals(0)
+        texto("Concluir").assertHasClickAction().performClick()
+        assertEquals(1, concluiu)
+        compose.assertAlvosTocaveis()
+        bancada.percorrer("fim-com-troca") { verificarTextos() }
+    }
+
+    @Test
+    fun fim_com_troca_so_de_valor_mostra_so_a_linha_do_valor() {
+        bancada.montar {
+            FimScreen(
+                FimUiState(carregando = false, nomeDoGrupo = "Família 2026", total = 7, troca = Troca(valorCentavos = 4_990L)),
+                {},
+            )
+        }
+
+        compose.onNodeWithText("R$ 49,90", useUnmergedTree = true).assertExists()
+        compose.onNodeWithContentDescription("Troca: valor sugerido R$ 49,90.").assertExists()
     }
 
     @Test

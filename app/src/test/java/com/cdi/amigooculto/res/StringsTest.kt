@@ -101,6 +101,20 @@ class StringsTest {
     }
 
     @Test
+    fun os_textos_do_design_system_da_troca_sao_os_da_spec() {
+        val esperado = mapOf(
+            "ds_cancelar" to "Cancelar",
+            "ds_ok" to "Ok",
+            "ds_mais_opcoes" to "Mais opções",
+            "ds_troca_descricao" to "Troca: %1\$s.",
+            "ds_troca_valor_descricao" to "valor sugerido %1\$s",
+            "ds_troca_toque_para_editar" to "Toque para editar.",
+        )
+        val diferentes = esperado.filter { (nome, texto) -> textos[nome] != texto }
+        assertEquals("textos diferentes da spec", emptyMap<String, String?>(), diferentes.mapValues { textos[it.key] })
+    }
+
+    @Test
     fun o_limite_de_pessoas_do_texto_e_o_do_dominio() {
         assertEquals(50, LIMITE_DE_PARTICIPANTES)
         assertEquals("O grupo chegou a $LIMITE_DE_PARTICIPANTES pessoas, o máximo.", textos["grupo_erro_limite"])
@@ -153,7 +167,10 @@ class StringsTest {
         fun semAcentos(texto: String): String =
             Normalizer.normalize(texto.lowercase(), Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "")
 
-        /** As tabelas de Copy das telas 1, 2, 3, 4, 6 e 12 (W1) e as da tela 5 e da linha de duplas da 3 (W2). */
+        /**
+         * As tabelas de Copy das telas 1, 2, 3, 4, 6 e 12 (W1), a tela 5 e a linha de duplas da 3, e a troca da 2, 3 e
+         * 10 (W2).
+         */
         val ESPERADO: Map<String, String> = mapOf(
             "grupo_acao_cancelar" to "Cancelar",
             "grupo_acao_salvar" to "Salvar",
@@ -195,6 +212,24 @@ class StringsTest {
             "grupo_descartar_corpo" to "O que você escreveu não vai ser guardado.",
             "grupo_descartar_continuar" to "Continuar editando",
             "grupo_descartar_confirmar" to "Descartar",
+            // Tela 2 · Editar grupo e a troca [W2] (TASK-017)
+            "grupo_editar_grupo" to "Editar grupo",
+            "grupo_troca_titulo" to "A troca",
+            "grupo_troca_apoio" to "Opcional. Dá para combinar depois.",
+            "grupo_data_rotulo" to "Data",
+            "grupo_data_apoio" to "Toque para escolher",
+            "grupo_data_passou" to "Essa data já passou.",
+            "grupo_data_tirar" to "Tirar a data",
+            "grupo_data_escolher" to "Escolher a data",
+            "grupo_local_rotulo" to "Local",
+            "grupo_local_apoio" to "Ex.: casa da vó",
+            "grupo_valor_rotulo" to "Valor sugerido",
+            "grupo_valor_apoio" to "Por presente",
+            "grupo_valor_prefixo" to "R$",
+            "grupo_valor_descricao" to "Valor sugerido, em reais",
+            "grupo_valor_erro" to "Use só números, como 50 ou 49,90.",
+            "grupo_descartar_mudancas_titulo" to "Descartar as mudanças?",
+            "grupo_descartar_mudancas_corpo" to "O grupo continua como estava.",
             // Tela 3
             "grupo_participantes_cabecalho" to "Participantes",
             "grupo_campo_rotulo" to "Nome de quem participa",
@@ -221,6 +256,7 @@ class StringsTest {
             "grupo_item_revelou" to "%1\$s, já revelou",
             "grupo_banner_falha_ao_salvar" to
                 "Não deu para guardar a última mudança. Confira se o aparelho tem espaço.",
+            "grupo_troca_combinar" to "Combinar data, local e valor",
             // Tela 4 (o motivo do "Salvar" desabilitado é o da tela Editar grupo, que não tem outro)
             "grupo_editar_titulo" to "Editar nome",
             "grupo_editar_sem_mudanca" to "Nada mudou ainda.",

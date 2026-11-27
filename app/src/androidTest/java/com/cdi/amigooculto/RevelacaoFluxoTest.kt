@@ -81,8 +81,9 @@ class RevelacaoFluxoTest {
         compose.onNodeWithText(texto(botao)).performClick()
     }
 
+    /** Digita no primeiro campo de texto da tela: o Nome (Novo grupo tem também Local e Valor) ou o do participante. */
     private fun digitar(nome: String) {
-        compose.onNode(hasSetTextAction()).performTextInput(nome)
+        compose.onAllNodes(hasSetTextAction())[0].performTextInput(nome)
     }
 
     private fun voltar() = cena.onActivity { it.onBackPressedDispatcher.onBackPressed() }

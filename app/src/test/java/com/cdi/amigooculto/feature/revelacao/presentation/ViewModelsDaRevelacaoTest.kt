@@ -12,6 +12,7 @@ import com.cdi.amigooculto.feature.grupo.domain.GrupoRepositoryFalso
 import com.cdi.amigooculto.feature.grupo.domain.ObservarGrupo
 import com.cdi.amigooculto.feature.grupo.domain.RelogioFalso
 import com.cdi.amigooculto.feature.grupo.domain.ResultadoGrupo
+import com.cdi.amigooculto.feature.grupo.domain.Troca
 import com.cdi.amigooculto.feature.grupo.domain.VezEmAndamento
 import com.cdi.amigooculto.feature.grupo.domain.grupoCompleto
 import com.cdi.amigooculto.feature.grupo.domain.participantes
@@ -53,6 +54,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.LocalDate
 
 private const val SENTINELA = "Beto Souza"
 
@@ -564,6 +566,47 @@ class FimViewModelTest {
         assertEquals("Família 2026", estado.nomeDoGrupo)
         assertEquals(3, estado.total)
         assertFalse(estado.naoEncontrado)
+    }
+
+    @Test
+    fun sem_troca_combinada_o_estado_nao_tem_troca() {
+        val vm = FimViewModel("g1", ObservarGrupo(repositorio))
+
+        assertNull(vm.estado.value.troca)
+    }
+
+    @Test
+    fun leva_a_troca_do_grupo_e_so_ela() {
+        val troca = Troca(LocalDate.of(2025, 12, 20), "Casa da vó", 5_000L)
+        val comTroca = GrupoRepositoryFalso(
+            listOf(
+                grupoCompleto(
+                    participantes = gente,
+                    sorteio = sorteioDeTeste(gente, revelados = setOf("p1", "p2", "p3")),
+                    troca = troca,
+                ),
+            ),
+        )
+        val vm = FimViewModel("g1", ObservarGrupo(comTroca))
+
+        assertEquals(troca, vm.estado.value.troca)
+        assertEquals("o resto do estado segue sendo só o nome e o total", 3, vm.estado.value.total)
+    }
+
+    @Test
+    fun o_toString_do_estado_nao_leva_data_local_nem_valor() {
+        val comTroca = GrupoRepositoryFalso(
+            listOf(
+                grupoCompleto(
+                    participantes = gente,
+                    sorteio = sorteioDeTeste(gente, revelados = setOf("p1", "p2", "p3")),
+                    troca = Troca(LocalDate.of(2025, 12, 20), "Casa da vó", 5_000L),
+                ),
+            ),
+        )
+        val vm = FimViewModel("g1", ObservarGrupo(comTroca))
+
+        assertToStringRedigido(vm.estado.value, "Casa da vó", "2025", "5000", "R$ 50")
     }
 
     @Test

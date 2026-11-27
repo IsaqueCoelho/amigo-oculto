@@ -6,6 +6,7 @@ import com.cdi.amigooculto.domain.Restricao
 import com.cdi.amigooculto.domain.ResultadoSorteio
 import com.cdi.amigooculto.feature.grupo.domain.AdicionarParticipante
 import com.cdi.amigooculto.feature.grupo.domain.CriarGrupo
+import com.cdi.amigooculto.feature.grupo.domain.EditarGrupo
 import com.cdi.amigooculto.feature.grupo.domain.EditarParticipante
 import com.cdi.amigooculto.feature.grupo.domain.ExcluirGrupo
 import com.cdi.amigooculto.feature.grupo.domain.GeradorDeIdSequencial
@@ -19,6 +20,7 @@ import com.cdi.amigooculto.feature.grupo.domain.RemoverParticipante
 import com.cdi.amigooculto.feature.grupo.domain.RestaurarParticipante
 import com.cdi.amigooculto.feature.grupo.domain.SorteadorFalso
 import com.cdi.amigooculto.feature.grupo.domain.SortearGrupo
+import com.cdi.amigooculto.feature.grupo.domain.Troca
 import com.cdi.amigooculto.feature.grupo.domain.VerificarViabilidade
 import com.cdi.amigooculto.feature.grupo.domain.grupoCompleto
 import com.cdi.amigooculto.feature.grupo.domain.participantes
@@ -26,6 +28,8 @@ import com.cdi.amigooculto.feature.grupo.domain.sorteioDeTeste
 import com.cdi.amigooculto.feature.grupo.presentation.inicio.AberturaDoApp
 import com.cdi.amigooculto.feature.grupo.presentation.inicio.InicioViewModel
 import com.cdi.amigooculto.feature.grupo.presentation.inicio.SituacaoDoCartao
+import com.cdi.amigooculto.feature.grupo.presentation.novogrupo.CasosDoFormularioDoGrupo
+import com.cdi.amigooculto.feature.grupo.presentation.novogrupo.MotivoDoBotao
 import com.cdi.amigooculto.feature.grupo.presentation.novogrupo.NovoGrupoViewModel
 import com.cdi.amigooculto.feature.grupo.presentation.participantes.CasosDeUsoDoGrupo
 import com.cdi.amigooculto.feature.grupo.presentation.participantes.DestaqueDoItem
@@ -47,6 +51,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.time.LocalDate
 
 /** Põe o `Dispatchers.Main` a rodar na hora: o `viewModelScope` dos testes não espera ninguém. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -163,10 +168,12 @@ class InicioViewModelTest {
     }
 }
 
-/** "Novo grupo" (W1): só o campo Nome. */
+/** "Novo grupo" e "Editar grupo" (tela 2): o nome e a troca (data, local e valor sugerido). */
 @RunWith(RobolectricTestRunner::class)
 class NovoGrupoViewModelTest {
     private val repositorio = GrupoRepositoryFalso()
+    private val relogio = RelogioFalso()
+    private val hoje = LocalDate.of(2026, 11, 27)
 
     @Before
     fun antes() = usarMainImediato()
@@ -174,66 +181,304 @@ class NovoGrupoViewModelTest {
     @After
     fun depois() = soltarMain()
 
-    private fun criar() = NovoGrupoViewModel(CriarGrupo(repositorio, GeradorDeIdSequencial("g"), RelogioFalso()))
+    private fun casos() = CasosDoFormularioDoGrupo(
+        criarGrupo = CriarGrupo(repositorio, GeradorDeIdSequencial("g"), relogio),
+        editarGrupo = EditarGrupo(repositorio, relogio),
+        observarGrupo = ObservarGrupo(repositorio),
+    )
+
+    private fun criar() = NovoGrupoViewModel(casos(), hoje = { hoje })
+
+    private fun editar(troca: Troca? = null, nome: String = "Família 2026"): NovoGrupoViewModel {
+        repositorio.substituir(grupoCompleto(id = "g1", nome = nome, troca = troca))
+        return NovoGrupoViewModel(casos(), grupoId = "g1", hoje = { hoje })
+    }
 
     @Test
     fun cria_o_grupo_com_o_nome_limpo_e_avisa_o_id() {
         val modelo = criar()
         modelo.mudarNome("  Família   2026 ")
-        assertTrue(modelo.estado.value.podeCriar)
-        modelo.criar()
-        assertEquals("g-1", modelo.estado.value.grupoCriado)
+        assertTrue(modelo.estado.value.podeSalvar)
+        modelo.salvar()
+        assertEquals("g-1", modelo.estado.value.grupoSalvo)
         assertEquals("Família 2026", repositorio.completo("g-1")?.nome)
+        assertNull("sem troca combinada o grupo nasce sem troca", repositorio.completo("g-1")?.troca)
         modelo.grupoAberto()
-        assertNull(modelo.estado.value.grupoCriado)
+        assertNull(modelo.estado.value.grupoSalvo)
+    }
+
+    @Test
+    fun cria_o_grupo_com_data_local_e_valor() {
+        val modelo = criar()
+        modelo.mudarNome("Família 2026")
+        modelo.escolherData(LocalDate.of(2026, 12, 20))
+        modelo.mudarLocal("  Casa   da vó ")
+        modelo.mudarValor("49,90")
+        modelo.salvar()
+
+        val troca = repositorio.completo("g-1")?.troca
+        assertEquals(LocalDate.of(2026, 12, 20), troca?.data)
+        assertEquals("Casa da vó", troca?.local)
+        assertEquals(4_990L, troca?.valorCentavos)
+        assertFalse("a data de hoje em diante não avisa", modelo.estado.value.dataPassou)
     }
 
     @Test
     fun so_com_espacos_nao_cria_e_o_erro_aparece_ao_sair_do_campo() {
         val modelo = criar()
         modelo.mudarNome("   ")
-        assertFalse(modelo.estado.value.podeCriar)
+        assertFalse(modelo.estado.value.podeSalvar)
+        assertEquals(MotivoDoBotao.NomeVazio, modelo.estado.value.motivoDoBotao)
         assertFalse("o erro só aparece ao sair do campo", modelo.estado.value.erroDoNome)
         modelo.aoSairDoCampo()
         assertTrue(modelo.estado.value.erroDoNome)
-        modelo.criar()
+        modelo.salvar()
         assertNull(repositorio.completo("g-1"))
         modelo.mudarNome("Firma")
         assertFalse("o erro some assim que o valor fica válido", modelo.estado.value.erroDoNome)
     }
 
     @Test
-    fun o_campo_nao_passa_de_40_caracteres() {
+    fun os_campos_nao_passam_dos_maximos_do_dominio() {
         val modelo = criar()
         modelo.mudarNome("a".repeat(45))
-        assertEquals(40, modelo.estado.value.nome.length)
+        modelo.mudarLocal("b".repeat(70))
+        assertEquals(40, modelo.estado.value.campos.nome.length)
+        assertEquals(60, modelo.estado.value.campos.local.length)
+    }
+
+    @Test
+    fun o_valor_so_aceita_digitos_virgula_e_ponto() {
+        val modelo = criar()
+        modelo.mudarValor("R$ 49,90 abc")
+        assertEquals("49,90", modelo.estado.value.campos.valor)
+    }
+
+    @Test
+    fun valor_que_nao_e_numero_pede_o_foco_nao_grava_e_o_erro_some_ao_digitar() {
+        val modelo = criar()
+        modelo.mudarNome("Firma")
+        modelo.mudarValor("80,999")
+        modelo.salvar()
+
+        assertTrue(modelo.estado.value.erroDoValor)
+        assertEquals("o foco vai para o campo Valor", 1, modelo.estado.value.pedidosDeFocoNoValor)
+        assertNull("nada foi gravado", repositorio.completo("g-1"))
+        assertEquals("o que se digitou continua no campo", "80,999", modelo.estado.value.campos.valor)
+
+        modelo.mudarValor("80,99")
+        assertFalse(modelo.estado.value.erroDoValor)
+    }
+
+    @Test
+    fun ao_sair_do_valor_o_erro_aparece_so_para_o_que_nao_e_valor() {
+        val modelo = criar()
+        modelo.mudarValor("0")
+        modelo.aoSairDoValor()
+        assertTrue("zero não é valor", modelo.estado.value.erroDoValor)
+        modelo.mudarValor("")
+        modelo.aoSairDoValor()
+        assertFalse("vazio é sem valor", modelo.estado.value.erroDoValor)
+        modelo.mudarValor("1.200")
+        modelo.aoSairDoValor()
+        assertFalse(modelo.estado.value.erroDoValor)
+    }
+
+    @Test
+    fun data_do_passado_avisa_mas_nao_bloqueia_e_tirar_a_data_apaga_o_aviso() {
+        val modelo = criar()
+        modelo.mudarNome("Firma")
+        modelo.escolherData(LocalDate.of(2025, 12, 19))
+        assertTrue(modelo.estado.value.dataPassou)
+        assertTrue(modelo.estado.value.podeSalvar)
+
+        modelo.tirarData()
+        assertNull(modelo.estado.value.campos.data)
+        assertFalse(modelo.estado.value.dataPassou)
+
+        modelo.escolherData(LocalDate.of(2025, 12, 19))
+        modelo.salvar()
+        assertEquals("a data passada é aceita", LocalDate.of(2025, 12, 19), repositorio.completo("g-1")?.troca?.data)
+    }
+
+    @Test
+    fun o_seletor_de_data_abre_e_fecha_sem_mudar_a_data() {
+        val modelo = criar()
+        modelo.abrirSeletorDeData()
+        assertTrue(modelo.estado.value.seletorDeData)
+        modelo.fecharSeletorDeData()
+        assertFalse(modelo.estado.value.seletorDeData)
+        assertNull(modelo.estado.value.campos.data)
+        modelo.abrirSeletorDeData()
+        modelo.escolherData(LocalDate.of(2026, 12, 20))
+        assertFalse("Ok fecha o seletor", modelo.estado.value.seletorDeData)
+        assertEquals(LocalDate.of(2026, 12, 20), modelo.estado.value.campos.data)
     }
 
     @Test
     fun falha_ao_salvar_mantem_o_texto_e_permite_tentar_de_novo() {
         val modelo = criar()
         modelo.mudarNome("Família 2026")
+        modelo.mudarLocal("Casa da vó")
         repositorio.falharAoGravar = true
-        modelo.criar()
+        modelo.salvar()
         assertTrue(modelo.estado.value.falhaAoSalvar)
         assertFalse(modelo.estado.value.salvando)
-        assertEquals("Família 2026", modelo.estado.value.nome)
+        assertEquals("Família 2026", modelo.estado.value.campos.nome)
+        assertEquals("Casa da vó", modelo.estado.value.campos.local)
         repositorio.falharAoGravar = false
-        modelo.criar()
-        assertEquals("g-2", modelo.estado.value.grupoCriado)
+        modelo.salvar()
+        assertEquals("g-2", modelo.estado.value.grupoSalvo)
         assertFalse(modelo.estado.value.falhaAoSalvar)
     }
 
     @Test
-    fun voltar_sem_texto_sai_e_com_texto_pergunta() {
+    fun voltar_sem_nada_sai_e_com_algo_escrito_pergunta() {
         val modelo = criar()
         assertTrue(modelo.pedirSaida())
+        modelo.mudarNome("   ")
+        assertTrue("só espaços não vale guardar", modelo.pedirSaida())
         modelo.mudarNome("Firma")
         assertFalse(modelo.pedirSaida())
         assertTrue(modelo.estado.value.confirmarDescarte)
         modelo.continuarEditando()
         assertFalse(modelo.estado.value.confirmarDescarte)
-        assertEquals("Firma", modelo.estado.value.nome)
+        assertEquals("Firma", modelo.estado.value.campos.nome)
+    }
+
+    @Test
+    fun so_a_troca_escrita_tambem_pergunta_antes_de_descartar() {
+        val modelo = criar()
+        modelo.mudarLocal("Casa da vó")
+        assertFalse(modelo.pedirSaida())
+        modelo.continuarEditando()
+        modelo.mudarLocal("")
+        modelo.mudarValor("50")
+        assertFalse(modelo.pedirSaida())
+        modelo.continuarEditando()
+        modelo.mudarValor("")
+        modelo.escolherData(LocalDate.of(2026, 12, 20))
+        assertFalse(modelo.pedirSaida())
+    }
+
+    @Test
+    fun o_estado_nao_vai_ao_log_com_data_local_nem_valor() {
+        val modelo = criar()
+        modelo.mudarNome("Família 2026")
+        modelo.escolherData(LocalDate.of(2026, 12, 20))
+        modelo.mudarLocal("Casa da vó")
+        modelo.mudarValor("49,90")
+
+        val texto = modelo.estado.value.toString() + modelo.estado.value.campos
+        listOf("Família", "2026", "Casa", "vó", "49", "12-20").forEach {
+            assertFalse("$it não pode aparecer em toString", texto.contains(it))
+        }
+    }
+
+    // --- Editar grupo ---
+
+    @Test
+    fun editar_abre_preenchido_com_o_salvar_desabilitado_ate_mudar_algo() {
+        val troca = Troca(LocalDate.of(2026, 12, 20), "Casa da vó", 4_990L)
+        val modelo = editar(troca)
+
+        val estado = modelo.estado.value
+        assertTrue(estado.editando)
+        assertFalse(estado.carregando)
+        assertEquals("Família 2026", estado.campos.nome)
+        assertEquals(LocalDate.of(2026, 12, 20), estado.campos.data)
+        assertEquals("Casa da vó", estado.campos.local)
+        assertEquals("o valor volta como o campo o mostra", "49,90", estado.campos.valor)
+        assertFalse(estado.podeSalvar)
+        assertEquals(MotivoDoBotao.SemMudanca, estado.motivoDoBotao)
+        assertTrue("sem mudança, fechar não pergunta nada", modelo.pedirSaida())
+
+        modelo.mudarLocal("Salão")
+        assertTrue(modelo.estado.value.podeSalvar)
+        assertNull(modelo.estado.value.motivoDoBotao)
+        modelo.mudarLocal("Casa da vó")
+        assertFalse("voltar ao que era também é nada mudou", modelo.estado.value.podeSalvar)
+    }
+
+    @Test
+    fun editar_com_mudanca_pergunta_antes_de_descartar() {
+        val modelo = editar()
+        modelo.mudarNome("Firma")
+        assertFalse(modelo.pedirSaida())
+        assertTrue(modelo.estado.value.confirmarDescarte)
+    }
+
+    @Test
+    fun editar_guarda_nome_e_troca_e_avisa_o_id() {
+        val modelo = editar(Troca(LocalDate.of(2026, 12, 20), "Casa da vó", 4_990L))
+        modelo.mudarNome("Firma")
+        modelo.tirarData()
+        modelo.mudarValor("")
+        modelo.salvar()
+
+        assertEquals("g1", modelo.estado.value.grupoSalvo)
+        val guardado = repositorio.completo("g1")
+        assertEquals("Firma", guardado?.nome)
+        assertEquals(Troca(data = null, local = "Casa da vó", valorCentavos = null), guardado?.troca)
+    }
+
+    @Test
+    fun editar_tirando_tudo_deixa_o_grupo_sem_troca() {
+        val modelo = editar(Troca(LocalDate.of(2026, 12, 20), "Casa da vó", 4_990L))
+        modelo.tirarData()
+        modelo.mudarLocal("")
+        modelo.mudarValor("")
+        modelo.salvar()
+
+        assertNull(repositorio.completo("g1")?.troca)
+    }
+
+    @Test
+    fun editar_um_grupo_que_nao_existe_avisa_para_fechar() {
+        val modelo = NovoGrupoViewModel(casos(), grupoId = "nao-existe", hoje = { hoje })
+
+        assertTrue(modelo.estado.value.naoEncontrado)
+        assertFalse(modelo.estado.value.carregando)
+    }
+
+    @Test
+    fun editar_a_data_do_passado_avisa_ja_ao_abrir() {
+        val modelo = editar(Troca(data = LocalDate.of(2025, 12, 19)))
+
+        assertTrue(modelo.estado.value.dataPassou)
+    }
+
+    @Test
+    fun falha_ao_salvar_a_edicao_mantem_o_que_foi_digitado() {
+        val modelo = editar()
+        modelo.mudarNome("Firma")
+        repositorio.falharAoGravar = true
+        modelo.salvar()
+
+        assertTrue(modelo.estado.value.falhaAoSalvar)
+        assertEquals("Firma", modelo.estado.value.campos.nome)
+        assertEquals("Família 2026", repositorio.completo("g1")?.nome)
+        repositorio.falharAoGravar = false
+        modelo.salvar()
+        assertEquals("g1", modelo.estado.value.grupoSalvo)
+        assertEquals("Firma", repositorio.completo("g1")?.nome)
+    }
+
+    @Test
+    fun editar_um_grupo_sorteado_nao_mexe_nos_pares_nem_nas_revelacoes() {
+        val gente = participantes("Ana", "Beto", "Carla Souza")
+        val sorteio = sorteioDeTeste(gente, revelados = setOf(gente[0].id))
+        repositorio.substituir(grupoCompleto(id = "g1", participantes = gente, sorteio = sorteio))
+        val modelo = NovoGrupoViewModel(casos(), grupoId = "g1", hoje = { hoje })
+        modelo.mudarNome("Firma")
+        modelo.mudarLocal("Casa da vó")
+        modelo.salvar()
+
+        val guardado = repositorio.completo("g1")
+        assertEquals("Firma", guardado?.nome)
+        assertEquals("Casa da vó", guardado?.troca?.local)
+        assertEquals(sorteio, guardado?.sorteio)
+        assertEquals(gente, guardado?.participantes)
     }
 }
 

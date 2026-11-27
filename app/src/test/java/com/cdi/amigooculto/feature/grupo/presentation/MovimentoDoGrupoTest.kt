@@ -40,6 +40,7 @@ import org.robolectric.annotation.GraphicsMode
 private val ACOES_VAZIAS = ParticipantesAcoes(
     aoVoltar = {},
     aoAbrirPassagem = {},
+    aoEditarGrupo = {},
     aoMudarCampo = {},
     aoAdicionar = {},
     aoEditar = {},

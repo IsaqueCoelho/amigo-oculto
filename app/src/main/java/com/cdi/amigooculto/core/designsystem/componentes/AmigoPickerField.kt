@@ -58,15 +58,18 @@ fun AmigoPickerField(
                 role = Role.Button,
                 onClick = aoAbrir,
             ),
+        // O contorno ocupa a largura toda do campo, como no campo de texto (o Box soltaria a largura mínima).
+        propagateMinConstraints = true,
     ) {
         OutlinedTextFieldDefaults.DecorationBox(
             value = valor,
             innerTextField = {
-                Text(
-                    text = valor,
-                    color = componentes.textfieldInput,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                // Sem valor não há texto: um `Text` vazio ainda seria um nó de texto de 0 x 0 na árvore.
+                if (comValor) {
+                    Text(text = valor, color = componentes.textfieldInput, style = MaterialTheme.typography.bodyMedium)
+                } else {
+                    Box(modifier = Modifier)
+                }
             },
             enabled = true,
             singleLine = true,

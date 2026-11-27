@@ -72,6 +72,55 @@ internal fun GaleriaDoMenuDeOpcoes() {
     }
 }
 
+/** Os campos do formulário da troca: Data (vazio e escolhida), Local e Valor com o prefixo "R$" (vazio e com erro). */
+@Composable
+internal fun GaleriaDeCamposDaTroca() {
+    Column(verticalArrangement = Arrangement.spacedBy(AmigoTheme.spacing.s4)) {
+        AmigoPickerField(
+            valor = "",
+            rotulo = "Data",
+            aoAbrir = {},
+            descricaoDoAbrir = "Escolher a data",
+            apoio = "Toque para escolher",
+        )
+        AmigoPickerField(
+            valor = FormatosPtBr.dataCurtaComAno(SABADO_DA_TROCA),
+            rotulo = "Data",
+            aoAbrir = {},
+            descricaoDoAbrir = "Escolher a data",
+            apoio = "Essa data já passou.",
+            aoLimpar = {},
+            descricaoDoLimpar = "Tirar a data",
+        )
+        AmigoTextField(
+            valor = "Salão de festas do prédio, bloco B, ao lado da piscina",
+            aoMudar = {},
+            rotulo = "Local",
+            apoio = "Ex.: casa da vó",
+            limite = 60,
+            teclado = AmigoTextFieldDefaults.campoDeLocal(),
+        )
+        AmigoTextField(
+            valor = "49,90",
+            aoMudar = {},
+            rotulo = "Valor sugerido",
+            apoio = "Por presente",
+            teclado = AmigoTextFieldDefaults.campoDeValor(),
+            prefixo = "R$",
+            descricaoDoRotulo = "Valor sugerido, em reais",
+        )
+        AmigoTextField(
+            valor = "80,999",
+            aoMudar = {},
+            rotulo = "Valor sugerido",
+            erro = "Use só números, como 50 ou 49,90.",
+            teclado = AmigoTextFieldDefaults.campoDeValor(),
+            prefixo = "R$",
+            descricaoDoRotulo = "Valor sugerido, em reais",
+        )
+    }
+}
+
 /** O seletor de data aberto no sábado de exemplo. */
 @Composable
 internal fun GaleriaDoSeletorDeData() {
@@ -85,6 +134,10 @@ internal fun PreviewDeTroca() = PalcoDaGaleria { GaleriaDeTroca() }
 @PreviewsDoSistema
 @Composable
 internal fun PreviewDoMenuDeOpcoes() = PalcoDaGaleria { GaleriaDoMenuDeOpcoes() }
+
+@PreviewsDoSistema
+@Composable
+internal fun PreviewDeCamposDaTroca() = PalcoDaGaleria { GaleriaDeCamposDaTroca() }
 
 @PreviewsDoSistema
 @Composable
