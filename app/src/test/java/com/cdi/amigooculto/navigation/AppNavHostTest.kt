@@ -2,6 +2,7 @@ package com.cdi.amigooculto.navigation
 
 import android.content.Intent
 import android.os.Bundle
+import android.os.Looper
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.annotation.StringRes
@@ -44,6 +45,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 
 /**
  * O app navega Meus grupos → Novo grupo → Grupo → Passagem → Vez → Fim → Meus grupos por callbacks (ADR-8), com as
@@ -51,6 +53,7 @@ import org.robolectric.Shadows.shadowOf
  * do sorteio é a da spec: Meus grupos › Grupo (Sorteado) › Passagem.
  */
 @RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w360dp-h800dp-xhdpi")
 class AppNavHostTest {
     private companion object {
         /** A saída da vez e a gravação da revelação rodam fora da composição: o teste espera por elas. */
@@ -125,7 +128,11 @@ class AppNavHostTest {
 
     /** A saída da vez é assíncrona (apaga o sinal da vez antes de navegar): espera a `Vez` sair da pilha. */
     private fun esperarASaidaDaVez() {
-        compose.waitUntil(ESPERA_MS) { !pilha().contains("Vez") }
+        compose.waitUntil(ESPERA_MS) {
+            // A volta da gravação (escopo da aplicação) para a thread principal só roda quando o Looper é esvaziado.
+            shadowOf(Looper.getMainLooper()).idle()
+            !pilha().contains("Vez")
+        }
         compose.waitForIdle()
     }
 
