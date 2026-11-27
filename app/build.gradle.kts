@@ -52,6 +52,12 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
+            all { teste ->
+                // Caminhos absolutos a partir da raiz do build (tambem dentro de .worktrees/).
+                teste.systemProperty("amigo.tokens", rootProject.file(".factory/tokens.json").absolutePath)
+                teste.systemProperty("amigo.src.main", file("src/main/java").absolutePath)
+                teste.maxHeapSize = "1g"
+            }
         }
     }
 }
