@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- TASK-010: so descricoes de acessibilidade e rotulos genericos dos componentes; o resto o chamador passa. -->
+    <string name="ds_voltar">Voltar</string>
+    <string name="ds_fechar">Fechar</string>
+    <string name="ds_campo_limpar">Limpar</string>
+    <string name="ds_campo_erro">Erro</string>
+    <string name="ds_alca_da_folha">Alça da folha</string>
+</resources>

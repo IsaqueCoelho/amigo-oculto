@@ -1,0 +1,260 @@
+package com.cdi.amigooculto.core.designsystem.componentes
+
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextFieldColors
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.InterceptPlatformTextInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.PlatformTextInputInterceptor
+import androidx.compose.ui.platform.PlatformTextInputMethodRequest
+import androidx.compose.ui.platform.PlatformTextInputSession
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import com.cdi.amigooculto.R
+import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
+
+/** Valores e presets do campo de texto (DS §5.1 e bloco D3 do threat model). */
+object AmigoTextFieldDefaults {
+    /** O contador "32/40" aparece a partir deste número de caracteres. */
+    const val CONTADOR_A_PARTIR_DE: Int = 30
+
+    /**
+     * Preset de **campo de nome** (grupo, participante, editar nome; T-privacidade do teclado, MASVS-STORAGE-2): sem
+     * autocorreção, iniciais maiúsculas em cada palavra. [acao] é a ação do IME da tela ("Adicionar", "Próximo").
+     * O campo também não define `contentType`/autofill e pede ao teclado que não aprenda com o texto
+     * (`IME_FLAG_NO_PERSONALIZED_LEARNING`).
+     */
+    fun campoDeNome(acao: ImeAction = ImeAction.Next): KeyboardOptions = KeyboardOptions(
+        capitalization = KeyboardCapitalization.Words,
+        autoCorrectEnabled = false,
+        imeAction = acao,
+    )
+
+    /** Cores do campo a partir dos tokens `component.textfield.*` (claro e escuro). */
+    @Composable
+    fun cores(): TextFieldColors {
+        val c = AmigoTheme.componentColors
+        val desabilitado = AmigoTheme.colors
+        return OutlinedTextFieldDefaults.colors(
+            focusedTextColor = c.textfieldInput,
+            unfocusedTextColor = c.textfieldInput,
+            errorTextColor = c.textfieldInput,
+            disabledTextColor = desabilitado.disabledContent,
+            cursorColor = c.textfieldOutlineFocused,
+            errorCursorColor = c.textfieldOutlineError,
+            focusedBorderColor = c.textfieldOutlineFocused,
+            unfocusedBorderColor = c.textfieldOutline,
+            errorBorderColor = c.textfieldOutlineError,
+            disabledBorderColor = desabilitado.disabledContainer,
+            focusedLabelColor = c.textfieldOutlineFocused,
+            unfocusedLabelColor = c.textfieldLabel,
+            errorLabelColor = c.textfieldError,
+            disabledLabelColor = desabilitado.disabledContent,
+            focusedSupportingTextColor = c.textfieldSupporting,
+            unfocusedSupportingTextColor = c.textfieldSupporting,
+            errorSupportingTextColor = c.textfieldError,
+            disabledSupportingTextColor = desabilitado.disabledContent,
+        )
+    }
+}
+
+/**
+ * Campo de texto do sistema (DS §5.1): `OutlinedTextField` do Material com raio `md`, altura mínima de 56 dp, rótulo
+ * flutuante, apoio `bodySmall`, botão limpar de 48 dp quando há texto e contador "32/40" a partir de 30 caracteres.
+ *
+ * - **Erro**: contorno de 2 dp, ícone `error` à direita e [erro] no lugar do apoio, anunciado como erro; o texto
+ *   digitado é mantido. Validar no envio e ao sair do campo é com o chamador (nunca a cada tecla).
+ * - **Teclado**: o padrão é o preset de campo de nome ([AmigoTextFieldDefaults.campoDeNome]); campos de outro tipo
+ *   passam o próprio [teclado]. Nenhum campo define autofill.
+ * - [limite] só alimenta o contador; quem valida o tamanho é o domínio.
+ * - Ocupa a largura da coluna (o campo nunca encolhe ao tamanho do texto); a altura mínima é 56 dp e cresce com a
+ *   escala da fonte.
+ * - O rótulo flutuante sobe até a borda do contorno e passa dela pela metade da própria altura: o campo reserva essa
+ *   metade acima (10 dp com a fonte normal, o dobro a 200 %), então o que vem antes dele na coluna nunca é coberto.
+ */
+@Suppress("LongParameterList") // TASK-010: API de componente Compose, todos os parametros nomeados e com padrao.
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+fun AmigoTextField(
+    valor: String,
+    aoMudar: (String) -> Unit,
+    rotulo: String,
+    modifier: Modifier = Modifier,
+    apoio: String? = null,
+    erro: String? = null,
+    limite: Int? = null,
+    enabled: Boolean = true,
+    teclado: KeyboardOptions = AmigoTextFieldDefaults.campoDeNome(),
+    acoesDoTeclado: KeyboardActions = KeyboardActions.Default,
+) {
+    val interacao = remember { MutableInteractionSource() }
+    val cores = AmigoTextFieldDefaults.cores()
+    val componentes = AmigoTheme.componentColors
+    val comErro = erro != null
+    val alturaMinima = AmigoTheme.layout.buttonHeight
+    val reservaDoRotulo = with(LocalDensity.current) { MaterialTheme.typography.bodySmall.lineHeight.toDp() / 2 }
+    val cursor = if (comErro) componentes.textfieldOutlineError else componentes.textfieldOutlineFocused
+    val campo: @Composable () -> Unit = {
+        BasicTextField(
+            value = valor,
+            onValueChange = aoMudar,
+            modifier = modifier
+                .padding(top = reservaDoRotulo)
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = alturaMinima)
+                .semantics { if (erro != null) error(erro) },
+            enabled = enabled,
+            textStyle = MaterialTheme.typography.bodyMedium.copy(
+                color = if (enabled) componentes.textfieldInput else AmigoTheme.colors.disabledContent,
+            ),
+            keyboardOptions = teclado,
+            keyboardActions = acoesDoTeclado,
+            singleLine = true,
+            interactionSource = interacao,
+            cursorBrush = SolidColor(cursor),
+            decorationBox = { campo ->
+                OutlinedTextFieldDefaults.DecorationBox(
+                    value = valor,
+                    innerTextField = campo,
+                    enabled = enabled,
+                    singleLine = true,
+                    visualTransformation = VisualTransformation.None,
+                    interactionSource = interacao,
+                    isError = comErro,
+                    label = { Text(rotulo) },
+                    trailingIcon = if (comErro || (valor.isNotEmpty() && enabled)) {
+                        { FimDoCampo(comErro, valor.isNotEmpty() && enabled) { aoMudar("") } }
+                    } else {
+                        null
+                    },
+                    supportingText = if (erro != null || apoio != null || mostraContador(valor, limite)) {
+                        { ApoioDoCampo(erro, apoio, valor.length, limite) }
+                    } else {
+                        null
+                    },
+                    colors = cores,
+                    container = { ContornoDoCampo(enabled, comErro, interacao, cores) },
+                )
+            },
+        )
+    }
+    InterceptPlatformTextInput(SemAprendizadoPersonalizado, campo)
+}
+
+@Composable
+private fun ContornoDoCampo(
+    enabled: Boolean,
+    comErro: Boolean,
+    interacao: MutableInteractionSource,
+    cores: TextFieldColors,
+) {
+    OutlinedTextFieldDefaults.Container(
+        enabled = enabled,
+        isError = comErro,
+        interactionSource = interacao,
+        colors = cores,
+        shape = MaterialTheme.shapes.medium,
+        focusedBorderThickness = AnelDoCampo.focado,
+        unfocusedBorderThickness = if (comErro) AnelDoCampo.focado else AnelDoCampo.repouso,
+    )
+}
+
+/** Espessuras do contorno: 1 dp em repouso e 2 dp com foco ou erro (DS §5.1). */
+private object AnelDoCampo {
+    val repouso = 1.dp
+    val focado = 2.dp
+}
+
+private fun mostraContador(valor: String, limite: Int?): Boolean =
+    limite != null && valor.length >= AmigoTextFieldDefaults.CONTADOR_A_PARTIR_DE
+
+@Composable
+private fun FimDoCampo(comErro: Boolean, comTexto: Boolean, aoLimpar: () -> Unit) {
+    Row {
+        if (comErro) {
+            AmigoIcon(
+                icone = AmigoIcons.Error,
+                contentDescription = stringResource(R.string.ds_campo_erro),
+                tint = AmigoTheme.componentColors.textfieldError,
+            )
+        }
+        if (comTexto) {
+            AmigoIconButton(
+                icone = AmigoIcons.Close,
+                contentDescription = stringResource(R.string.ds_campo_limpar),
+                onClick = aoLimpar,
+                tint = AmigoTheme.componentColors.textfieldLabel,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ApoioDoCampo(erro: String?, apoio: String?, tamanho: Int, limite: Int?) {
+    val c = AmigoTheme.componentColors
+    Row(modifier = Modifier.fillMaxWidth()) {
+        val mensagem = erro ?: apoio
+        if (mensagem != null) {
+            Text(
+                text = mensagem,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { if (erro != null) liveRegion = LiveRegionMode.Polite },
+            )
+        }
+        if (limite != null && tamanho >= AmigoTextFieldDefaults.CONTADOR_A_PARTIR_DE) {
+            Text(
+                text = "$tamanho/$limite",
+                style = MaterialTheme.typography.labelSmall,
+                color = if (tamanho > limite) c.textfieldError else c.textfieldSupporting,
+            )
+        }
+    }
+}
+
+/**
+ * Pede ao teclado que não aprenda com o que se digita (`IME_FLAG_NO_PERSONALIZED_LEARNING`): nomes de pessoas não
+ * podem ir parar no dicionário do teclado. O Compose não expõe o flag em `KeyboardOptions`, então ele entra no
+ * `EditorInfo` depois de o Compose montá-lo.
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+internal object SemAprendizadoPersonalizado : PlatformTextInputInterceptor {
+    override suspend fun interceptStartInputMethod(
+        request: PlatformTextInputMethodRequest,
+        nextHandler: PlatformTextInputSession,
+    ): Nothing = nextHandler.startInputMethod(PedidoSemAprendizado(request))
+}
+
+/** O pedido original do Compose com `IME_FLAG_NO_PERSONALIZED_LEARNING` somado ao `EditorInfo`. */
+@OptIn(ExperimentalComposeUiApi::class)
+private class PedidoSemAprendizado(private val original: PlatformTextInputMethodRequest) :
+    PlatformTextInputMethodRequest {
+    override fun createInputConnection(outAttributes: EditorInfo): InputConnection {
+        val conexao = original.createInputConnection(outAttributes)
+        outAttributes.imeOptions = outAttributes.imeOptions or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
+        return conexao
+    }
+}
