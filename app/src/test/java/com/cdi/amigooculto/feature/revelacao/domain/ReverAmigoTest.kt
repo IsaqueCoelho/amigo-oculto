@@ -114,7 +114,7 @@ class ReverAmigoTest {
     }
 
     @Test
-    fun rever_falha_ao_gravar_o_acerto_nao_devolve_o_nome_e_o_erro_ja_contado_fica() = runTest {
+    fun rever_falha_ao_gravar_nao_devolve_nome() = runTest {
         hasher.aoConferir = { repositorio.falharAoGravar = true }
 
         val resultado = reverAmigo("g1", "p1", CERTO)

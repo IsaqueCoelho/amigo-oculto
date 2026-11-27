@@ -30,7 +30,8 @@ internal class HasherDePinPbkdf2(
 ) : HasherDePin {
     override suspend fun criar(pin: Pin): CredencialPin = withContext(dispatcher) {
         val sal = ByteArray(TAMANHO_DO_SAL).also { aleatorio.nextBytes(it) }
-        CredencialPin(hash = derivar(pin.paraChars(), sal, iteracoes, TAMANHO_DO_HASH), sal = sal, iteracoes = iteracoes)
+        val hash = derivar(pin.paraChars(), sal, iteracoes, TAMANHO_DO_HASH)
+        CredencialPin(hash = hash, sal = sal, iteracoes = iteracoes)
     }
 
     override suspend fun confere(pin: Pin, credencial: CredencialPin): Boolean = withContext(dispatcher) {

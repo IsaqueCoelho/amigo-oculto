@@ -20,7 +20,7 @@ value class Pin private constructor(private val digitos: String) {
         /** A quantidade de dígitos de um PIN. */
         const val TAMANHO = 4
 
-        /** O PIN de [texto], ou `null` se não for exatamente 4 dígitos ASCII (nem espaço, nem dígito de outro alfabeto). */
+        /** O PIN de [texto], ou `null` se não forem exatamente 4 dígitos ASCII (nem espaço, nem outro alfabeto). */
         fun de(texto: String): Pin? = if (texto.length == TAMANHO && texto.all { it in '0'..'9' }) Pin(texto) else null
     }
 }

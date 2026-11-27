@@ -11,23 +11,6 @@ import com.cdi.amigooculto.feature.grupo.domain.Alteracao.Recusar
  * [GrupoRepository.alterar]; o hash do PIN, que é lento, fica fora, no caso de uso.
  */
 
-/** O que uma tentativa de rever encontrou, decidido dentro de `alterar` (ver [GrupoCompleto.tentarPin]). */
-internal sealed interface TentativaDePin {
-    /** A pessoa não criou PIN: nada a conferir, nada contado, nada gravado. */
-    data object SemPin : TentativaDePin
-
-    /** Bloqueada até [ate]: nada a conferir (nem com o PIN certo) e nada contado. */
-    data class Bloqueada(val ate: MarcaMonotonica) : TentativaDePin
-
-    /**
-     * Livre: o erro **já foi contado** (e vai gravado) e [credencial] é o que o PIN digitado precisa conferir.
-     * [seErrar] é a resposta a um PIN errado, já com esta contagem: livre com os erros que restam ou bloqueado.
-     */
-    class Contada(val credencial: CredencialPin, val seErrar: EstadoDoBloqueio) : TentativaDePin {
-        override fun toString(): String = "Contada(redigido)"
-    }
-}
-
 private val SEM_TENTATIVAS = TentativasPin(erros = 0, ultimoErro = null)
 
 private fun GrupoCompleto.temParticipante(id: String) = participantes.any { it.id == id }
@@ -44,10 +27,7 @@ private fun SorteioSelado.comTentativas(id: String, novas: TentativasPin): Sorte
  * criou PIN. Grupo sem sorteio ou pessoa de fora dele é [ErroGrupo.NaoEncontrado]. Se o último erro é de outro boot,
  * o bloqueio recomeça inteiro e a marca nova vai gravada (T24); fora isso, não grava nada.
  */
-internal fun GrupoCompleto.consultarPin(
-    participanteId: String,
-    agora: MarcaMonotonica,
-): Alteracao<EstadoDoBloqueio?> {
+internal fun GrupoCompleto.consultarPin(participanteId: String, agora: MarcaMonotonica): Alteracao<EstadoDoBloqueio?> {
     val selado = sorteio
     return when {
         selado == null || !temParticipante(participanteId) -> Recusar(ErroGrupo.NaoEncontrado)

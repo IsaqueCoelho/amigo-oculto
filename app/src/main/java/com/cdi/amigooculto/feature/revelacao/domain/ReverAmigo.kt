@@ -47,7 +47,7 @@ sealed interface ResultadoRever {
 /**
  * Rever o amigo oculto de [participanteId] com o [Pin] dele (RN13, ADR-13, T24, T25). Contagem **pessimista**:
  * (1) `alterar` conta o erro antes de conferir e devolve a credencial; (2) o hash confere **fora** do lock; (3) só um
- * acerto zera os erros, num segundo `alterar`, e só depois dessa gravação o nome é devolvido ([ResultadoRever.Revisto]).
+ * acerto zera os erros, num segundo `alterar`, e só depois dessa gravação o nome sai ([ResultadoRever.Revisto]).
  * Matar o app, girar a tela ou cancelar no meio do hash deixa o erro contado. Durante o bloqueio responde `Bloqueado`
  * sem chamar o hasher, nem com o PIN certo. Não toca em `revelados`, no N de M nem em `atualizadoEm`; o bloqueio é por
  * participante e só depende do [RelogioMonotonico].

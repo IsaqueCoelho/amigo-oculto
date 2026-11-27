@@ -33,6 +33,7 @@ internal object VerificadorDeArquitetura {
     private val arquivosDoBloqueio = setOf(
         "feature/grupo/domain/PoliticaDeBloqueio.kt",
         "feature/grupo/domain/TentativasDePin.kt",
+        "feature/grupo/domain/TentativaDePin.kt",
     )
 
     private val arquivosDoPinNoDominio = setOf(

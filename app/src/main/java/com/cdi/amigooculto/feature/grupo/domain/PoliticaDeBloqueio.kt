@@ -77,5 +77,6 @@ object PoliticaDeBloqueio {
      */
     private fun MarcaMonotonica.ehDaMesmaLinhaDoTempoQue(agora: MarcaMonotonica) = boot == agora.boot && ms <= agora.ms
 
-    private fun Long.somaSaturada(outro: Long): Long = if (this > Long.MAX_VALUE - outro) Long.MAX_VALUE else this + outro
+    private fun Long.somaSaturada(outro: Long): Long =
+        if (this > Long.MAX_VALUE - outro) Long.MAX_VALUE else this + outro
 }

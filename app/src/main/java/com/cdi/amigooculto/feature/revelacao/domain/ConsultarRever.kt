@@ -52,4 +52,3 @@ class ConsultarRever(private val repositorio: GrupoRepository, private val relog
             }
         }
 }
-
