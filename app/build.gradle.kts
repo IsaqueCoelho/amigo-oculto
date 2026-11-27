@@ -1,3 +1,5 @@
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.detekt)
@@ -142,3 +144,63 @@ tasks.named("check") { dependsOn(verificarSemInternet) }
 
 // O `ManifestoMescladoTest` le o manifesto mesclado de release.
 tasks.withType<Test>().configureEach { dependsOn("processReleaseManifest") }
+
+// TASK-006 (O1/T9, T20): o classpath de release nao pode trazer ferramenta de teste/analise nem
+// biblioteca de rede, analytics, crash reporting ou anuncio. O `check` reprova quando uma entra.
+abstract class VerificarClasspathDeRelease : DefaultTask() {
+    @get:Input
+    abstract val coordenadas: ListProperty<String>
+
+    @get:Input
+    abstract val proibidos: ListProperty<String>
+
+    @TaskAction
+    fun verificar() {
+        require(coordenadas.get().isNotEmpty()) { "releaseRuntimeClasspath resolveu vazio: a verificacao nao prova nada" }
+        val achados = coordenadas.get().filter { coordenada ->
+            val grupo = coordenada.substringBefore(':')
+            proibidos.get().any { regra ->
+                when {
+                    regra.endsWith(".") -> grupo == regra.dropLast(1) || grupo.startsWith(regra)
+                    else -> coordenada.startsWith(regra)
+                }
+            }
+        }
+        if (achados.isNotEmpty()) {
+            throw GradleException("releaseRuntimeClasspath traz dependencia proibida (O1, T9/T20): ${achados.sorted()}")
+        }
+    }
+}
+
+val verificarClasspathDeRelease = tasks.register<VerificarClasspathDeRelease>("verificarClasspathDeRelease") {
+    group = "verification"
+    description = "Reprova se releaseRuntimeClasspath listar teste, analise, rede, analytics, crash ou anuncio."
+    coordenadas.set(
+        configurations.getByName("releaseRuntimeClasspath").incoming.artifacts.resolvedArtifacts.map { artefatos ->
+            artefatos.mapNotNull { artefato ->
+                (artefato.id.componentIdentifier as? ModuleComponentIdentifier)?.let { "${it.group}:${it.module}" }
+            }.distinct()
+        },
+    )
+    // Regra terminada em "." = grupo e subgrupos; senao, prefixo de `grupo:modulo`.
+    proibidos.set(
+        listOf(
+            // teste e analise
+            "org.robolectric.", "io.github.takahirom.", "androidx.test.", "androidx.test:",
+            "androidx.compose.ui:ui-test",
+            "junit:junit", "org.junit.", "org.hamcrest.", "org.mockito.", "io.mockk.", "dev.detekt.",
+            "io.gitlab.arturbosch.detekt.", "com.pinterest.", "com.squareup.okio:okio-fakefilesystem",
+            // rede
+            "com.squareup.okhttp.", "com.squareup.okhttp3.", "com.squareup.retrofit.", "com.squareup.retrofit2.",
+            "io.ktor.", "com.android.volley.", "com.github.bumptech.glide.", "io.coil-kt.", "com.apollographql.",
+            "org.chromium.", "com.google.net.cronet.", "com.google.android.gms.", "com.google.android.play.",
+            // analytics, crash, anuncio, medicao
+            "com.google.firebase.", "io.sentry.", "com.bugsnag.", "com.microsoft.appcenter.", "com.facebook.",
+            "com.appsflyer.", "com.mixpanel.", "com.amplitude.", "com.segment.", "com.adjust.", "com.applovin.",
+            "com.unity3d.", "com.ironsource.", "com.google.android.ump.", "com.datadoghq.", "io.embrace.",
+            "com.flurry.", "com.newrelic.",
+        ),
+    )
+}
+
+tasks.named("check") { dependsOn(verificarClasspathDeRelease) }
