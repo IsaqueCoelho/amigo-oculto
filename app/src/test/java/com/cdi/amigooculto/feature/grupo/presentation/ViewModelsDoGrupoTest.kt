@@ -18,6 +18,7 @@ import com.cdi.amigooculto.feature.grupo.domain.RemoverParticipante
 import com.cdi.amigooculto.feature.grupo.domain.RestaurarParticipante
 import com.cdi.amigooculto.feature.grupo.domain.SorteadorFalso
 import com.cdi.amigooculto.feature.grupo.domain.SortearGrupo
+import com.cdi.amigooculto.feature.grupo.domain.VerificarViabilidade
 import com.cdi.amigooculto.feature.grupo.domain.grupoCompleto
 import com.cdi.amigooculto.feature.grupo.domain.participantes
 import com.cdi.amigooculto.feature.grupo.domain.sorteioDeTeste
@@ -260,6 +261,7 @@ class ParticipantesViewModelTest {
                 removerParticipante = RemoverParticipante(repositorio, relogio),
                 restaurarParticipante = RestaurarParticipante(repositorio, relogio),
                 sortearGrupo = SortearGrupo(repositorio, sorteador, GeradorDeSeedFixo(), relogio),
+                verificarViabilidade = VerificarViabilidade(repositorio, sorteador),
             ),
         )
     }
@@ -438,6 +440,7 @@ class ParticipantesViewModelTest {
                 RemoverParticipante(repositorio, relogio),
                 RestaurarParticipante(repositorio, relogio),
                 SortearGrupo(repositorio, sorteador, GeradorDeSeedFixo(), relogio),
+                VerificarViabilidade(repositorio, sorteador),
             ),
         )
         val estado = modelo.estado.value
@@ -462,6 +465,7 @@ class ParticipantesViewModelTest {
                 RemoverParticipante(repositorio, relogio),
                 RestaurarParticipante(repositorio, relogio),
                 SortearGrupo(repositorio, sorteador, GeradorDeSeedFixo(), relogio),
+                VerificarViabilidade(repositorio, sorteador),
             ),
         )
         assertTrue(sem.estado.value.naoEncontrado)

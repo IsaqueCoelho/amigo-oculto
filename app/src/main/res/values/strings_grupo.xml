@@ -94,4 +94,44 @@
     <string name="grupo_sortear_corpo_w1">Para mudar alguém, só começando outro grupo.</string>
     <string name="grupo_sortear_revisar">Revisar</string>
     <string name="grupo_falha_titulo">Não deu para sortear</string>
+
+    <!-- TASK-016 · Quem não se tira: tela 5 (inclusive a sheet), a linha da tela 3 e o diálogo "Não deu para sortear" -->
+    <string name="grupo_restricoes_titulo">Quem não se tira</string>
+    <string name="grupo_restricoes_intro">Casal, irmãos, quem mora junto: marque duas pessoas e uma não vai tirar a outra.</string>
+    <string name="grupo_restricoes_poucos">Adicione pelo menos 3 pessoas antes de marcar quem não se tira.</string>
+    <string name="grupo_restricoes_vazio_titulo">Ninguém marcado ainda</string>
+    <string name="grupo_restricoes_vazio_corpo">Casais costumam preferir não se tirar. Marque duas pessoas e o sorteio respeita.</string>
+    <string name="grupo_restricoes_marcar">Marcar duas pessoas</string>
+    <string name="grupo_restricoes_dupla">%1$s e %2$s</string>
+    <string name="grupo_restricoes_dupla_apoio">não se tiram</string>
+    <string name="grupo_restricoes_desmarcar">Desmarcar %1$s e %2$s</string>
+    <string name="grupo_restricoes_desmarcada">%1$s e %2$s podem se tirar de novo.</string>
+    <string name="grupo_restricoes_aviso">Do jeito que está, não dá para sortear.</string>
+    <string name="grupo_restricoes_sheet_titulo">Quem não deve se tirar?</string>
+    <string name="grupo_restricoes_sheet_apoio">Uma não vai tirar a outra.</string>
+    <string name="grupo_restricoes_sheet_contador">%1$d de 2</string>
+    <string name="grupo_restricoes_sheet_marcada">marcada, %1$d de 2</string>
+    <string name="grupo_restricoes_sheet_ja_nao_se_tiram">Já não se tiram</string>
+    <string name="grupo_restricoes_sheet_escolha_2">Escolha 2 pessoas.</string>
+    <string name="grupo_restricoes_sheet_escolha_mais_1">Escolha mais 1 pessoa.</string>
+    <!-- Depois do sorteio (D9 = A): a mesma tela, só leitura. A spec não traz estes dois textos; vão para o design. -->
+    <string name="grupo_restricoes_somente_leitura">O sorteio já foi feito, então as duplas não mudam.</string>
+    <string name="grupo_restricoes_somente_leitura_vazio">Nenhuma dupla foi marcada antes do sorteio.</string>
+    <!-- Tela 3 · a linha "Quem não se tira" -->
+    <string name="grupo_duplas_ninguem">Ninguém marcado</string>
+    <plurals name="grupo_duplas">
+        <item quantity="one">%d dupla</item>
+        <item quantity="other">%d duplas</item>
+    </plurals>
+    <string name="grupo_duplas_travam">Do jeito que está, não dá para sortear</string>
+    <string name="grupo_sortear_motivo_restricoes">As restrições travam o sorteio. Ajuste em Quem não se tira.</string>
+    <string name="grupo_saiu_da_dupla">%1$s saiu do grupo e da dupla com %2$s.</string>
+    <string name="grupo_nomes_e">%1$s e %2$s</string>
+    <plurals name="grupo_nomes_e_mais">
+        <item quantity="one">%1$s e mais %2$d pessoa</item>
+        <item quantity="other">%1$s e mais %2$d pessoas</item>
+    </plurals>
+    <!-- Tela 6 · "Não deu para sortear" com restrições -->
+    <string name="grupo_falha_fechar">Fechar</string>
+    <string name="grupo_falha_ajustar">Ajustar restrições</string>
 </resources>

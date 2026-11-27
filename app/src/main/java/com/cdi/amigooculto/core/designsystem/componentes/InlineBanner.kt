@@ -16,6 +16,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
@@ -53,6 +58,8 @@ private fun coresDoBanner(tom: AmigoBannerTom): CoresDoBanner {
  * ao salvar)
  * vira região viva educada para o leitor de tela. A [acao] fica sempre embaixo do texto, à direita, como no protótipo
  * (`banner__act`): o texto usa a largura toda do banner em vez de ser espremido numa coluna ao lado do botão.
+ * [destaque] é uma frase curta em negrito que abre o texto, no mesmo parágrafo (a frase de aviso e depois o motivo): o
+ * leitor de tela lê as duas como um texto só.
  */
 @Suppress("LongParameterList") // TASK-010: API de componente Compose, todos os parametros nomeados e com padrao.
 @Composable
@@ -63,6 +70,7 @@ fun InlineBanner(
     @DrawableRes icone: Int = tom.icone,
     acao: AmigoBannerAcao? = null,
     anunciar: Boolean = false,
+    destaque: String? = null,
 ) {
     val cores = coresDoBanner(tom)
     val espacamento = AmigoTheme.spacing
@@ -85,7 +93,7 @@ fun InlineBanner(
             ) {
                 AmigoIcon(icone, contentDescription = null, tamanho = InlineBannerIcone)
                 Text(
-                    text = texto,
+                    text = textoDoBanner(texto, destaque),
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -104,3 +112,15 @@ private fun AcaoDoBanner(acao: AmigoBannerAcao) {
         tamanho = AmigoButtonSize.M,
     )
 }
+
+/** O [destaque], se houver, em negrito e seguido do [texto], tudo numa frase só. */
+private fun textoDoBanner(texto: String, destaque: String?): AnnotatedString =
+    if (destaque == null) {
+        AnnotatedString(texto)
+    } else {
+        buildAnnotatedString {
+            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(destaque) }
+            append(' ')
+            append(texto)
+        }
+    }

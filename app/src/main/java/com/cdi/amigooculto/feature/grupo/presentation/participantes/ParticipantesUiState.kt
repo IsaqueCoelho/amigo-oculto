@@ -2,8 +2,10 @@ package com.cdi.amigooculto.feature.grupo.presentation.participantes
 
 import androidx.compose.runtime.Immutable
 import com.cdi.amigooculto.domain.Participante
+import com.cdi.amigooculto.domain.Restricao
 import com.cdi.amigooculto.feature.grupo.domain.LIMITE_DE_PARTICIPANTES
 import com.cdi.amigooculto.feature.grupo.domain.MINIMO_PARA_SORTEAR
+import com.cdi.amigooculto.feature.grupo.presentation.DuplaUi
 
 /** Em que ponto o grupo está, como a tela o mostra: monta a lista, acompanha a passagem ou terminou. */
 enum class EtapaDoGrupo { Montando, Sorteado, Concluido }
@@ -26,9 +28,19 @@ sealed interface ErroDoCampo {
 @Immutable
 data class DestaqueDoItem(val id: String, val serial: Int)
 
-/** Quem acabou de sair da lista, para o "Desfazer" do snackbar; [serial] distingue duas remoções seguidas. */
+/**
+ * Quem acabou de sair da lista, para o "Desfazer" do snackbar; [serial] distingue duas remoções seguidas. [restricoes]
+ * são as duplas que saíram com a pessoa (o "Desfazer" as devolve) e [duplasCom] os nomes de quem formava dupla com ela,
+ * A→Z, para o aviso "Ana saiu do grupo e da dupla com Beto.".
+ */
 @Immutable
-data class RemocaoDesfazivel(val participante: Participante, val posicao: Int, val serial: Int)
+data class RemocaoDesfazivel(
+    val participante: Participante,
+    val posicao: Int,
+    val serial: Int,
+    val restricoes: List<Restricao> = emptyList(),
+    val duplasCom: List<String> = emptyList(),
+)
 
 /** O sheet "Editar nome" (tela 4): o nome atual, o texto em edição e o que deu errado. */
 @Immutable
@@ -67,6 +79,10 @@ data class ParticipantesUiState(
     val edicao: EdicaoDeNome? = null,
     val remocao: RemocaoDesfazivel? = null,
     val abrirPassagem: Boolean = false,
+    /** As duplas que não se tiram, a mais recente primeiro: o resumo da linha "Quem não se tira" (tela 3, item 7). */
+    val duplas: List<DuplaUi> = emptyList(),
+    /** As duplas travam o sorteio (o domínio disse `Impossivel`): a linha vira aviso e "Sortear" desabilita. */
+    val restricoesTravam: Boolean = false,
 ) {
     val total: Int get() = participantes.size
 
@@ -75,5 +91,6 @@ data class ParticipantesUiState(
     /** Quantas pessoas ainda faltam para poder sortear (0 = pode). */
     val faltam: Int get() = (MINIMO_PARA_SORTEAR - total).coerceAtLeast(0)
 
-    val podeSortear: Boolean get() = etapa == EtapaDoGrupo.Montando && faltam == 0 && !sorteando
+    val podeSortear: Boolean
+        get() = etapa == EtapaDoGrupo.Montando && faltam == 0 && !restricoesTravam && !sorteando
 }

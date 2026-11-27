@@ -13,4 +13,8 @@ sealed interface GrupoRotas {
 
     @Serializable
     data class Participantes(val grupoId: String) : GrupoRotas
+
+    /** "Quem não se tira" (tela 5): só o id do grupo; o modo só leitura vem da `Situacao`, nunca da rota. */
+    @Serializable
+    data class Restricoes(val grupoId: String) : GrupoRotas
 }

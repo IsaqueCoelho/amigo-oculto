@@ -139,6 +139,8 @@ private class Registro {
         aoMudarEdicao = { chamadas += "edicao:$it" },
         aoSalvarEdicao = { chamadas += "salvar-edicao" },
         aoCancelarEdicao = { chamadas += "cancelar-edicao" },
+        aoAbrirRestricoes = { chamadas += "restricoes" },
+        aoAjustarRestricoes = { chamadas += "ajustar-restricoes" },
     )
 }
 

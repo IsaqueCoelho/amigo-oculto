@@ -13,6 +13,8 @@ import com.cdi.amigooculto.feature.grupo.presentation.novogrupo.NovoGrupoRoute
 import com.cdi.amigooculto.feature.grupo.presentation.novogrupo.NovoGrupoViewModel
 import com.cdi.amigooculto.feature.grupo.presentation.participantes.ParticipantesRoute
 import com.cdi.amigooculto.feature.grupo.presentation.participantes.ParticipantesViewModel
+import com.cdi.amigooculto.feature.grupo.presentation.restricoes.RestricoesRoute
+import com.cdi.amigooculto.feature.grupo.presentation.restricoes.RestricoesViewModel
 
 /**
  * Destinos da feature grupo. A navegação entre eles é da feature; o que sai dela vira callback, e o `AppNavHost`
@@ -21,6 +23,8 @@ import com.cdi.amigooculto.feature.grupo.presentation.participantes.Participante
  * - `Inicio` é "Meus grupos" e também a abertura (S9): decide a etapa do grupo mais recente uma vez por abertura e
  *   leva a ela, com a pilha Meus grupos › Grupo (› Passagem, pelo [onAbrirPassagem]).
  * - `NovoGrupo` grava e abre o Grupo no lugar dele na pilha (Voltar do Grupo vai a Meus grupos).
+ * - `Restricoes` é "Quem não se tira", aberta pela linha do Grupo (ou pelo "Ajustar restrições" do diálogo de falha);
+ *   Voltar leva ao Grupo, e o modo só leitura depois do sorteio vem da situação do grupo, não da rota.
  *
  * @param modulo as fábricas de ViewModel da feature (ADR-9).
  * @param onAbrirPassagem a passagem do celular do grupo [grupoId] (depois do sorteio, ou "Começar/Continuar a
@@ -64,6 +68,12 @@ fun NavGraphBuilder.grupoGraph(
             viewModel = viewModel,
             aoVoltar = { navController.popBackStack() },
             aoAbrirPassagem = { onAbrirPassagem(rota.grupoId) },
+            aoAbrirRestricoes = { navController.navigate(GrupoRotas.Restricoes(rota.grupoId)) },
         )
+    }
+    composable<GrupoRotas.Restricoes> { entrada ->
+        val rota = entrada.toRoute<GrupoRotas.Restricoes>()
+        val viewModel: RestricoesViewModel = viewModel(factory = modulo.fabricaDasRestricoes(rota.grupoId))
+        RestricoesRoute(viewModel = viewModel, aoVoltar = { navController.popBackStack() })
     }
 }

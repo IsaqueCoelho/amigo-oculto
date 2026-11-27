@@ -14,6 +14,10 @@ import com.cdi.amigooculto.feature.grupo.domain.ResultadoGrupo
 import com.cdi.amigooculto.feature.grupo.domain.Situacao
 import com.cdi.amigooculto.feature.grupo.domain.SortearGrupo
 import com.cdi.amigooculto.feature.grupo.domain.TAMANHO_MAXIMO_DO_NOME
+import com.cdi.amigooculto.feature.grupo.domain.VerificarViabilidade
+import com.cdi.amigooculto.feature.grupo.domain.Viabilidade
+import com.cdi.amigooculto.feature.grupo.domain.duplasDe
+import com.cdi.amigooculto.feature.grupo.presentation.paraUi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,6 +32,7 @@ class CasosDeUsoDoGrupo(
     val removerParticipante: RemoverParticipante,
     val restaurarParticipante: RestaurarParticipante,
     val sortearGrupo: SortearGrupo,
+    val verificarViabilidade: VerificarViabilidade,
 )
 
 /**
@@ -72,6 +77,8 @@ class ParticipantesViewModel(private val grupoId: String, private val casos: Cas
             etapa = etapa,
             participantes = if (etapa == EtapaDoGrupo.Montando) pessoas.reversed() else pessoas.ordenadasDeAAZ(),
             revelaram = revelados.size,
+            duplas = duplasDe(grupo.restricoes, grupo.participantes).map { it.paraUi() },
+            restricoesTravam = casos.verificarViabilidade.aoVivo(grupo) is Viabilidade.Impossivel,
         )
     }
 
@@ -136,7 +143,15 @@ class ParticipantesViewModel(private val grupoId: String, private val casos: Cas
             when (val resultado = casos.removerParticipante(grupoId, participanteId)) {
                 is ResultadoGrupo.Ok -> _estado.update {
                     val removido = resultado.valor
-                    it.copy(remocao = RemocaoDesfazivel(removido.participante, removido.posicao, ++serial))
+                    it.copy(
+                        remocao = RemocaoDesfazivel(
+                            participante = removido.participante,
+                            posicao = removido.posicao,
+                            serial = ++serial,
+                            restricoes = removido.restricoes,
+                            duplasCom = removido.duplasCom.map { dupla -> dupla.nome },
+                        ),
+                    )
                 }
 
                 is ResultadoGrupo.Erro -> if (resultado.erro == ErroGrupo.FalhaAoSalvar) {
@@ -146,12 +161,17 @@ class ParticipantesViewModel(private val grupoId: String, private val casos: Cas
         }
     }
 
-    /** O "Desfazer" do snackbar: devolve a pessoa com o mesmo id, nome e posição. */
+    /** O "Desfazer" do snackbar: devolve a pessoa com o mesmo id, nome e posição, e as duplas que saíram com ela. */
     fun desfazerRemocao() {
         val remocao = _estado.value.remocao ?: return
         _estado.update { it.copy(remocao = null, falhaAoSalvar = false) }
         viewModelScope.launch {
-            val resultado = casos.restaurarParticipante(grupoId, remocao.participante, remocao.posicao)
+            val resultado = casos.restaurarParticipante(
+                grupoId,
+                remocao.participante,
+                remocao.posicao,
+                remocao.restricoes,
+            )
             if (resultado is ResultadoGrupo.Erro && resultado.erro == ErroGrupo.FalhaAoSalvar) {
                 _estado.update { it.copy(remocao = remocao) }
                 falhouAoSalvar { desfazerRemocao() }
