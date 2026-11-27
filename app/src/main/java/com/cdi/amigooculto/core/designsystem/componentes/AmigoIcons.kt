@@ -39,6 +39,7 @@ object AmigoIcons {
     val Shuffle: Int @DrawableRes get() = R.drawable.ic_shuffle
     val Swipe: Int @DrawableRes get() = R.drawable.ic_swipe
     val Undo: Int @DrawableRes get() = R.drawable.ic_undo
+    val Visibility: Int @DrawableRes get() = R.drawable.ic_visibility
     val VisibilityOff: Int @DrawableRes get() = R.drawable.ic_visibility_off
     val Warning: Int @DrawableRes get() = R.drawable.ic_warning
 

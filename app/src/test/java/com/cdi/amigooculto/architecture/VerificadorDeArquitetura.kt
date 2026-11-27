@@ -21,6 +21,9 @@ internal object VerificadorDeArquitetura {
 
     private val nosDadosDoGrupo: (String) -> Boolean = { it.startsWith("feature/grupo/data/") }
 
+    /** O campo de PIN do design system (TASK-022, T22): `PinField.kt`, `PinFieldDefaults.kt`. */
+    private val noPinField: (String) -> Boolean = { it.startsWith("core/designsystem/componentes/PinField") }
+
     private val naApresentacao: (String) -> Boolean = {
         it.startsWith("feature/") && it.split('/').getOrNull(2) == "presentation"
     }
@@ -83,6 +86,20 @@ internal object VerificadorDeArquitetura {
         RegraDeTexto("String.format no PIN", Regex("""\bString\.format\b|\.format\("""), noDominioEnoDadoDaRevelacao),
     )
 
+    /** O PinField recebe o `TextFieldState` do chamador: nada que salve estado nem copie o PIN (TASK-022, T22). */
+    private val regrasDoPinField = porPalavra(
+        "no PinField",
+        noPinField,
+        "rememberSaveable",
+        "rememberTextFieldState",
+        "Saver",
+        "SavedStateHandle",
+        "Parcelize",
+        "ClipboardManager",
+        "ClipData",
+        "SelectionContainer",
+    )
+
     private val regrasDeTexto = listOf(
         RegraDeTexto("android.util.Log", Regex("\\bandroid\\.util\\.Log\\b|\\bLog\\.(v|d|i|w|e|wtf)\\(")),
         RegraDeTexto("println", palavra("println")),
@@ -124,7 +141,7 @@ internal object VerificadorDeArquitetura {
     /** Todas as violações de [arquivos], uma linha cada: `caminho: regra`. Lista vazia = aprovado. */
     fun violacoes(arquivos: List<ArquivoFonte>): List<String> = arquivos.flatMap { arquivo ->
         val codigo = semComentarios(arquivo.conteudo)
-        val achados = regrasDeTexto
+        val achados = (regrasDeTexto + regrasDoPinField)
             .filter { it.vale(arquivo.caminho) && it.padrao.containsMatchIn(codigo) }
             .map { "${arquivo.caminho}: proibido ${it.nome}" }
         achados + exigenciasDoPin(arquivo.caminho, codigo) + importsProibidos(arquivo.caminho, importsDe(codigo))
