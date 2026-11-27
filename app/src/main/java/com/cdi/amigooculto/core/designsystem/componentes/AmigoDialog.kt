@@ -45,7 +45,9 @@ import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
  * à direita (Texto "Cancelar" + Primário ou Perigo). Voltar e o toque fora (o `scrim` de 56 %) cancelam: [aoCancelar].
  *
  * **Destrutivo** ([destrutivo]): o botão de confirmação é o Perigo (`error`/`on-error`), o ícone padrão é `warning` e o
- * foco inicial vai para "Cancelar". O [titulo] deve nomear o objeto e a consequência ("Apagar o grupo Família 2026?"),
+ * foco inicial vai para "Cancelar"; nos demais o foco inicial é o da confirmação (TASK-013: "Sortear agora?"). Sem
+ * [rotuloCancelar] o diálogo só tem a confirmação ("Entendi"); Voltar e o toque fora continuam chamando [aoCancelar].
+ * O [titulo] deve nomear o objeto e a consequência ("Apagar o grupo Família 2026?"),
  * o [corpo] dizer o que some e se dá para desfazer, e [rotuloConfirmar] repetir o verbo ("Apagar grupo"). Os textos são
  * do chamador. Entra com fade e escala 0,92 → 1 em `base`; com "Remover animações", só fade de 120 ms.
  */
@@ -57,7 +59,7 @@ fun AmigoDialog(
     corpo: String,
     rotuloConfirmar: String,
     aoConfirmar: () -> Unit,
-    rotuloCancelar: String,
+    rotuloCancelar: String?,
     aoCancelar: () -> Unit,
     modifier: Modifier = Modifier,
     destrutivo: Boolean = false,
@@ -93,7 +95,7 @@ internal fun CorpoDoDialogo(
     corpo: String,
     rotuloConfirmar: String,
     aoConfirmar: () -> Unit,
-    rotuloCancelar: String,
+    rotuloCancelar: String?,
     aoCancelar: () -> Unit,
     modifier: Modifier,
     destrutivo: Boolean,
@@ -106,16 +108,21 @@ internal fun CorpoDoDialogo(
         icone = icone,
         destrutivo = destrutivo,
         acoes = { foco ->
-            AmigoButton(
-                texto = rotuloCancelar,
-                onClick = aoCancelar,
-                modifier = if (destrutivo) Modifier.focusRequester(foco) else Modifier,
-                variante = AmigoButtonVariant.Texto,
-                tamanho = AmigoButtonSize.M,
-            )
+            // O foco inicial é o de "Cancelar" no diálogo destrutivo; nos demais (e sem "Cancelar") é o da confirmação.
+            val focoNoCancelar = destrutivo && rotuloCancelar != null
+            if (rotuloCancelar != null) {
+                AmigoButton(
+                    texto = rotuloCancelar,
+                    onClick = aoCancelar,
+                    modifier = if (focoNoCancelar) Modifier.focusRequester(foco) else Modifier,
+                    variante = AmigoButtonVariant.Texto,
+                    tamanho = AmigoButtonSize.M,
+                )
+            }
             AmigoButton(
                 texto = rotuloConfirmar,
                 onClick = aoConfirmar,
+                modifier = if (focoNoCancelar) Modifier else Modifier.focusRequester(foco),
                 variante = if (destrutivo) AmigoButtonVariant.Perigo else AmigoButtonVariant.Primario,
                 tamanho = AmigoButtonSize.M,
             )
@@ -170,7 +177,7 @@ private fun ContainerDoDialogo(
         }
     AnimatedVisibility(visible = visivel, enter = entrada) {
         // O foco só pode ser pedido com o botão já composto; vale no teclado e no D-pad (no toque, botões não focam).
-        LaunchedEffect(Unit) { if (destrutivo) foco.requestFocus() }
+        LaunchedEffect(Unit) { foco.requestFocus() }
         Surface(
             modifier = modifier
                 .widthIn(min = AmigoDialogDefaults.LarguraMinima, max = AmigoTheme.layout.contentMax)

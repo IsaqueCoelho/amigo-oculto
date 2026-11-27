@@ -75,7 +75,7 @@ internal fun GaleriaDeChips() {
         verticalArrangement = Arrangement.spacedBy(AmigoTheme.spacing.s2),
     ) {
         StatusChip("Pendente", AmigoIcons.HourglassEmpty, AmigoChipTom.Contorno)
-        StatusChip("Revelou", AmigoIcons.CheckCircle, AmigoChipTom.Sucesso)
+        StatusChip("Revelou", AmigoIcons.Check, AmigoChipTom.Sucesso)
         CountChip("7 pessoas")
         StatusChip("Montando", AmigoIcons.Edit, AmigoChipTom.Contorno)
         StatusChip("Sorteado", AmigoIcons.Shuffle, AmigoChipTom.Destaque)

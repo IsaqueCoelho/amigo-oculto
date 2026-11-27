@@ -1,5 +1,9 @@
 package com.cdi.amigooculto.feature.grupo.di
 
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.cdi.amigooculto.core.storage.FabricaDeDocumentStore
 import com.cdi.amigooculto.domain.Sorteador
 import com.cdi.amigooculto.feature.grupo.data.DocumentoDoGrupo
@@ -22,6 +26,10 @@ import com.cdi.amigooculto.feature.grupo.domain.RemoverParticipante
 import com.cdi.amigooculto.feature.grupo.domain.RestaurarParticipante
 import com.cdi.amigooculto.feature.grupo.domain.SortearGrupo
 import com.cdi.amigooculto.feature.grupo.domain.VerificarViabilidade
+import com.cdi.amigooculto.feature.grupo.presentation.inicio.InicioViewModel
+import com.cdi.amigooculto.feature.grupo.presentation.novogrupo.NovoGrupoViewModel
+import com.cdi.amigooculto.feature.grupo.presentation.participantes.CasosDeUsoDoGrupo
+import com.cdi.amigooculto.feature.grupo.presentation.participantes.ParticipantesViewModel
 
 /**
  * Módulo de DI da feature grupo (ADR-9): abre o documento de grupos com a [FabricaDeDocumentStore] que o container
@@ -52,4 +60,30 @@ class GrupoModule(
     val excluirGrupo = ExcluirGrupo(repositorio)
     val obterEtapaInicial = ObterEtapaInicial()
     val verificarViabilidade = VerificarViabilidade(repositorio, sorteador)
+
+    /** "Meus grupos" e a abertura: o `SavedStateHandle` guarda só que a etapa da abertura já foi decidida. */
+    fun fabricaDoInicio(): ViewModelProvider.Factory = viewModelFactory {
+        initializer { InicioViewModel(createSavedStateHandle(), observarGrupos, obterEtapaInicial, excluirGrupo) }
+    }
+
+    fun fabricaDoNovoGrupo(): ViewModelProvider.Factory = viewModelFactory {
+        initializer { NovoGrupoViewModel(criarGrupo) }
+    }
+
+    /** A tela Grupo de [grupoId]: só casos de uso do domínio; nenhum devolve par à apresentação. */
+    fun fabricaDosParticipantes(grupoId: String): ViewModelProvider.Factory = viewModelFactory {
+        initializer {
+            ParticipantesViewModel(
+                grupoId,
+                CasosDeUsoDoGrupo(
+                    observarGrupo = observarGrupo,
+                    adicionarParticipante = adicionarParticipante,
+                    editarParticipante = editarParticipante,
+                    removerParticipante = removerParticipante,
+                    restaurarParticipante = restaurarParticipante,
+                    sortearGrupo = sortearGrupo,
+                ),
+            )
+        }
+    }
 }

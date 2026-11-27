@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
@@ -193,7 +194,7 @@ private fun mostraContador(valor: String, limite: Int?): Boolean =
 
 @Composable
 private fun FimDoCampo(comErro: Boolean, comTexto: Boolean, aoLimpar: () -> Unit) {
-    Row {
+    Row(verticalAlignment = Alignment.CenterVertically) {
         if (comErro) {
             AmigoIcon(
                 icone = AmigoIcons.Error,

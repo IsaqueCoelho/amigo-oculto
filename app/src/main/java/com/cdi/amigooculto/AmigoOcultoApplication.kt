@@ -3,7 +3,6 @@ package com.cdi.amigooculto
 import android.app.Application
 import com.cdi.amigooculto.core.storage.FabricaDeDocumentStoreEmArquivo
 import com.cdi.amigooculto.di.AppContainer
-import com.cdi.amigooculto.di.SorteadorSobDemanda
 import com.cdi.amigooculto.domain.SorteadorProvider
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -29,14 +28,14 @@ open class AmigoOcultoApplication : Application() {
 
     /**
      * O container de produção: o documento de grupos em arquivo, em `noBackupFilesDir/datastore/amigo-oculto.json`
-     * (fora de qualquer backup, T5), e o `Sorteador` do contrato, criado só no primeiro sorteio.
+     * (fora de qualquer backup, T5), e o `Sorteador` do contrato (`SorteadorProvider.criar()`).
      */
     open fun criarContainer(): AppContainer = AppContainer(
         documentos = FabricaDeDocumentStoreEmArquivo(
             diretorio = diretorioDosDocumentos(noBackupFilesDir),
             escopo = escopoDeArmazenamento(),
         ),
-        sorteador = SorteadorSobDemanda { SorteadorProvider.criar() },
+        sorteador = SorteadorProvider.criar(),
     )
 
     companion object {

@@ -10,4 +10,14 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
+
+    <!--
+        TASK-013 (spec, tela 14): a splash usa o `surface` do tema (claro e escuro pelo qualificador da cor) e a frente do
+        ícone, sem animação; ao sair o app volta para o tema normal.
+    -->
+    <style name="Theme.AmigoOculto.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/amigo_surface</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.AmigoOculto</item>
+    </style>
 </resources>

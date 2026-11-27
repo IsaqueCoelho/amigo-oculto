@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        TASK-013: os textos das telas do grupo (Meus grupos, Novo grupo, Grupo, Editar nome e os diálogos), iguais às
+        tabelas de Copy de docs/design/TASK-003/DESIGN.md (telas 1, 2, 3, 4, 6 e 12). Só o que é W1.
+    -->
+
+    <!-- Comum -->
+    <string name="grupo_acao_cancelar">Cancelar</string>
+    <string name="grupo_acao_salvar">Salvar</string>
+    <string name="grupo_acao_tentar_de_novo">Tentar de novo</string>
+    <string name="grupo_acao_desfazer">Desfazer</string>
+    <string name="grupo_acao_entendi">Entendi</string>
+    <plurals name="grupo_pessoas">
+        <item quantity="one">%d pessoa</item>
+        <item quantity="other">%d pessoas</item>
+    </plurals>
+    <string name="grupo_progresso">%1$d de %2$d revelaram</string>
+    <string name="grupo_todos_revelaram">Todos revelaram</string>
+    <string name="grupo_status_montando">Montando</string>
+    <string name="grupo_status_sorteado">Sorteado</string>
+    <string name="grupo_status_concluido">Concluído</string>
+    <string name="grupo_chip_pendente">Pendente</string>
+    <string name="grupo_chip_revelou">Revelou</string>
+
+    <!-- Tela 1 · Meus grupos -->
+    <string name="grupo_inicio_letreiro">Amigo Oculto</string>
+    <string name="grupo_inicio_apoio">Sorteie, passe o celular e cada um raspa o seu. Ninguém fica sabendo dos outros.</string>
+    <string name="grupo_inicio_criar">Criar grupo</string>
+    <string name="grupo_inicio_privacidade">Sem conta e sem internet: tudo fica só neste aparelho.</string>
+    <string name="grupo_inicio_titulo">Meus grupos</string>
+    <string name="grupo_inicio_comecar_outro">Começar outro grupo</string>
+    <string name="grupo_cartao_estado_montando">montando</string>
+    <string name="grupo_cartao_estado_sorteado">sorteado</string>
+    <string name="grupo_cartao_estado_concluido">concluído</string>
+
+    <!-- Tela 12 · Começar outro grupo (W1) -->
+    <string name="grupo_outro_titulo">Começar outro grupo?</string>
+    <string name="grupo_outro_corpo">%1$s vai ser apagado deste aparelho, com os nomes e o sorteio. Não dá para desfazer.</string>
+    <string name="grupo_outro_confirmar">Apagar e começar</string>
+
+    <!-- Tela 2 · Novo grupo (W1) -->
+    <string name="grupo_novo_titulo">Novo grupo</string>
+    <string name="grupo_novo_rotulo">Nome do grupo</string>
+    <string name="grupo_novo_apoio">Ex.: Família 2026, Firma</string>
+    <string name="grupo_novo_erro_vazio">Dá um nome para o grupo.</string>
+    <string name="grupo_novo_motivo">Escreva o nome do grupo para continuar.</string>
+    <string name="grupo_novo_criar">Criar grupo</string>
+    <string name="grupo_novo_salvando">Salvando…</string>
+    <string name="grupo_novo_falha_ao_salvar">Não deu para guardar. Tente de novo.</string>
+    <string name="grupo_descartar_titulo">Descartar o novo grupo?</string>
+    <string name="grupo_descartar_corpo">O que você escreveu não vai ser guardado.</string>
+    <string name="grupo_descartar_continuar">Continuar editando</string>
+    <string name="grupo_descartar_confirmar">Descartar</string>
+
+    <!-- Tela 3 · Grupo -->
+    <string name="grupo_participantes_cabecalho">Participantes</string>
+    <string name="grupo_campo_rotulo">Nome de quem participa</string>
+    <string name="grupo_campo_apoio">Toque em Adicionar no teclado</string>
+    <string name="grupo_campo_adicionar">Adicionar</string>
+    <string name="grupo_privacidade">Os nomes ficam só neste aparelho. Ninguém, nem quem organiza, vê quem tirou quem.</string>
+    <string name="grupo_erro_nome_vazio">Escreva um nome.</string>
+    <string name="grupo_erro_nome_repetido">“%1$s” já está no grupo.</string>
+    <string name="grupo_erro_limite">O grupo chegou a 50 pessoas, o máximo.</string>
+    <string name="grupo_vazio_titulo">Quem vai participar?</string>
+    <string name="grupo_vazio_corpo">Adicione pelo menos 3 nomes. Você também pode entrar na lista.</string>
+    <string name="grupo_remover_descricao">Remover %1$s</string>
+    <string name="grupo_saiu_do_grupo">%1$s saiu do grupo.</string>
+    <plurals name="grupo_faltam_para_sortear">
+        <item quantity="one">Falta %d pessoa para sortear.</item>
+        <item quantity="other">Faltam %d pessoas para sortear.</item>
+    </plurals>
+    <string name="grupo_sortear">Sortear</string>
+    <string name="grupo_sorteando">Sorteando…</string>
+    <string name="grupo_sorteio_feito">Sorteio feito</string>
+    <string name="grupo_lista_travada">A lista ficou travada com o sorteio.</string>
+    <string name="grupo_guardar_segredo">Agora é guardar segredo até a troca.</string>
+    <string name="grupo_comecar_passagem">Começar a passagem</string>
+    <string name="grupo_continuar_passagem">Continuar a passagem</string>
+    <string name="grupo_item_pendente">%1$s, pendente</string>
+    <string name="grupo_item_revelou">%1$s, já revelou</string>
+    <string name="grupo_banner_falha_ao_salvar">Não deu para guardar a última mudança. Confira se o aparelho tem espaço.</string>
+
+    <!-- Tela 4 · Editar nome -->
+    <string name="grupo_editar_titulo">Editar nome</string>
+    <string name="grupo_editar_sem_mudanca">Nada mudou ainda.</string>
+
+    <!-- Tela 6 · Sortear agora? · Não deu para sortear -->
+    <string name="grupo_sortear_titulo">Sortear agora?</string>
+    <string name="grupo_sortear_corpo">%d pessoas entram no sorteio. Depois dele, a lista fica travada.</string>
+    <string name="grupo_sortear_corpo_w1">Para mudar alguém, só começando outro grupo.</string>
+    <string name="grupo_sortear_revisar">Revisar</string>
+    <string name="grupo_falha_titulo">Não deu para sortear</string>
+</resources>

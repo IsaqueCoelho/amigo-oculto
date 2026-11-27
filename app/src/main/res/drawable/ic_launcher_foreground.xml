@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    TASK-013 (tela 14): frente do ícone adaptativo, de prototype/icone/ic_launcher_foreground.svg: o sol retrô metade
+    escondido atrás do horizonte (o amigo que está oculto), com três cortes, a linha do horizonte e três ondas do mar.
+    Tudo dentro da zona segura (círculo de 66 dp em 54,54). O vetor não tem máscara: o sol é a meia-lua recortada em
+    quatro faixas, com o mesmo degradê (y 36 → 61) em cada uma.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M33.288,47A25,25 0 0 1 74.712,47Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="0"
+                android:endY="61"
+                android:startX="0"
+                android:startY="36"
+                android:type="linear">
+                <item
+                    android:color="#FFFF8C53"
+                    android:offset="0" />
+                <item
+                    android:color="#FFFF44A4"
+                    android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M32.349,48.5H75.651A25,25 0 0 1 77.125,51.5H30.875A25,25 0 0 1 32.349,48.5Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="0"
+                android:endY="61"
+                android:startX="0"
+                android:startY="36"
+                android:type="linear">
+                <item
+                    android:color="#FFFF8C53"
+                    android:offset="0" />
+                <item
+                    android:color="#FFFF44A4"
+                    android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M30.152,53.5H77.848A25,25 0 0 1 78.495,56H29.505A25,25 0 0 1 30.152,53.5Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="0"
+                android:endY="61"
+                android:startX="0"
+                android:startY="36"
+                android:type="linear">
+                <item
+                    android:color="#FFFF8C53"
+                    android:offset="0" />
+                <item
+                    android:color="#FFFF44A4"
+                    android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M29.125,58.5H78.875A25,25 0 0 1 79,61H29A25,25 0 0 1 29.125,58.5Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="0"
+                android:endY="61"
+                android:startX="0"
+                android:startY="36"
+                android:type="linear">
+                <item
+                    android:color="#FFFF8C53"
+                    android:offset="0" />
+                <item
+                    android:color="#FFFF44A4"
+                    android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#FF59D9DA"
+        android:pathData="M24,62H84A1,1 0 0 1 84,64H24A1,1 0 0 1 24,62Z" />
+    <path
+        android:pathData="M31,69h46M37,74h34M43,79h22"
+        android:strokeColor="#FF00BEC0"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.5" />
+</vector>

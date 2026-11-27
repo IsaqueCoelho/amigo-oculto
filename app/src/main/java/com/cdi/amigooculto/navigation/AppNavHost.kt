@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
+import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
 import com.cdi.amigooculto.di.AppContainer
 import com.cdi.amigooculto.feature.grupo.navigation.GrupoRotas
 import com.cdi.amigooculto.feature.grupo.navigation.grupoGraph
@@ -17,33 +18,45 @@ import com.cdi.amigooculto.feature.revelacao.navigation.revelacaoGraph
 /**
  * Host de navegação (ADR-8): compõe os grafos das features e traduz os callbacks de uma em rotas da outra. É o
  * único lugar que conhece as rotas de todas; as features não importam as rotas umas das outras.
+ *
+ * - A passagem do celular abre **sem** tirar o Grupo da pilha: Meus grupos › Grupo › Passagem, e o Voltar da
+ *   Passagem volta ao Grupo (spec, tabela "Voltar do sistema em cada ponto").
+ * - Orla → Orla desliza no eixo X; entrar no palco ou sair dele é "a luz muda" (fade-through); com "Remover
+ *   animações" só restam fades de 120 ms (DS §4.8).
+ * - [aoResolverAbertura] avisa que `Inicio` já decidiu a etapa da abertura (a `MainActivity` solta o splash).
  */
 @Composable
-@Suppress("UnusedParameter") // TASK-012: os grafos só consomem os módulos do container a partir da TASK-013/014.
 fun AppNavHost(
     container: AppContainer,
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
+    aoResolverAbertura: () -> Unit = {},
 ) {
     // T18: antes de o Navigation ler a Intent da atividade (o que ele faz ao receber o grafo).
     val intent = LocalActivity.current?.intent
     remember(intent) { intent?.descartarDeepLinkDoNavigation() }
-    NavHost(navController = navController, startDestination = GrupoRotas.Inicio, modifier = modifier) {
+    val movimento = AmigoTheme.motion
+    val transicoes = remember(movimento) { TransicoesDeTela(movimento) }
+    NavHost(
+        navController = navController,
+        startDestination = GrupoRotas.Inicio,
+        modifier = modifier,
+        enterTransition = { transicoes.entrar(initialState.destination.cena(), targetState.destination.cena(), false) },
+        exitTransition = { transicoes.sair(initialState.destination.cena(), targetState.destination.cena()) },
+        popEnterTransition = { transicoes.entrar(initialState.destination.cena(), targetState.destination.cena(), true) },
+        popExitTransition = { transicoes.sair(initialState.destination.cena(), targetState.destination.cena()) },
+    ) {
         grupoGraph(
             navController = navController,
-            onSorteado = { grupoId ->
-                // O sorteio não se desfaz: a passagem substitui a montagem do grupo na pilha.
-                navController.navigate(RevelacaoRotas.Passagem(grupoId)) {
-                    popUpTo<GrupoRotas.Inicio>()
-                }
-            },
+            modulo = container.grupo,
+            onAbrirPassagem = { grupoId -> navController.navigate(RevelacaoRotas.Passagem(grupoId)) },
+            onAberturaResolvida = aoResolverAbertura,
         )
         revelacaoGraph(
             navController = navController,
             onRevelacaoConcluida = {
-                navController.navigate(GrupoRotas.Inicio) {
-                    popUpTo<GrupoRotas.Inicio> { inclusive = true }
-                }
+                // Concluir leva de volta a Meus grupos: tudo acima de `Inicio` sai da pilha.
+                navController.popBackStack<GrupoRotas.Inicio>(inclusive = false)
             },
         )
     }
