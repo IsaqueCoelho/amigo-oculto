@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.detekt)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.roborazzi)
@@ -55,6 +56,20 @@ android {
     }
 }
 
+detekt {
+    buildUponDefaultConfig = true
+    config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+    parallel = true
+    autoCorrect = false
+    ignoreFailures = false
+}
+
+// TASK-006: ForbiddenMethodCall exige type resolution; o `detekt` simples (so PSI) nao a executa.
+// Por isso `detekt` depende de `detektMain` (producao, debug e release) e o `check` roda `detekt`.
+tasks.named("detekt") {
+    dependsOn("detektMain")
+}
+
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
@@ -70,6 +85,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.okio)
+
+    detektPlugins(libs.detekt.rules.ktlint.wrapper)
 
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
