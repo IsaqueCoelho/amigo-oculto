@@ -26,8 +26,13 @@ import com.cdi.amigooculto.feature.grupo.domain.grupoCompleto
 import com.cdi.amigooculto.feature.grupo.domain.participantes
 import com.cdi.amigooculto.feature.grupo.domain.sorteioDeTeste
 import com.cdi.amigooculto.feature.grupo.presentation.inicio.AberturaDoApp
+import com.cdi.amigooculto.feature.grupo.presentation.inicio.GrupoResumo
+import com.cdi.amigooculto.feature.grupo.presentation.inicio.InicioUiState
 import com.cdi.amigooculto.feature.grupo.presentation.inicio.InicioViewModel
+import com.cdi.amigooculto.feature.grupo.presentation.inicio.ListaGruposUiState
+import com.cdi.amigooculto.feature.grupo.presentation.inicio.ListaGruposViewModel
 import com.cdi.amigooculto.feature.grupo.presentation.inicio.SituacaoDoCartao
+import com.cdi.amigooculto.feature.grupo.presentation.inicio.avisarGrupoApagado
 import com.cdi.amigooculto.feature.grupo.presentation.novogrupo.CasosDoFormularioDoGrupo
 import com.cdi.amigooculto.feature.grupo.presentation.novogrupo.MotivoDoBotao
 import com.cdi.amigooculto.feature.grupo.presentation.novogrupo.NovoGrupoViewModel
@@ -60,7 +65,7 @@ private fun usarMainImediato() = Dispatchers.setMain(UnconfinedTestDispatcher())
 @OptIn(ExperimentalCoroutinesApi::class)
 private fun soltarMain() = Dispatchers.resetMain()
 
-/** A abertura (S9) e "Meus grupos": decide a etapa uma vez, ordena por `atualizadoEm` e apaga com "Começar outro". */
+/** A abertura (S9): sem UI, só decide a etapa do grupo mais recente; quem lista os grupos é o `ListaGruposViewModel`. */
 @RunWith(RobolectricTestRunner::class)
 class InicioViewModelTest {
     private val repositorio = GrupoRepositoryFalso()
@@ -71,19 +76,30 @@ class InicioViewModelTest {
     @After
     fun depois() = soltarMain()
 
-    private fun criar(estadoSalvo: SavedStateHandle = SavedStateHandle()) = InicioViewModel(
-        estadoSalvo,
-        ObservarGrupos(repositorio),
-        ObterEtapaInicial(),
-        ExcluirGrupo(repositorio),
-    )
+    private fun criar() = InicioViewModel(ObservarGrupos(repositorio), ObterEtapaInicial())
+
+    private fun sorteado(id: String, atualizadoEm: Long, revelados: Set<String> = emptySet()) =
+        participantes("Ana", "Beto", "Carla Souza").let { gente ->
+            grupoCompleto(
+                id = id,
+                participantes = gente,
+                sorteio = sorteioDeTeste(gente, revelados = revelados),
+                atualizadoEm = atualizadoEm,
+            )
+        }
 
     @Test
-    fun sem_grupo_e_primeira_vez_e_nao_abre_nada() {
+    fun enquanto_o_documento_nao_chega_nada_foi_decidido() {
+        val estado = InicioUiState()
+        assertTrue(estado.carregando)
+        assertNull(estado.abrir)
+    }
+
+    @Test
+    fun sem_grupo_a_abertura_fica_em_meus_grupos() {
         val estado = criar().estado.value
         assertFalse(estado.carregando)
-        assertTrue(estado.primeiraVez)
-        assertNull(estado.abrir)
+        assertEquals(AberturaDoApp.MeusGrupos, estado.abrir)
     }
 
     @Test
@@ -94,77 +110,158 @@ class InicioViewModelTest {
 
     @Test
     fun grupo_sorteado_com_pendentes_abre_a_passagem() {
-        val gente = participantes("Ana", "Beto", "Carla Souza")
-        repositorio.substituir(grupoCompleto(id = "g1", participantes = gente, sorteio = sorteioDeTeste(gente)))
+        repositorio.substituir(sorteado("g1", atualizadoEm = 1_000L))
         assertEquals(AberturaDoApp.Passagem("g1"), criar().estado.value.abrir)
     }
 
     @Test
-    fun grupo_concluido_cai_em_meus_grupos_com_o_cartao() {
-        val gente = participantes("Ana", "Beto", "Carla Souza")
-        val revelou = gente.map { it.id }.toSet()
-        repositorio.substituir(
-            grupoCompleto(id = "g1", participantes = gente, sorteio = sorteioDeTeste(gente, revelados = revelou)),
-        )
-        val estado = criar().estado.value
-        assertNull(estado.abrir)
-        assertEquals(SituacaoDoCartao.Concluido, estado.grupos.single().situacao)
-        assertEquals(3, estado.grupos.single().revelaram)
+    fun grupo_concluido_cai_em_meus_grupos() {
+        repositorio.substituir(sorteado("g1", atualizadoEm = 1_000L, revelados = setOf("p1", "p2", "p3")))
+        assertEquals(AberturaDoApp.MeusGrupos, criar().estado.value.abrir)
     }
 
     @Test
-    fun a_etapa_e_decidida_uma_vez_por_abertura() {
-        val salvo = SavedStateHandle()
+    fun com_varios_grupos_vale_o_de_atualizadoEm_mais_recente() {
+        repositorio.substituir(sorteado("velho", atualizadoEm = 1_000L))
+        repositorio.substituir(grupoCompleto(id = "novo", atualizadoEm = 9_000L))
+        repositorio.substituir(sorteado("meio", atualizadoEm = 5_000L, revelados = setOf("p1", "p2", "p3")))
+        assertEquals(AberturaDoApp.Grupo("novo"), criar().estado.value.abrir)
+    }
+
+    @Test
+    fun a_etapa_e_decidida_uma_vez_e_o_documento_que_muda_depois_nao_decide_de_novo() {
         repositorio.substituir(grupoCompleto(id = "g1"))
-        val primeiro = criar(salvo)
-        assertNotNull(primeiro.estado.value.abrir)
-        primeiro.aberturaConsumida()
-        repositorio.substituir(grupoCompleto(id = "g1", nome = "Outro nome", atualizadoEm = 5_000L))
-        assertNull("voltar a Meus grupos não decide de novo", primeiro.estado.value.abrir)
-        // Processo restaurado: o mesmo SavedStateHandle chega ao ViewModel novo e a decisão não se repete.
-        assertNull(criar(salvo).estado.value.abrir)
+        val modelo = criar()
+        assertEquals(AberturaDoApp.Grupo("g1"), modelo.estado.value.abrir)
+
+        repositorio.substituir(sorteado("g2", atualizadoEm = 9_000L))
+        assertEquals(AberturaDoApp.Grupo("g1"), modelo.estado.value.abrir)
+    }
+}
+
+/**
+ * "Meus grupos" (tela 1): todos os grupos guardados, o mais recente em cima, só com o que o cartão mostra, e o aviso
+ * "Família 2026 foi apagado." que o Grupo deixa na entrada ao apagar.
+ */
+@RunWith(RobolectricTestRunner::class)
+class ListaGruposViewModelTest {
+    private val repositorio = GrupoRepositoryFalso()
+    private val gente = participantes("Ana", "Beto", "Carla Souza")
+
+    @Before
+    fun antes() = usarMainImediato()
+
+    @After
+    fun depois() = soltarMain()
+
+    private fun criar(entrada: SavedStateHandle = SavedStateHandle()) =
+        ListaGruposViewModel(entrada, ObservarGrupos(repositorio))
+
+    private fun sorteado(id: String, nome: String, atualizadoEm: Long, revelados: Set<String> = emptySet()) =
+        grupoCompleto(
+            id = id,
+            nome = nome,
+            participantes = gente,
+            sorteio = sorteioDeTeste(gente, revelados = revelados),
+            atualizadoEm = atualizadoEm,
+        )
+
+    @Test
+    fun sem_grupo_e_primeira_vez() {
+        val estado = criar().estado.value
+        assertFalse(estado.carregando)
+        assertTrue(estado.primeiraVez)
+        assertEquals(emptyList<GrupoResumo>(), estado.grupos)
+    }
+
+    @Test
+    fun antes_de_o_documento_chegar_nao_e_primeira_vez() {
+        assertTrue(ListaGruposUiState().carregando)
+        assertFalse(ListaGruposUiState().primeiraVez)
     }
 
     @Test
     fun os_cartoes_vem_do_mais_recente_para_o_mais_antigo() {
         repositorio.substituir(grupoCompleto(id = "velho", nome = "Velho", atualizadoEm = 1_000L))
         repositorio.substituir(grupoCompleto(id = "novo", nome = "Novo", atualizadoEm = 9_000L))
-        assertEquals(listOf("Novo", "Velho"), criar().estado.value.grupos.map { it.nome })
+        repositorio.substituir(grupoCompleto(id = "meio", nome = "Meio", atualizadoEm = 5_000L))
+        assertEquals(listOf("Novo", "Meio", "Velho"), criar().estado.value.grupos.map { it.nome })
     }
 
     @Test
-    fun comecar_outro_apaga_o_grupo_e_abre_o_novo_grupo() {
-        repositorio.substituir(grupoCompleto(id = "g1"))
+    fun cada_cartao_diz_a_contagem_a_situacao_e_quantos_revelaram() {
+        repositorio.substituir(grupoCompleto(id = "a", nome = "Montando", participantes = gente, atualizadoEm = 3_000L))
+        repositorio.substituir(sorteado("b", "Sorteado", atualizadoEm = 2_000L, revelados = setOf("p1", "p3")))
+        repositorio.substituir(sorteado("c", "Concluído", atualizadoEm = 1_000L, revelados = setOf("p1", "p2", "p3")))
+
+        val grupos = criar().estado.value.grupos
+
+        assertEquals(
+            listOf(
+                GrupoResumo("a", "Montando", 3, SituacaoDoCartao.Montando, 0),
+                GrupoResumo("b", "Sorteado", 3, SituacaoDoCartao.Sorteado, 2),
+                GrupoResumo("c", "Concluído", 3, SituacaoDoCartao.Concluido, 3),
+            ),
+            grupos,
+        )
+    }
+
+    @Test
+    fun o_cartao_traz_a_data_e_o_local_da_troca_mas_nao_o_valor() {
+        val troca = Troca(LocalDate.of(2026, 12, 20), "Casa da vó", valorCentavos = 5_000L)
+        repositorio.substituir(grupoCompleto(id = "g1", troca = troca))
+
+        val resumo = criar().estado.value.grupos.single()
+
+        assertEquals(LocalDate.of(2026, 12, 20), resumo.dataDaTroca)
+        assertEquals("Casa da vó", resumo.localDaTroca)
+        assertFalse(resumo.toString().contains("5000"))
+    }
+
+    @Test
+    fun o_cartao_nunca_carrega_par_nem_nome_de_participante() {
+        repositorio.substituir(sorteado("g1", "Família 2026", atualizadoEm = 1_000L, revelados = setOf("p1")))
+
+        val texto = criar().estado.value.toString()
+
+        listOf("Ana", "Beto", "Carla Souza").forEach { assertFalse("o estado mostra «$it»", texto.contains(it)) }
+        assertFalse(texto.contains("123456789"))
+    }
+
+    @Test
+    fun grupo_novo_entra_na_lista_e_nenhum_dos_que_ja_existiam_some() {
+        repositorio.substituir(sorteado("g1", "Família 2026", atualizadoEm = 1_000L))
         val modelo = criar()
-        modelo.aberturaConsumida()
-        modelo.pedirComecarOutro()
-        assertTrue(modelo.estado.value.confirmarComecarOutro)
-        modelo.confirmarComecarOutro()
-        assertNull("o grupo anterior sumiu do documento (T17)", repositorio.completo("g1"))
-        assertTrue(modelo.estado.value.novoGrupo)
-        assertTrue(modelo.estado.value.primeiraVez)
+
+        repositorio.substituir(grupoCompleto(id = "g2", nome = "Firma", atualizadoEm = 2_000L))
+
+        assertEquals(listOf("Firma", "Família 2026"), modelo.estado.value.grupos.map { it.nome })
+        assertNotNull(repositorio.completo("g1")?.sorteio)
     }
 
     @Test
-    fun comecar_outro_cancelado_nao_apaga_nada() {
-        repositorio.substituir(grupoCompleto(id = "g1"))
-        val modelo = criar().also { it.aberturaConsumida() }
-        modelo.pedirComecarOutro()
-        modelo.cancelarComecarOutro()
-        assertFalse(modelo.estado.value.confirmarComecarOutro)
-        assertNotNull(repositorio.completo("g1"))
+    fun o_aviso_do_grupo_apagado_chega_pela_entrada_e_some_ao_ser_encerrado() {
+        val entrada = SavedStateHandle()
+        val modelo = criar(entrada)
+        assertNull(modelo.estado.value.grupoApagado)
+
+        entrada.avisarGrupoApagado("Família 2026")
+        assertEquals("Família 2026", modelo.estado.value.grupoApagado)
+
+        modelo.avisoDeApagadoEncerrado()
+        assertNull(modelo.estado.value.grupoApagado)
+        assertNull("encerrado, o aviso não volta ao girar a tela", criar(entrada).estado.value.grupoApagado)
     }
 
     @Test
-    fun falha_ao_apagar_mantem_o_grupo_e_avisa() {
-        repositorio.substituir(grupoCompleto(id = "g1"))
-        val modelo = criar().also { it.aberturaConsumida() }
-        repositorio.falharAoGravar = true
-        modelo.pedirComecarOutro()
-        modelo.confirmarComecarOutro()
-        assertTrue(modelo.estado.value.falhaAoApagar)
-        assertFalse(modelo.estado.value.novoGrupo)
-        assertNotNull(repositorio.completo("g1"))
+    fun o_aviso_deixado_antes_de_a_lista_abrir_aparece_na_primeira_leitura() {
+        val entrada = SavedStateHandle()
+        entrada.avisarGrupoApagado("Firma")
+
+        val estado = criar(entrada).estado.value
+
+        assertEquals("Firma", estado.grupoApagado)
+        assertTrue("apagar o único grupo leva à primeira vez, ainda com o aviso", estado.primeiraVez)
     }
 }
 
@@ -508,6 +605,7 @@ class ParticipantesViewModelTest {
                 restaurarParticipante = RestaurarParticipante(repositorio, relogio),
                 sortearGrupo = SortearGrupo(repositorio, sorteador, GeradorDeSeedFixo(), relogio),
                 verificarViabilidade = VerificarViabilidade(repositorio, sorteador),
+                excluirGrupo = ExcluirGrupo(repositorio),
             ),
         )
     }
@@ -687,6 +785,7 @@ class ParticipantesViewModelTest {
                 RestaurarParticipante(repositorio, relogio),
                 SortearGrupo(repositorio, sorteador, GeradorDeSeedFixo(), relogio),
                 VerificarViabilidade(repositorio, sorteador),
+                ExcluirGrupo(repositorio),
             ),
         )
         val estado = modelo.estado.value
@@ -720,6 +819,7 @@ class ParticipantesViewModelTest {
                 RestaurarParticipante(repositorio, relogio),
                 SortearGrupo(repositorio, sorteador, GeradorDeSeedFixo(), relogio),
                 VerificarViabilidade(repositorio, sorteador),
+                ExcluirGrupo(repositorio),
             ),
         )
     }
@@ -804,8 +904,120 @@ class ParticipantesViewModelTest {
                 RestaurarParticipante(repositorio, relogio),
                 SortearGrupo(repositorio, sorteador, GeradorDeSeedFixo(), relogio),
                 VerificarViabilidade(repositorio, sorteador),
+                ExcluirGrupo(repositorio),
             ),
         )
         assertTrue(sem.estado.value.naoEncontrado)
+    }
+
+    // --- TASK-018: Apagar grupo (tela 12) ---
+
+    private fun abrirSorteado(revelados: Set<String> = emptySet()): ParticipantesViewModel {
+        val gente = participantes("Ana", "Beto", "Carla Souza", "Davi")
+        repositorio.substituir(
+            grupoCompleto(
+                id = "g1",
+                nome = "Família 2026",
+                participantes = gente,
+                sorteio = sorteioDeTeste(gente, revelados = revelados),
+            ),
+        )
+        return ParticipantesViewModel(
+            "g1",
+            CasosDeUsoDoGrupo(
+                ObservarGrupo(repositorio),
+                AdicionarParticipante(repositorio, ids, relogio),
+                EditarParticipante(repositorio, relogio),
+                RemoverParticipante(repositorio, relogio),
+                RestaurarParticipante(repositorio, relogio),
+                SortearGrupo(repositorio, sorteador, GeradorDeSeedFixo(), relogio),
+                VerificarViabilidade(repositorio, sorteador),
+                ExcluirGrupo(repositorio),
+            ),
+        )
+    }
+
+    @Test
+    fun pedir_apagar_abre_o_dialogo_e_cancelar_nao_apaga_nada() {
+        val modelo = abrir(participantes("Ana", "Beto", "Carla Souza"))
+
+        modelo.pedirApagar()
+        assertTrue(modelo.estado.value.confirmarApagar)
+
+        modelo.cancelarApagar()
+        assertFalse(modelo.estado.value.confirmarApagar)
+        assertNotNull(repositorio.completo("g1"))
+        assertNull(modelo.estado.value.grupoApagado)
+    }
+
+    @Test
+    fun confirmar_apaga_o_grupo_de_verdade_e_avisa_o_nome_sem_dizer_que_nao_foi_encontrado() {
+        val modelo = abrirSorteado(revelados = setOf("p1"))
+
+        modelo.pedirApagar()
+        modelo.confirmarApagar()
+
+        assertNull("o grupo, os pares e a seed sumiram do documento (RN11)", repositorio.completo("g1"))
+        val estado = modelo.estado.value
+        assertEquals("Família 2026", estado.grupoApagado)
+        assertFalse(estado.confirmarApagar)
+        assertFalse(estado.apagando)
+        assertFalse("apagar por aqui não é \"grupo não encontrado\"", estado.naoEncontrado)
+
+        modelo.apagadoAvisado()
+        assertNull(modelo.estado.value.grupoApagado)
+    }
+
+    @Test
+    fun montando_nao_tem_pendentes_e_sorteado_conta_quem_ainda_nao_revelou() {
+        assertEquals(0, abrir(participantes("Ana", "Beto", "Carla Souza")).estado.value.pendentes)
+        assertEquals(4, abrirSorteado().estado.value.pendentes)
+        assertEquals(2, abrirSorteado(revelados = setOf("p1", "p2")).estado.value.pendentes)
+    }
+
+    @Test
+    fun concluido_nao_tem_pendentes_mas_tambem_pode_ser_apagado() {
+        val modelo = abrirSorteado(revelados = setOf("p1", "p2", "p3", "p4"))
+        assertEquals(EtapaDoGrupo.Concluido, modelo.estado.value.etapa)
+        assertEquals(0, modelo.estado.value.pendentes)
+
+        modelo.confirmarApagar()
+
+        assertNull(repositorio.completo("g1"))
+        assertEquals("Família 2026", modelo.estado.value.grupoApagado)
+    }
+
+    @Test
+    fun falha_ao_gravar_mantem_o_grupo_oferece_tentar_de_novo_e_apaga_na_segunda_vez() {
+        val modelo = abrirSorteado()
+        repositorio.falharAoGravar = true
+
+        modelo.pedirApagar()
+        modelo.confirmarApagar()
+
+        assertNotNull("o grupo continua como estava", repositorio.completo("g1"))
+        val falhou = modelo.estado.value
+        assertTrue(falhou.falhaAoSalvar)
+        assertFalse(falhou.apagando)
+        assertNull(falhou.grupoApagado)
+        assertFalse(falhou.naoEncontrado)
+
+        repositorio.falharAoGravar = false
+        modelo.tentarDeNovo()
+
+        assertNull(repositorio.completo("g1"))
+        assertEquals("Família 2026", modelo.estado.value.grupoApagado)
+        assertFalse(modelo.estado.value.falhaAoSalvar)
+    }
+
+    @Test
+    fun apagar_um_grupo_nao_toca_nos_outros() {
+        val modelo = abrirSorteado()
+        repositorio.substituir(grupoCompleto(id = "g2", nome = "Firma"))
+
+        modelo.confirmarApagar()
+
+        assertNull(repositorio.completo("g1"))
+        assertNotNull(repositorio.completo("g2"))
     }
 }

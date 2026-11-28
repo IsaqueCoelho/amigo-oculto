@@ -11,6 +11,7 @@ import com.cdi.amigooculto.domain.Restricao
 import com.cdi.amigooculto.feature.grupo.domain.AdicionarParticipante
 import com.cdi.amigooculto.feature.grupo.domain.DesmarcarDupla
 import com.cdi.amigooculto.feature.grupo.domain.EditarParticipante
+import com.cdi.amigooculto.feature.grupo.domain.ExcluirGrupo
 import com.cdi.amigooculto.feature.grupo.domain.GeradorDeIdSequencial
 import com.cdi.amigooculto.feature.grupo.domain.GeradorDeSeedFixo
 import com.cdi.amigooculto.feature.grupo.domain.GrupoRepositoryFalso
@@ -106,6 +107,7 @@ class RotasDeRestricoesTest {
                 RestaurarParticipante(repositorio, relogio),
                 SortearGrupo(repositorio, sorteador, GeradorDeSeedFixo(), relogio),
                 VerificarViabilidade(repositorio, sorteador),
+                ExcluirGrupo(repositorio),
             ),
         )
         compose.setContent {
@@ -116,6 +118,7 @@ class RotasDeRestricoesTest {
                     aoAbrirPassagem = {},
                     aoAbrirRestricoes = {},
                     aoEditarGrupo = {},
+                    aoApagado = {},
                 )
             }
         }
@@ -147,6 +150,7 @@ class RotasDeRestricoesTest {
                 RestaurarParticipante(repositorio, relogio),
                 SortearGrupo(repositorio, sorteador, GeradorDeSeedFixo(), relogio),
                 VerificarViabilidade(repositorio, sorteador),
+                ExcluirGrupo(repositorio),
             ),
         )
         compose.setContent {
@@ -157,6 +161,7 @@ class RotasDeRestricoesTest {
                     aoAbrirPassagem = {},
                     aoAbrirRestricoes = {},
                     aoEditarGrupo = {},
+                    aoApagado = {},
                 )
             }
         }

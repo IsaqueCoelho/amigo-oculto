@@ -5,6 +5,7 @@ import com.cdi.amigooculto.core.storage.DocumentStore
 import com.cdi.amigooculto.core.storage.FabricaDeDocumentStoreEmArquivo
 import com.cdi.amigooculto.feature.grupo.domain.Alteracao
 import com.cdi.amigooculto.feature.grupo.domain.ErroGrupo
+import com.cdi.amigooculto.feature.grupo.domain.ExcluirGrupo
 import com.cdi.amigooculto.feature.grupo.domain.Grupo
 import com.cdi.amigooculto.feature.grupo.domain.GrupoCompleto
 import com.cdi.amigooculto.feature.grupo.domain.GrupoRepositoryFalso
@@ -311,14 +312,23 @@ class GrupoRepositoryDataStoreTest {
 
     // Exclusão (RN11, T17)
 
+    /**
+     * TASK-018, E3 (T14, T17, RN11): "Apagar grupo" pelo caso de uso `ExcluirGrupo`, com um grupo cujo `SorteioSelado`
+     * já traz as credenciais de PIN e as tentativas montadas aqui (hash, sal, dois erros): depois de apagar, o arquivo
+     * não tem nome, id, seed, pares, o Base64 do hash e do sal nem as chaves `pins` e `tentativas`.
+     */
     @Test
     fun arquivo_sem_rastro_apos_excluir() = runTest {
         val repositorio = repositorio()
+        val excluirGrupo = ExcluirGrupo(repositorio)
         repositorio.criar(grupoSecretoCompleto())
-        assertTrue("o cenário devia ter gravado o segredo", conteudoDoArquivo().contains(Sentinelas.NOME_SECRETO))
-        assertTrue(conteudoDoArquivo().contains(Sentinelas.hashEmBase64))
+        val antes = conteudoDoArquivo()
+        assertTrue("o cenário devia ter gravado o segredo", antes.contains(Sentinelas.NOME_SECRETO))
+        assertTrue(antes.contains(Sentinelas.hashEmBase64) && antes.contains(Sentinelas.salEmBase64))
+        assertTrue("o cenário devia ter as credenciais e as tentativas", antes.contains("\"pins\""))
+        assertTrue(antes.contains("\"tentativas\""))
 
-        assertEquals(ResultadoGrupo.Ok(Unit), repositorio.excluir(Sentinelas.ID_DO_GRUPO))
+        assertEquals(ResultadoGrupo.Ok(Unit), excluirGrupo(Sentinelas.ID_DO_GRUPO))
 
         assertSemRastro()
         assertEquals(emptyList<Grupo>(), repositorio.observarGrupos().first())
@@ -326,11 +336,11 @@ class GrupoRepositoryDataStoreTest {
     }
 
     @Test
-    fun arquivo_sem_rastro_apos_comecar_outro_grupo() = runTest {
+    fun arquivo_sem_rastro_apos_apagar_e_criar_outro_grupo() = runTest {
         val repositorio = repositorio()
         repositorio.criar(grupoSecretoCompleto())
-        // "Começar outro grupo" (S10): apaga o grupo e cria um novo, sem nada em comum.
-        repositorio.excluir(Sentinelas.ID_DO_GRUPO)
+        // Apagar o grupo e criar outro ("Novo grupo" nunca apaga): o que foi apagado não pode voltar.
+        ExcluirGrupo(repositorio)(Sentinelas.ID_DO_GRUPO)
         val novos = participantes("Carla Souza", "Davi", "Eva")
         val novo = grupoCompleto(id = "g-novo", nome = "Firma", participantes = novos)
 
@@ -340,6 +350,27 @@ class GrupoRepositoryDataStoreTest {
         assertTrue(conteudoDoArquivo().contains("Firma"))
         assertEquals(listOf("g-novo"), repositorio.observarGrupos().first().map { it.id })
         assertSoODocumentoNaPasta()
+    }
+
+    @Test
+    fun apagar_um_de_dois_grupos_deixa_o_outro_inteiro_e_o_arquivo_sem_rastro_do_apagado() = runTest {
+        val repositorio = repositorio()
+        val gente = participantes("Carla Souza", "Davi", "Eva")
+        // Outra seed: a sentinela do apagado (123456789) não pode estar no grupo que fica.
+        val fica = grupoCompleto(
+            id = "g-fica",
+            nome = "Fica",
+            participantes = gente,
+            sorteio = sorteioDeTeste(gente, seed = 555_000_111L),
+        )
+        repositorio.criar(grupoSecretoCompleto())
+        repositorio.criar(fica)
+
+        ExcluirGrupo(repositorio)(Sentinelas.ID_DO_GRUPO)
+
+        assertSemRastro()
+        assertEquals(listOf(fica.paraLeitura()), repositorio.observarGrupos().first())
+        assertTrue(conteudoDoArquivo().contains("Fica"))
     }
 
     @Test

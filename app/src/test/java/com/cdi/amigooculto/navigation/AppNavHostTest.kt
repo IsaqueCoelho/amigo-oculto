@@ -6,14 +6,17 @@ import android.os.Looper
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.annotation.StringRes
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -29,6 +32,7 @@ import com.cdi.amigooculto.R
 import com.cdi.amigooculto.core.designsystem.theme.AmigoOcultoTheme
 import com.cdi.amigooculto.core.storage.FabricaDeDocumentStoreEmMemoria
 import com.cdi.amigooculto.di.AppContainer
+import com.cdi.amigooculto.domain.Participante
 import com.cdi.amigooculto.domain.Restricao
 import com.cdi.amigooculto.domain.ResultadoSorteio
 import com.cdi.amigooculto.feature.grupo.domain.MarcaMonotonica
@@ -199,7 +203,7 @@ class AppNavHostTest {
     fun abre_em_meus_grupos_na_primeira_vez_e_solta_a_abertura() {
         abrir()
         assertTexto(R.string.grupo_inicio_criar)
-        assertTrue(navController.currentDestination!!.hasRoute<GrupoRotas.Inicio>())
+        assertTrue(navController.currentDestination!!.hasRoute<GrupoRotas.ListaGrupos>())
         assertEquals(1, aberturasResolvidas)
         assertFalse(janelaSegura)
     }
@@ -220,21 +224,21 @@ class AppNavHostTest {
 
         revelarComo("Ana")
         revelarComo("Beto")
-        assertEquals(listOf("Inicio", "Participantes", "Passagem"), pilha())
+        assertEquals(listOf("ListaGrupos", "Participantes", "Passagem"), pilha())
         revelarComo("Carla Souza")
         assertTrue(navController.currentDestination!!.hasRoute<RevelacaoRotas.Fim>())
         assertTexto(R.string.revelacao_fim_titulo)
 
         clicar(R.string.revelacao_fim_concluir)
-        assertTexto(R.string.grupo_inicio_comecar_outro)
-        assertEquals("só Meus grupos fica na pilha", listOf("Inicio"), pilha())
+        assertTexto(R.string.grupo_inicio_novo)
+        assertEquals("só Meus grupos fica na pilha", listOf("ListaGrupos"), pilha())
     }
 
     @Test
     fun a_pilha_depois_do_sorteio_e_meus_grupos_grupo_passagem() {
         montarESortear()
 
-        assertEquals(listOf("Inicio", "Participantes", "Passagem"), pilha())
+        assertEquals(listOf("ListaGrupos", "Participantes", "Passagem"), pilha())
         val grupoId = navController.currentBackStackEntry!!.toRoute<RevelacaoRotas.Passagem>().grupoId
         val grupo = navController.getBackStackEntry<GrupoRotas.Participantes>().toRoute<GrupoRotas.Participantes>()
         assertEquals(grupoId, grupo.grupoId)
@@ -250,8 +254,8 @@ class AppNavHostTest {
         assertTexto(R.string.grupo_comecar_passagem)
 
         voltar()
-        assertTrue(navController.currentDestination!!.hasRoute<GrupoRotas.Inicio>())
-        assertTexto(R.string.grupo_inicio_comecar_outro)
+        assertTrue(navController.currentDestination!!.hasRoute<GrupoRotas.ListaGrupos>())
+        assertTexto(R.string.grupo_inicio_novo)
     }
 
     // --- TASK-016: Quem não se tira ---
@@ -262,7 +266,7 @@ class AppNavHostTest {
         assertTexto(R.string.grupo_duplas_ninguem)
 
         clicar(R.string.grupo_restricoes_titulo)
-        assertEquals(listOf("Inicio", "Participantes", "Restricoes"), pilha())
+        assertEquals(listOf("ListaGrupos", "Participantes", "Restricoes"), pilha())
         val rota = navController.currentBackStackEntry!!.toRoute<GrupoRotas.Restricoes>()
         assertEquals("só o id viaja na rota", "g1", rota.grupoId)
         assertTexto(R.string.grupo_restricoes_vazio_titulo)
@@ -277,7 +281,7 @@ class AppNavHostTest {
         voltar()
         assertTrue(navController.currentDestination!!.hasRoute<GrupoRotas.Participantes>())
         compose.onNodeWithText("Ana e Beto").assertIsDisplayed()
-        assertEquals(listOf("Inicio", "Participantes"), pilha())
+        assertEquals(listOf("ListaGrupos", "Participantes"), pilha())
     }
 
     @Test
@@ -308,7 +312,7 @@ class AppNavHostTest {
         assertTexto(R.string.grupo_sorteio_feito)
 
         clicar(R.string.grupo_restricoes_titulo)
-        assertEquals(listOf("Inicio", "Participantes", "Restricoes"), pilha())
+        assertEquals(listOf("ListaGrupos", "Participantes", "Restricoes"), pilha())
         assertEquals("g1", navController.currentBackStackEntry!!.toRoute<GrupoRotas.Restricoes>().grupoId)
         assertTexto(R.string.grupo_restricoes_somente_leitura_vazio)
         assertTrue(semTexto(R.string.grupo_restricoes_marcar))
@@ -319,7 +323,7 @@ class AppNavHostTest {
     fun novo_grupo_substitui_a_si_mesmo_pelo_grupo_na_pilha() {
         abrir()
         criarOGrupo()
-        assertEquals(listOf("Inicio", "Participantes"), pilha())
+        assertEquals(listOf("ListaGrupos", "Participantes"), pilha())
         compose.onNodeWithText(texto(R.string.grupo_vazio_titulo)).assertExists()
     }
 
@@ -332,7 +336,7 @@ class AppNavHostTest {
         digitarNoCampo(2, "49,90")
         clicar(R.string.grupo_novo_criar)
 
-        assertEquals(listOf("Inicio", "Participantes"), pilha())
+        assertEquals(listOf("ListaGrupos", "Participantes"), pilha())
         compose.onNodeWithContentDescription("Troca: Casa da vó, valor sugerido R$ 49,90. Toque para editar.")
             .assertExists()
         assertTrue(semTexto(R.string.grupo_troca_combinar))
@@ -343,7 +347,7 @@ class AppNavHostTest {
         abrir()
         criarOGrupo()
         clicar(R.string.grupo_troca_combinar)
-        assertEquals(listOf("Inicio", "Participantes", "Troca"), pilha())
+        assertEquals(listOf("ListaGrupos", "Participantes", "Troca"), pilha())
         assertTexto(R.string.grupo_editar_grupo)
 
         compose.onNodeWithText(texto(R.string.grupo_editar_sem_mudanca)).assertIsDisplayed()
@@ -351,7 +355,7 @@ class AppNavHostTest {
         digitarNoCampo(2, "50")
         clicar(R.string.grupo_acao_salvar)
 
-        assertEquals(listOf("Inicio", "Participantes"), pilha())
+        assertEquals(listOf("ListaGrupos", "Participantes"), pilha())
         compose.onNodeWithContentDescription("Troca: Casa da vó, valor sugerido R$ 50. Toque para editar.")
             .assertExists()
     }
@@ -361,17 +365,17 @@ class AppNavHostTest {
         abrir()
         criarOGrupo("Família 2026")
         abrirOMenuEEscolher(texto(R.string.grupo_editar_grupo))
-        assertEquals(listOf("Inicio", "Participantes", "Troca"), pilha())
+        assertEquals(listOf("ListaGrupos", "Participantes", "Troca"), pilha())
         compose.onNodeWithText("Família 2026").assertExists()
 
         compose.onAllNodes(hasSetTextAction())[0].performTextReplacement("Firma 2027")
         compose.waitForIdle()
         clicar(R.string.grupo_acao_salvar)
 
-        assertEquals(listOf("Inicio", "Participantes"), pilha())
+        assertEquals(listOf("ListaGrupos", "Participantes"), pilha())
         compose.onNodeWithText("Firma 2027").assertIsDisplayed()
         voltar()
-        assertTrue(navController.currentDestination!!.hasRoute<GrupoRotas.Inicio>())
+        assertTrue(navController.currentDestination!!.hasRoute<GrupoRotas.ListaGrupos>())
         compose.onNodeWithContentDescription("Firma 2027", substring = true).assertExists()
     }
 
@@ -381,19 +385,19 @@ class AppNavHostTest {
         criarOGrupo("Família 2026")
         clicar(R.string.grupo_troca_combinar)
         voltar()
-        assertEquals("sem mudança o Voltar fecha", listOf("Inicio", "Participantes"), pilha())
+        assertEquals("sem mudança o Voltar fecha", listOf("ListaGrupos", "Participantes"), pilha())
 
         clicar(R.string.grupo_troca_combinar)
         digitarNoCampo(1, "Casa da vó")
         voltar()
         assertTexto(R.string.grupo_descartar_mudancas_titulo)
-        assertEquals(listOf("Inicio", "Participantes", "Troca"), pilha())
+        assertEquals(listOf("ListaGrupos", "Participantes", "Troca"), pilha())
 
         clicar(R.string.grupo_descartar_continuar)
-        assertEquals(listOf("Inicio", "Participantes", "Troca"), pilha())
+        assertEquals(listOf("ListaGrupos", "Participantes", "Troca"), pilha())
         voltar()
         clicar(R.string.grupo_descartar_confirmar)
-        assertEquals(listOf("Inicio", "Participantes"), pilha())
+        assertEquals(listOf("ListaGrupos", "Participantes"), pilha())
         assertTexto(R.string.grupo_troca_combinar)
     }
 
@@ -405,7 +409,7 @@ class AppNavHostTest {
         digitarNoCampo(1, "Casa da vó")
         clicar(R.string.grupo_acao_salvar)
 
-        assertEquals(listOf("Inicio", "Participantes"), pilha())
+        assertEquals(listOf("ListaGrupos", "Participantes"), pilha())
         compose.onNodeWithContentDescription("Troca: Casa da vó. Toque para editar.").assertExists()
         clicar(R.string.grupo_comecar_passagem)
         assertTexto(R.string.revelacao_passagem_titulo)
@@ -417,7 +421,7 @@ class AppNavHostTest {
         abrir()
         clicar(R.string.grupo_inicio_criar)
         voltar()
-        assertTrue("sem texto o Voltar fecha", navController.currentDestination!!.hasRoute<GrupoRotas.Inicio>())
+        assertTrue("sem texto o Voltar fecha", navController.currentDestination!!.hasRoute<GrupoRotas.ListaGrupos>())
 
         clicar(R.string.grupo_inicio_criar)
         digitarNoCampo("Firma")
@@ -430,44 +434,225 @@ class AppNavHostTest {
 
         voltar()
         clicar(R.string.grupo_descartar_confirmar)
-        assertTrue(navController.currentDestination!!.hasRoute<GrupoRotas.Inicio>())
+        assertTrue(navController.currentDestination!!.hasRoute<GrupoRotas.ListaGrupos>())
         assertTexto(R.string.grupo_inicio_criar)
     }
 
-    @Test
-    fun comecar_outro_grupo_apaga_o_grupo_e_abre_o_novo_grupo() {
-        val container = containerComGrupo("pendentes")
-        abrir(container)
-        voltar() // a abertura levou à Passagem; Voltar → Grupo → Meus grupos
-        voltar()
-        clicar(R.string.grupo_inicio_comecar_outro)
-        assertTexto(R.string.grupo_outro_titulo)
-        compose.onNode(hasText(texto(R.string.grupo_outro_confirmar)) and hasAnyAncestor(isDialog())).performClick()
-        compose.waitForIdle()
+    // --- TASK-018: grupos salvos (Meus grupos com vários grupos, reabrir, apagar) ---
 
-        assertTrue(navController.currentDestination!!.hasRoute<GrupoRotas.NovoGrupo>())
-        assertTrue(runBlocking { container.grupo.repositorio.observarGrupos().first() }.isEmpty())
+    /** A Família (3 pessoas, a mais recente) e a Firma (3 pessoas, sorteada, 1 revelou, a mais antiga). */
+    private fun containerComDoisGrupos(maisRecente: String = "concluido"): AppContainer {
+        val container = containerDeTeste()
+        val familia = participantes("Ana", "Beto", "Carla Souza")
+        val firma = participantes("Duda", "Edu", "Fabi")
+        val grupoFirma = grupoCompleto(
+            id = "g-firma",
+            nome = "Firma 2025",
+            participantes = firma,
+            sorteio = sorteioDeTeste(firma, revelados = setOf("p1")),
+            atualizadoEm = 1_000L,
+        )
+        val grupoFamilia = grupoCompleto(
+            id = "g-familia",
+            participantes = familia,
+            sorteio = if (maisRecente == "montando") null else sorteioDeTeste(familia, revelados = ids(familia)),
+            atualizadoEm = 2_000L,
+        )
+        runBlocking {
+            container.grupo.repositorio.criar(grupoFirma)
+            container.grupo.repositorio.criar(grupoFamilia)
+        }
+        return container
+    }
+
+    private fun ids(gente: List<Participante>) = gente.map { it.id }.toSet()
+
+    private fun gruposGuardados(container: AppContainer) =
+        runBlocking { container.grupo.repositorio.observarGrupos().first() }
+
+    private fun confirmarNoDialogo(@StringRes botao: Int) {
+        compose.onNode(hasText(texto(botao)) and hasAnyAncestor(isDialog())).performClick()
+        compose.waitForIdle()
+    }
+
+    /** O Grupo apagou de verdade e levou a Meus grupos: a saída é assíncrona (grava o documento antes de navegar). */
+    private fun esperarMeusGruposSozinha() {
+        compose.waitUntil(ESPERA_MS) {
+            shadowOf(Looper.getMainLooper()).idle()
+            pilha() == listOf("ListaGrupos")
+        }
+        compose.waitForIdle()
+    }
+
+    private val cartaoDaFamilia = "Família 2026, 3 pessoas, concluído"
+    private val cartaoDaFirma = "Firma 2025, 3 pessoas, sorteado, 1 de 3 revelaram"
+
+    @Test
+    fun meus_grupos_lista_os_dois_grupos_do_mais_recente_ao_mais_antigo_e_o_cartao_abre_o_grupo() {
+        abrir(containerComDoisGrupos())
+        assertEquals(listOf("ListaGrupos"), pilha())
+        val familia = compose.onNodeWithContentDescription(cartaoDaFamilia)
+        val firma = compose.onNodeWithContentDescription(cartaoDaFirma)
+        familia.assertIsDisplayed()
+        firma.assertIsDisplayed()
+        assertTrue(
+            "o mais recente fica em cima",
+            familia.getUnclippedBoundsInRoot().top < firma.getUnclippedBoundsInRoot().top,
+        )
+
+        firma.performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("ListaGrupos", "Participantes"), pilha())
+        assertEquals("g-firma", navController.currentBackStackEntry!!.toRoute<GrupoRotas.Participantes>().grupoId)
+        assertTexto(R.string.grupo_sorteio_feito)
+
+        voltar()
+        assertEquals(listOf("ListaGrupos"), pilha())
+        assertTexto(R.string.grupo_inicio_novo)
+    }
+
+    @Test
+    fun reabrir_sorteado_cai_na_passagem() {
+        abrir(containerComDoisGrupos())
+
+        compose.onNodeWithContentDescription(cartaoDaFirma).performClick()
+        compose.waitForIdle()
+        assertEquals("o cartão abre o Grupo", listOf("ListaGrupos", "Participantes"), pilha())
+        assertTexto(R.string.grupo_continuar_passagem)
+        assertTrue("da lista não se chega à Vez", semTexto(R.string.revelacao_confirmar_revelar))
+
+        clicar(R.string.grupo_continuar_passagem)
+        assertEquals(listOf("ListaGrupos", "Participantes", "Passagem"), pilha())
+        assertTexto(R.string.revelacao_passagem_titulo)
+        val passagem = navController.currentBackStackEntry!!.toRoute<RevelacaoRotas.Passagem>()
+        assertEquals("a Passagem é a do grupo reaberto", "g-firma", passagem.grupoId)
+        // Ausente pendente: quem ainda não revelou segue na lista para pegar o celular depois.
+        compose.onNodeWithText("Edu").assertExists()
+        compose.onNodeWithText("Fabi").assertExists()
+        assertFalse("nenhuma rota da lista chega à Vez", pilha().contains("Vez"))
+        assertFalse("nenhuma rota da lista chega à Revelação", pilha().contains("Revelacao"))
+        assertFalse(janelaSegura)
+
+        // Voltar da Passagem reaberta leva ao Grupo e dele a Meus grupos, com o outro grupo intacto.
+        voltar()
+        voltar()
+        assertEquals(listOf("ListaGrupos"), pilha())
+        compose.onNodeWithContentDescription(cartaoDaFamilia).assertIsDisplayed()
+    }
+
+    @Test
+    fun novo_grupo_pela_lista_cria_outro_sem_apagar_nada() {
+        val container = containerComDoisGrupos()
+        abrir(container)
+
+        clicar(R.string.grupo_inicio_novo)
+        assertEquals(listOf("ListaGrupos", "NovoGrupo"), pilha())
+        digitarNoCampo("Amigos 2027")
+        clicar(R.string.grupo_novo_criar)
+        assertEquals(listOf("ListaGrupos", "Participantes"), pilha())
+        voltar()
+
+        assertEquals(listOf("ListaGrupos"), pilha())
+        assertEquals(3, gruposGuardados(container).size)
+        compose.onNodeWithContentDescription(cartaoDaFamilia).assertIsDisplayed()
+        compose.onNodeWithContentDescription(cartaoDaFirma).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Amigos 2027", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun apagar_grupo_pelo_menu_pergunta_primeiro_e_cancelar_nao_apaga_nada() {
+        val container = containerComDoisGrupos(maisRecente = "montando")
+        abrir(container) // a abertura vai ao grupo mais recente: Meus grupos › Grupo
+        assertEquals(listOf("ListaGrupos", "Participantes"), pilha())
+
+        abrirOMenuEEscolher(texto(R.string.grupo_apagar_menu))
+        compose.onNodeWithText(texto(R.string.grupo_apagar_titulo, "Família 2026")).assertIsDisplayed()
+        compose.onNodeWithText(texto(R.string.grupo_apagar_corpo)).assertIsDisplayed()
+        confirmarNoDialogo(R.string.grupo_acao_cancelar)
+
+        assertEquals(listOf("ListaGrupos", "Participantes"), pilha())
+        assertEquals(2, gruposGuardados(container).size)
+    }
+
+    @Test
+    fun apagar_grupo_volta_a_meus_grupos_com_a_pilha_limpa_o_aviso_e_sem_desfazer() {
+        val container = containerComDoisGrupos(maisRecente = "montando")
+        abrir(container)
+        voltar() // Grupo → Meus grupos
+        compose.onNodeWithContentDescription("Firma 2025", substring = true).performClick() // a Firma, sorteada
+        compose.waitForIdle()
+        assertEquals(listOf("ListaGrupos", "Participantes"), pilha())
+
+        abrirOMenuEEscolher(texto(R.string.grupo_apagar_menu))
+        compose.onNodeWithText(texto(R.string.grupo_apagar_titulo, "Firma 2025")).assertIsDisplayed()
+        compose.onNodeWithText("${texto(R.string.grupo_apagar_corpo)} Ainda tem 2 pessoas sem revelar.")
+            .assertIsDisplayed()
+        confirmarNoDialogo(R.string.grupo_apagar_confirmar)
+        esperarMeusGruposSozinha()
+
+        assertEquals("a pilha ficou só com Meus grupos", listOf("ListaGrupos"), pilha())
+        assertTexto(R.string.grupo_inicio_novo)
+        compose.onNodeWithText(texto(R.string.grupo_apagado, "Firma 2025")).assertIsDisplayed()
+        assertTrue("sem Desfazer: pares e PINs foram apagados de verdade", semTexto(R.string.grupo_acao_desfazer))
+        compose.onAllNodesWithContentDescription("Firma 2025", substring = true).assertCountEquals(0)
+        compose.onNodeWithContentDescription("Família 2026, 3 pessoas, montando").assertIsDisplayed()
+        assertEquals(listOf("g-familia"), gruposGuardados(container).map { it.id })
+        assertNull("o documento não guarda mais o grupo", runBlocking { container.grupo.repositorio.observar("g-firma").first() })
+    }
+
+    @Test
+    fun apagar_o_unico_grupo_leva_a_primeira_vez_com_o_aviso() {
+        val container = containerComGrupo("montando")
+        abrir(container)
+        abrirOMenuEEscolher(texto(R.string.grupo_apagar_menu))
+        confirmarNoDialogo(R.string.grupo_apagar_confirmar)
+        esperarMeusGruposSozinha()
+
+        assertTexto(R.string.grupo_inicio_criar)
+        compose.onNodeWithText(texto(R.string.grupo_apagado, "Família 2026")).assertIsDisplayed()
+        assertTrue(gruposGuardados(container).isEmpty())
+    }
+
+    @Test
+    fun voltar_em_meus_grupos_sai_do_app() {
+        abrir(containerComDoisGrupos())
+        assertFalse(compose.activity.isFinishing)
+
+        voltar()
+
+        assertTrue("Voltar em Meus grupos fecha o app", compose.activity.isFinishing)
+    }
+
+    @Test
+    fun abertura_a_frio_com_varios_grupos_vai_ao_mais_recente_e_deixa_o_outro_na_lista() {
+        abrir(containerComDoisGrupos(maisRecente = "montando"))
+        assertEquals(listOf("ListaGrupos", "Participantes"), pilha())
+        assertEquals("g-familia", navController.currentBackStackEntry!!.toRoute<GrupoRotas.Participantes>().grupoId)
+
+        voltar()
+        compose.onNodeWithContentDescription("Família 2026, 3 pessoas, montando").assertIsDisplayed()
+        compose.onNodeWithContentDescription(cartaoDaFirma).assertIsDisplayed()
     }
 
     @Test
     fun abertura_a_frio_com_grupo_montando_vai_ao_grupo() {
         abrir(containerComGrupo("montando"))
-        assertEquals(listOf("Inicio", "Participantes"), pilha())
+        assertEquals(listOf("ListaGrupos", "Participantes"), pilha())
         assertEquals(1, aberturasResolvidas)
     }
 
     @Test
     fun abertura_a_frio_com_sorteio_e_pendentes_vai_a_passagem_com_o_grupo_na_pilha() {
         abrir(containerComGrupo("pendentes"))
-        assertEquals(listOf("Inicio", "Participantes", "Passagem"), pilha())
+        assertEquals(listOf("ListaGrupos", "Participantes", "Passagem"), pilha())
         assertTexto(R.string.revelacao_passagem_titulo)
     }
 
     @Test
     fun abertura_a_frio_com_grupo_concluido_cai_em_meus_grupos() {
         abrir(containerComGrupo("concluido"))
-        assertEquals(listOf("Inicio"), pilha())
-        assertTexto(R.string.grupo_inicio_comecar_outro)
+        assertEquals(listOf("ListaGrupos"), pilha())
+        assertTexto(R.string.grupo_inicio_novo)
         compose.onNodeWithContentDescription("Família 2026, 3 pessoas, concluído").assertExists()
     }
 
@@ -494,7 +679,7 @@ class AppNavHostTest {
         esperarTexto(R.string.revelacao_confirmar_revelar)
         voltar()
         assertTexto(R.string.revelacao_passagem_titulo)
-        assertEquals(listOf("Inicio", "Participantes", "Passagem"), pilha())
+        assertEquals(listOf("ListaGrupos", "Participantes", "Passagem"), pilha())
 
         compose.onNodeWithText("Ana").performClick()
         esperarTexto(R.string.revelacao_confirmar_revelar)
@@ -503,7 +688,7 @@ class AppNavHostTest {
         voltar()
         esperarASaidaDaVez()
         assertTexto(R.string.revelacao_passagem_titulo)
-        assertEquals("a Vez saiu da pilha", listOf("Inicio", "Participantes", "Passagem"), pilha())
+        assertEquals("a Vez saiu da pilha", listOf("ListaGrupos", "Participantes", "Passagem"), pilha())
         assertTexto(R.string.revelacao_passagem_instrucao)
         assertTrue("Ana segue pendente", semTexto(R.string.revelacao_ja_revelaram))
     }
@@ -541,16 +726,16 @@ class AppNavHostTest {
     }
 
     @Test
-    fun intent_com_extras_de_navegacao_continua_em_inicio() {
+    fun intent_com_extras_de_navegacao_continua_em_meus_grupos() {
         // A atividade que o Navigation reinicia para seguir o deep link recebe esta Intent (NEW_TASK + CLEAR_TASK).
         intentComExtrasDeNavegacao(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
 
         abrir()
 
         assertTexto(R.string.grupo_inicio_criar)
-        assertTrue(navController.currentDestination!!.hasRoute<GrupoRotas.Inicio>())
+        assertTrue(navController.currentDestination!!.hasRoute<GrupoRotas.ListaGrupos>())
         assertFalse("a Vez não abriu: sem FLAG_SECURE de uma tela secreta", janelaSegura)
-        assertEquals(listOf("Inicio"), pilha())
+        assertEquals(listOf("ListaGrupos"), pilha())
     }
 
     @Test
@@ -561,7 +746,7 @@ class AppNavHostTest {
 
         assertNull("nenhuma atividade foi iniciada", shadowOf(compose.activity).peekNextStartedActivity())
         assertFalse(compose.activity.isFinishing)
-        assertTrue(navController.currentDestination!!.hasRoute<GrupoRotas.Inicio>())
+        assertTrue(navController.currentDestination!!.hasRoute<GrupoRotas.ListaGrupos>())
     }
 
     @Test
@@ -569,7 +754,7 @@ class AppNavHostTest {
         abrir(containerComGrupo("montando"))
         compose.onNodeWithContentDescription(texto(R.string.ds_voltar)).performClick()
         compose.waitForIdle()
-        assertTrue(navController.currentDestination!!.hasRoute<GrupoRotas.Inicio>())
+        assertTrue(navController.currentDestination!!.hasRoute<GrupoRotas.ListaGrupos>())
         assertTrue(compose.onAllNodes(hasContentDescription(texto(R.string.ds_voltar))).fetchSemanticsNodes().isEmpty())
     }
 

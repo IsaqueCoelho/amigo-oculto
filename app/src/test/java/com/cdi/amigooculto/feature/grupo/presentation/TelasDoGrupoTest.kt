@@ -5,11 +5,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -39,8 +41,10 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.cdi.amigooculto.R
 import com.cdi.amigooculto.core.designsystem.componentes.AmigoSnackbarState
 import com.cdi.amigooculto.core.designsystem.componentes.CAPTURAS
+import com.cdi.amigooculto.core.designsystem.componentes.CAPTURAS_FONTE_GRANDE
 import com.cdi.amigooculto.core.designsystem.componentes.CAPTURAS_NORMAIS
 import com.cdi.amigooculto.core.designsystem.componentes.ConfigDeCaptura
 import com.cdi.amigooculto.core.designsystem.componentes.PASTA_DAS_CAPTURAS
@@ -48,14 +52,16 @@ import com.cdi.amigooculto.core.designsystem.componentes.assertAlvosTocaveis
 import com.cdi.amigooculto.core.designsystem.componentes.assertTextosInteiros
 import com.cdi.amigooculto.core.designsystem.theme.AmigoOcultoTheme
 import com.cdi.amigooculto.feature.grupo.presentation.inicio.GrupoResumo
-import com.cdi.amigooculto.feature.grupo.presentation.inicio.InicioScreen
-import com.cdi.amigooculto.feature.grupo.presentation.inicio.InicioUiState
+import com.cdi.amigooculto.feature.grupo.presentation.inicio.ListaGruposAcoes
+import com.cdi.amigooculto.feature.grupo.presentation.inicio.ListaGruposScreen
+import com.cdi.amigooculto.feature.grupo.presentation.inicio.ListaGruposUiState
 import com.cdi.amigooculto.feature.grupo.presentation.inicio.SituacaoDoCartao
 import com.cdi.amigooculto.feature.grupo.presentation.novogrupo.CamposDoGrupo
 import com.cdi.amigooculto.feature.grupo.presentation.novogrupo.NovoGrupoAcoes
 import com.cdi.amigooculto.feature.grupo.presentation.novogrupo.NovoGrupoScreen
 import com.cdi.amigooculto.feature.grupo.presentation.novogrupo.NovoGrupoUiState
 import com.cdi.amigooculto.feature.grupo.presentation.participantes.DestaqueDoItem
+import com.cdi.amigooculto.feature.grupo.presentation.participantes.DialogoDeApagar
 import com.cdi.amigooculto.feature.grupo.presentation.participantes.EdicaoDeNome
 import com.cdi.amigooculto.feature.grupo.presentation.participantes.ErroDoCampo
 import com.cdi.amigooculto.feature.grupo.presentation.participantes.EtapaDoGrupo
@@ -72,6 +78,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDate
 
 internal const val TELA = "tela-do-grupo"
 private const val ESPERA_MS = 1_200L
@@ -151,6 +158,9 @@ internal class Registro {
         aoCancelarEdicao = { chamadas += "cancelar-edicao" },
         aoAbrirRestricoes = { chamadas += "restricoes" },
         aoAjustarRestricoes = { chamadas += "ajustar-restricoes" },
+        aoPedirApagar = { chamadas += "pedir-apagar" },
+        aoCancelarApagar = { chamadas += "cancelar-apagar" },
+        aoConfirmarApagar = { chamadas += "confirmar-apagar" },
     )
 
     fun formulario() = NovoGrupoAcoes(
@@ -170,7 +180,22 @@ internal class Registro {
     )
 }
 
-private val CARTAO_SORTEADO = GrupoResumo("g1", "Família 2026", 6, SituacaoDoCartao.Sorteado, 2)
+private val SABADO = LocalDate.of(2025, 12, 20)
+private val CARTAO_SORTEADO = GrupoResumo(
+    "g1",
+    "Família 2026",
+    7,
+    SituacaoDoCartao.Sorteado,
+    2,
+    dataDaTroca = SABADO,
+    localDaTroca = "Casa da vó",
+)
+private val CARTAO_MONTANDO = GrupoResumo("g2", "Firma", 1, SituacaoDoCartao.Montando, 0)
+private val CARTAO_CONCLUIDO = GrupoResumo("g3", "Amigos", 4, SituacaoDoCartao.Concluido, 4, localDaTroca = "Bar do Zé")
+private val CARTAO_SO_DATA = GrupoResumo("g4", "Sem local", 2, SituacaoDoCartao.Montando, 0, dataDaTroca = SABADO)
+private const val DESCRICAO_DO_SORTEADO =
+    "Família 2026, 7 pessoas, sorteado, 2 de 7 revelaram, troca sábado 20 de dezembro, Casa da vó"
+private const val DESCRICAO_DO_CONCLUIDO = "Amigos, 4 pessoas, concluído, troca Bar do Zé"
 
 /** As telas Meus grupos, Novo grupo e Grupo, os diálogos e o sheet: textos da spec, alvos de 48 dp e capturas. */
 @RunWith(RobolectricTestRunner::class)
@@ -185,6 +210,9 @@ class TelasDoGrupoTest {
 
     private fun texto(valor: String) = compose.onNodeWithText(valor)
 
+    /** Os textos do cartão ficam sob a descrição única dele (um alvo só): só a árvore sem fusão os enxerga. */
+    private fun noDoCartao(valor: String) = compose.onNodeWithText(valor, useUnmergedTree = true)
+
     /** Check 11: nenhum texto cortado, sobreposto ou para fora da tela, e nenhuma palavra quebrada no meio. */
     private fun verificarTextos() {
         compose.assertTextosInteiros { compose.onNodeWithTag(TELA).fetchSemanticsNode().boundsInRoot }
@@ -197,19 +225,25 @@ class TelasDoGrupoTest {
 
     // --- Meus grupos ---
 
+    private fun listaDe(vararg grupos: GrupoResumo) = ListaGruposUiState(carregando = false, grupos = grupos.toList())
+
+    private fun montarLista(
+        estado: ListaGruposUiState,
+        snackbar: AmigoSnackbarState = AmigoSnackbarState(),
+        abertos: MutableList<String> = mutableListOf(),
+        aoCriarGrupo: () -> Unit = {},
+    ) = bancada.montar {
+        ListaGruposScreen(
+            estado = estado,
+            snackbar = snackbar,
+            acoes = ListaGruposAcoes(aoAbrirGrupo = { abertos += it }, aoCriarGrupo = aoCriarGrupo),
+        )
+    }
+
     @Test
     fun meus_grupos_na_primeira_vez_e_o_palco_com_o_letreiro_o_botao_e_a_nota() {
         var criou = 0
-        bancada.montar {
-            InicioScreen(
-                estado = InicioUiState(carregando = false),
-                aoCriarGrupo = { criou++ },
-                aoAbrirGrupo = {},
-                aoPedirComecarOutro = {},
-                aoCancelarComecarOutro = {},
-                aoConfirmarComecarOutro = {},
-            )
-        }
+        montarLista(ListaGruposUiState(carregando = false), aoCriarGrupo = { criou++ })
         texto("Amigo Oculto").assertExists()
         texto("Sorteie, passe o celular e cada um raspa o seu. Ninguém fica sabendo dos outros.").assertExists()
         texto("Sem conta e sem internet: tudo fica só neste aparelho.").assertExists()
@@ -219,71 +253,203 @@ class TelasDoGrupoTest {
     }
 
     @Test
-    fun meus_grupos_com_um_grupo_e_a_orla_com_o_cartao_e_comecar_outro() {
+    fun meus_grupos_com_grupos_e_a_orla_com_os_cartoes_e_o_novo_grupo_no_rodape() {
         val abertos = mutableListOf<String>()
-        var pediu = 0
-        bancada.montar {
-            InicioScreen(
-                estado = InicioUiState(carregando = false, grupos = listOf(CARTAO_SORTEADO)),
-                aoCriarGrupo = {},
-                aoAbrirGrupo = { abertos += it },
-                aoPedirComecarOutro = { pediu++ },
-                aoCancelarComecarOutro = {},
-                aoConfirmarComecarOutro = {},
-            )
-        }
-        compose.onNodeWithContentDescription("Família 2026, 6 pessoas, sorteado, 2 de 6 revelaram")
-            .assertHasClickAction().performClick()
-        assertEquals(listOf("g1"), abertos)
-        texto("Começar outro grupo").performClick()
-        assertEquals(1, pediu)
+        var criou = 0
+        montarLista(
+            listaDe(CARTAO_SORTEADO, CARTAO_MONTANDO, CARTAO_CONCLUIDO),
+            abertos = abertos,
+            aoCriarGrupo = { criou++ },
+        )
+        texto("Meus grupos").assertExists()
+        compose.onNodeWithContentDescription(DESCRICAO_DO_SORTEADO).assertHasClickAction().performClick()
+        compose.onNodeWithContentDescription("Firma, 1 pessoa, montando").performClick()
+        compose.onNodeWithContentDescription(DESCRICAO_DO_CONCLUIDO).performClick()
+        assertEquals(listOf("g1", "g2", "g3"), abertos)
+        texto("Novo grupo").assertHasClickAction().performClick()
+        assertEquals(1, criou)
+        compose.onAllNodesWithText("Começar outro grupo").assertCountEquals(0)
         compose.assertAlvosTocaveis()
-        bancada.percorrer("inicio-um-grupo") {
+        bancada.percorrer("inicio-com-grupos") {
             verificarTextos()
         }
     }
 
     @Test
-    fun cartao_de_grupo_montando_e_concluido_dizem_o_estado_com_icone_e_texto() {
-        val montando = GrupoResumo("g2", "Firma", 1, SituacaoDoCartao.Montando, 0)
-        val concluido = GrupoResumo("g3", "Amigos", 4, SituacaoDoCartao.Concluido, 4)
-        bancada.montar {
-            InicioScreen(
-                estado = InicioUiState(carregando = false, grupos = listOf(montando, concluido)),
-                aoCriarGrupo = {},
-                aoAbrirGrupo = {},
-                aoPedirComecarOutro = {},
-                aoCancelarComecarOutro = {},
-                aoConfirmarComecarOutro = {},
-            )
-        }
-        compose.onNodeWithContentDescription("Firma, 1 pessoa, montando").assertExists()
-        compose.onNodeWithContentDescription("Amigos, 4 pessoas, concluído").assertExists()
-        bancada.percorrer("inicio-montando-e-concluido")
+    fun meus_grupos_lista_20_grupos_e_o_novo_grupo_segue_no_rodape() {
+        val muitos = (1..20).map { GrupoResumo("g$it", "Grupo $it", 4, SituacaoDoCartao.Montando, 0) }
+        montarLista(ListaGruposUiState(carregando = false, grupos = muitos))
+        noDoCartao("Grupo 1").assertExists()
+        texto("Novo grupo").assertHasClickAction()
+        compose.onNodeWithContentDescription("Grupo 20, 4 pessoas, montando").performScrollTo().assertExists()
+        texto("Novo grupo").assertHasClickAction()
     }
 
     @Test
-    fun comecar_outro_grupo_e_um_dialogo_destrutivo_com_o_nome_do_grupo() {
-        bancada.montar {
-            InicioScreen(
-                estado = InicioUiState(
-                    carregando = false,
-                    grupos = listOf(CARTAO_SORTEADO),
-                    confirmarComecarOutro = true,
-                ),
-                aoCriarGrupo = {},
-                aoAbrirGrupo = {},
-                aoPedirComecarOutro = {},
-                aoCancelarComecarOutro = {},
-                aoConfirmarComecarOutro = {},
-            )
-        }
-        texto("Começar outro grupo?").assertExists()
-        texto("Família 2026 vai ser apagado deste aparelho, com os nomes e o sorteio. Não dá para desfazer.")
+    fun cada_cartao_diz_o_estado_com_icone_texto_e_a_linha_da_troca_so_quando_ha() {
+        montarLista(listaDe(CARTAO_SORTEADO, CARTAO_MONTANDO, CARTAO_CONCLUIDO))
+
+        noDoCartao("Sorteado").assertExists()
+        noDoCartao("Montando").assertExists()
+        noDoCartao("Concluído").assertExists()
+        noDoCartao("7 pessoas").assertExists()
+        noDoCartao("2 de 7 revelaram").assertExists()
+        noDoCartao("Sáb., 20 de dez. · Casa da vó").assertExists()
+        noDoCartao("Bar do Zé").assertExists()
+        // Só o cartão com data e local junta os dois com "·"; os outros mostram o que há (ou nada).
+        compose.onAllNodes(hasText("·", substring = true), useUnmergedTree = true).assertCountEquals(1)
+    }
+
+    @Test
+    fun a_descricao_do_cartao_diz_a_troca_e_nunca_um_par() {
+        montarLista(listaDe(CARTAO_SORTEADO, CARTAO_CONCLUIDO, CARTAO_SO_DATA))
+
+        compose.onNodeWithContentDescription("Família 2026, 7 pessoas, sorteado, 2 de 7 revelaram, " +
+            "troca sábado 20 de dezembro, Casa da vó").assertExists()
+        compose.onNodeWithContentDescription("Amigos, 4 pessoas, concluído, troca Bar do Zé").assertExists()
+        compose.onNodeWithContentDescription("Sem local, 2 pessoas, montando, troca sábado 20 de dezembro")
             .assertExists()
-        texto("Cancelar").assertHasClickAction()
-        texto("Apagar e começar").assertHasClickAction()
-        bancada.percorrer("dialogo-comecar-outro", CAPTURAS_NORMAIS, alvo = { compose.onNode(isDialog()) })
+        listOf(DESCRICAO_DO_SORTEADO, DESCRICAO_DO_CONCLUIDO).forEach { descricao ->
+            listOf("tirou", "→", "amigo oculto de").forEach { par ->
+                assertTrue("a descrição «$descricao» fala de par", !descricao.contains(par))
+            }
+        }
+    }
+
+    @Test
+    fun o_nome_do_grupo_de_40_caracteres_quebra_em_2_linhas_sem_cortar_o_cartao() {
+        val nome = "Confraternização da Família Souza e Lima"
+        montarLista(listaDe(GrupoResumo("g1", nome, 12, SituacaoDoCartao.Montando, 0)))
+        noDoCartao(nome).assertExists()
+        // Com a fonte a 200 % em 320 dp o nome passa de 2 linhas e a spec manda reticências ("até 2 linhas"): só as
+        // capturas normais exigem o nome inteiro.
+        bancada.percorrer("inicio-nome-de-40-caracteres", CAPTURAS_NORMAIS) { verificarTextos() }
+    }
+
+    /** O Grupo apagou e voltou: o snackbar "Família 2026 foi apagado." aparece sobre [estado], sem "Desfazer". */
+    private fun assertAvisoDeGrupoApagadoSobre(estado: ListaGruposUiState) {
+        val snackbar = AmigoSnackbarState()
+        bancada.montar {
+            val recursos = LocalResources.current
+            LaunchedEffect(Unit) { snackbar.mostrar(recursos.getString(R.string.grupo_apagado, "Família 2026")) }
+            ListaGruposScreen(estado, snackbar, ListaGruposAcoes(aoAbrirGrupo = {}, aoCriarGrupo = {}))
+        }
+        compose.mainClock.advanceTimeBy(ESPERA_MS)
+        texto("Família 2026 foi apagado.").assertExists()
+        compose.onAllNodesWithText("Desfazer").assertCountEquals(0)
+    }
+
+    @Test
+    fun o_snackbar_do_grupo_apagado_aparece_na_lista_sem_desfazer() =
+        assertAvisoDeGrupoApagadoSobre(listaDe(CARTAO_MONTANDO))
+
+    @Test
+    fun o_snackbar_do_grupo_apagado_aparece_na_primeira_vez_quando_era_o_ultimo_grupo() =
+        assertAvisoDeGrupoApagadoSobre(ListaGruposUiState(carregando = false))
+
+    @Test
+    fun meus_grupos_carregando_nao_desenha_nada() {
+        montarLista(ListaGruposUiState())
+        compose.onAllNodesWithText("Criar grupo").assertCountEquals(0)
+        compose.onAllNodesWithText("Novo grupo").assertCountEquals(0)
+        compose.onAllNodesWithText("Meus grupos").assertCountEquals(0)
+    }
+
+    // --- Apagar grupo (tela 12) ---
+
+    private fun sorteadoCom(revelaram: Int) = ParticipantesUiState(
+        carregando = false,
+        nomeDoGrupo = "Família 2026",
+        etapa = EtapaDoGrupo.Sorteado,
+        participantes = pessoas(revelaram = GENTE.take(revelaram).toSet()),
+        revelaram = revelaram,
+    )
+
+    @Test
+    fun o_menu_do_grupo_tem_apagar_grupo_em_erro_depois_de_editar_grupo() {
+        montarGrupo(montando())
+        compose.onNodeWithContentDescription("Mais opções").performClick()
+        val editar = texto("Editar grupo").fetchSemanticsNode().boundsInRoot.top
+        val apagar = texto("Apagar grupo").fetchSemanticsNode().boundsInRoot.top
+        assertTrue("\"Apagar grupo\" vem depois de \"Editar grupo\"", apagar > editar)
+        texto("Apagar grupo").assertHasClickAction().performClick()
+        assertEquals(listOf("pedir-apagar"), registro.chamadas)
+    }
+
+    @Test
+    fun o_menu_do_grupo_sorteado_e_do_concluido_tambem_tem_apagar_grupo() {
+        montarGrupo(sorteadoCom(revelaram = 2))
+        compose.onNodeWithContentDescription("Mais opções").performClick()
+        texto("Apagar grupo").assertHasClickAction()
+    }
+
+    @Test
+    fun apagar_o_grupo_montando_diz_o_que_some_sem_falar_de_pendentes() {
+        montarGrupo(montando().copy(confirmarApagar = true))
+        texto("Apagar o grupo Família 2026?").assertExists()
+        texto(
+            "Os nomes, as duplas, a troca, o sorteio e os PINs somem deste aparelho. Não dá para desfazer.",
+        ).assertExists()
+        compose.onAllNodes(hasText("sem revelar", substring = true)).assertCountEquals(0)
+        compose.onAllNodesWithText("Desfazer").assertCountEquals(0)
+        bancada.percorrer("dialogo-apagar-grupo-montando", CAPTURAS_NORMAIS, alvo = { compose.onNode(isDialog()) })
+    }
+
+    @Test
+    fun apagar_o_grupo_sorteado_diz_quantos_ainda_nao_revelaram_e_cancelar_e_o_foco_inicial() {
+        montarGrupo(sorteadoCom(revelaram = 1).copy(confirmarApagar = true, participantes = pessoas().take(5)))
+        texto("Apagar o grupo Família 2026?").assertExists()
+        texto(
+            "Os nomes, as duplas, a troca, o sorteio e os PINs somem deste aparelho. Não dá para desfazer. " +
+                "Ainda tem 4 pessoas sem revelar.",
+        ).assertExists()
+        // O foco inicial em "Cancelar" e o botão Perigo são do `AmigoDialog(destrutivo = true)` e estão provados em
+        // `OrganismosTest` (a janela do diálogo, no toque, não dá foco a botão): aqui a tela só precisa pedir
+        // `destrutivo`, e a ordem Cancelar → Apagar grupo é a do componente.
+        val cancelar = compose.onNode(hasText("Cancelar") and hasAnyAncestor(isDialog())).fetchSemanticsNode()
+        val apagar = compose.onNode(hasText("Apagar grupo") and hasAnyAncestor(isDialog())).fetchSemanticsNode()
+        assertTrue("Cancelar vem antes de Apagar grupo", cancelar.boundsInRoot.left < apagar.boundsInRoot.left)
+        compose.onNode(hasText("Apagar grupo") and hasAnyAncestor(isDialog())).assertHasClickAction()
+        bancada.percorrer("dialogo-apagar-grupo-sorteado", CAPTURAS_NORMAIS, alvo = { compose.onNode(isDialog()) })
+        texto("Cancelar").performClick()
+        compose.onNode(hasText("Apagar grupo") and hasAnyAncestor(isDialog())).performClick()
+        assertEquals(listOf("cancelar-apagar", "confirmar-apagar"), registro.chamadas)
+    }
+
+    @Test
+    fun apagar_o_grupo_com_uma_pessoa_pendente_fala_no_singular() {
+        val quase = sorteadoCom(revelaram = 4).copy(confirmarApagar = true)
+        montarGrupo(quase)
+        compose.onNode(hasText("Ainda tem 1 pessoa sem revelar.", substring = true)).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h800dp-xhdpi", fontScale = 2f)
+    fun dialogo_de_apagar_a_200_por_cento_em_320_dp_nao_corta_nada() {
+        // O diálogo sozinho, como no `OrganismosTest`: o título do Grupo atrás dele não entra na conta das sobreposições.
+        bancada.montar { DialogoDeApagar(sorteadoCom(revelaram = 1).copy(confirmarApagar = true), registro.acoes()) }
+        compose.onNodeWithText("Apagar o grupo Família 2026?").assertExists()
+        bancada.percorrer(
+            "dialogo-apagar-grupo",
+            CAPTURAS_FONTE_GRANDE,
+            alvo = { compose.onNode(isDialog()) },
+        ) {
+            assertAlvosDoDialogo()
+            compose.assertTextosInteiros(raiz = { compose.onNode(isDialog()).fetchSemanticsNode().boundsInRoot })
+        }
+    }
+
+    /** Check 5 só nos botões do diálogo: a tela atrás dele fica fora da janela de 320 dp e mede 0 x 0. */
+    private fun assertAlvosDoDialogo(minimo: Float = 48f) {
+        val botoes = compose.onAllNodes(hasClickAction() and hasAnyAncestor(isDialog())).fetchSemanticsNodes()
+        assertTrue("o diálogo precisa ter botões", botoes.isNotEmpty())
+        botoes.forEach { botao ->
+            // O tamanho do próprio botão: o diálogo rola e o alvo pode estar parcialmente fora da janela.
+            val largura = botao.size.width / compose.density.density
+            val altura = botao.size.height / compose.density.density
+            assertTrue("botão de ${largura}x$altura dp (< $minimo): ${botao.config}", largura >= minimo - 0.5f)
+            assertTrue("botão de ${largura}x$altura dp (< $minimo): ${botao.config}", altura >= minimo - 0.5f)
+        }
     }
 
     // --- Novo grupo ---

@@ -118,6 +118,30 @@ class RevelarAmigoTest {
         assertEquals(emptySet<String>(), repositorio.completo("g1")!!.sorteio!!.revelados)
     }
 
+    /**
+     * TASK-018, E3 (T3): com dois grupos guardados e reabertos pela lista, `RevelarAmigo(grupoA, participanteDeB)` é
+     * `NaoEncontrado` nos dois sentidos, sem revelar ninguém nem gravar nada em nenhum dos dois.
+     */
+    @Test
+    fun com_dois_grupos_revelar_participante_do_outro_e_nao_encontrado_e_nada_muda() = runTest {
+        val dosOutros = participantes("Duda", "Edu", "Fabi").map { Participante("b-${it.id}", it.nome) }
+        repositorio.substituir(
+            grupoCompleto(id = "grupo-b", participantes = dosOutros, sorteio = sorteioDeTeste(dosOutros)),
+        )
+        val gravacoesAntes = repositorio.gravacoes
+
+        assertEquals(ErroGrupo.NaoEncontrado, revelarAmigo("g1", "b-p1").erro())
+        assertEquals(ErroGrupo.NaoEncontrado, revelarAmigo("grupo-b", "p2").erro())
+
+        assertEquals(emptySet<String>(), repositorio.completo("g1")!!.sorteio!!.revelados)
+        assertEquals(emptySet<String>(), repositorio.completo("grupo-b")!!.sorteio!!.revelados)
+        assertEquals(gravacoesAntes, repositorio.gravacoes)
+        // Cada um revela no seu próprio grupo, e o outro segue pendente.
+        revelarAmigo("grupo-b", "b-p1").valor()
+        assertEquals(setOf("b-p1"), repositorio.completo("grupo-b")!!.sorteio!!.revelados)
+        assertEquals(emptySet<String>(), repositorio.completo("g1")!!.sorteio!!.revelados)
+    }
+
     @Test
     fun participante_inexistente_ou_grupo_inexistente_ou_sem_sorteio_nao_encontrado() = runTest {
         assertEquals(ErroGrupo.NaoEncontrado, revelarAmigo("g1", "ninguem").erro())
