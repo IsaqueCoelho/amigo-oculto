@@ -33,6 +33,7 @@ import com.cdi.amigooculto.R
 import com.cdi.amigooculto.core.designsystem.componentes.AmigoArteDoVazio
 import com.cdi.amigooculto.core.designsystem.componentes.AmigoBannerAcao
 import com.cdi.amigooculto.core.designsystem.componentes.AmigoBannerTom
+import com.cdi.amigooculto.core.designsystem.componentes.AmigoIcon
 import com.cdi.amigooculto.core.designsystem.componentes.AmigoIconButton
 import com.cdi.amigooculto.core.designsystem.componentes.AmigoIcons
 import com.cdi.amigooculto.core.designsystem.componentes.AmigoTextField
@@ -149,6 +150,7 @@ private fun ListaDeParticipantes(estado: ParticipantesUiState, acoes: Participan
                 entra = id == estado.recemAdicionado,
                 aoEditar = { acoes.aoEditar(id) },
                 aoRemover = { acoes.aoRemover(id) },
+                aoRever = { acoes.aoRever(id) },
                 aoSaiu = { exibidos.saiu(id) },
                 // Na montagem cada mudança já tem a sua animação (entra, sai); o deslize é só da troca de etapa.
                 modifier = Modifier.animarPosicao(habilitado = !montando),
@@ -214,7 +216,30 @@ private fun BlocoDeStatus(estado: ParticipantesUiState) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = if (concluido) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall,
             )
+            if (estado.temAlguemComPin) NotaDoRever()
         }
+    }
+}
+
+/** A linha `lock` do bloco de status com pelo menos um PIN: quem criou PIN pode rever tocando no nome (tela 3). */
+@Composable
+private fun NotaDoRever() {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(AmigoTheme.spacing.s2),
+        verticalAlignment = Alignment.Top,
+    ) {
+        AmigoIcon(
+            icone = AmigoIcons.Lock,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tamanho = AmigoTheme.spacing.s5,
+        )
+        Text(
+            text = stringResource(R.string.grupo_status_rever),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+        )
     }
 }
 

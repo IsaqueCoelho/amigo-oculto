@@ -3,6 +3,7 @@ package com.cdi.amigooculto.feature.revelacao.presentation.fim
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.cdi.amigooculto.feature.grupo.domain.ObservarGrupo
+import com.cdi.amigooculto.feature.grupo.domain.Situacao
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,9 +25,17 @@ class FimViewModel(grupoId: String, observarGrupo: ObservarGrupo) : ViewModel() 
                         nomeDoGrupo = grupo.nome,
                         total = grupo.participantes.size,
                         troca = grupo.troca,
+                        comPin = grupo.situacao.temAlguemComPin(),
                     )
                 }
             }
         }
     }
+}
+
+/** Pelo menos uma pessoa criou PIN para rever (RN14: quem tem PIN é público; hash, sal e tentativas, nunca). */
+private fun Situacao.temAlguemComPin(): Boolean = when (this) {
+    Situacao.Montando -> false
+    is Situacao.Sorteado -> comPin.isNotEmpty()
+    is Situacao.Concluido -> comPin.isNotEmpty()
 }

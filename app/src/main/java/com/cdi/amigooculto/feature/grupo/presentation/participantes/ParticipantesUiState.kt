@@ -11,9 +11,12 @@ import com.cdi.amigooculto.feature.grupo.presentation.DuplaUi
 /** Em que ponto o grupo está, como a tela o mostra: monta a lista, acompanha a passagem ou terminou. */
 enum class EtapaDoGrupo { Montando, Sorteado, Concluido }
 
-/** Uma pessoa da lista. [revelou] só diz se já tirou o seu amigo: nunca quem ele tirou (ADR-4). */
+/**
+ * Uma pessoa da lista. [revelou] só diz se já tirou o seu amigo e [comPin] se criou PIN para rever (público como o
+ * "revelou", RN14): nunca quem ele tirou (ADR-4), nem o PIN, nem o hash.
+ */
 @Immutable
-data class ParticipanteUi(val id: String, val nome: String, val revelou: Boolean)
+data class ParticipanteUi(val id: String, val nome: String, val revelou: Boolean, val comPin: Boolean = false)
 
 /** O que está errado no campo de nome (a mensagem é da tela; a regra é do domínio). */
 sealed interface ErroDoCampo {
@@ -93,6 +96,9 @@ data class ParticipantesUiState(
     val grupoApagado: String? = null,
 ) {
     val total: Int get() = participantes.size
+
+    /** Pelo menos uma pessoa criou PIN: o bloco de status avisa que quem tem PIN pode rever tocando no nome. */
+    val temAlguemComPin: Boolean get() = participantes.any { it.comPin }
 
     val limiteAtingido: Boolean get() = total >= LIMITE_DE_PARTICIPANTES
 

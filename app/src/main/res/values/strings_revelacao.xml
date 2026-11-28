@@ -21,12 +21,16 @@
     <string name="revelacao_chip_revelou">Revelou</string>
     <string name="revelacao_item_pendente">%1$s, pendente. Toque duas vezes para revelar.</string>
     <string name="revelacao_item_revelou">%1$s, já revelou</string>
+    <string name="revelacao_item_revelou_com_pin">%1$s, já revelou. Toque duas vezes para rever com PIN.</string>
+    <string name="revelacao_item_apoio_rever">Revelou · rever com PIN</string>
     <string name="revelacao_passagem_nota">Alguém não veio? Tudo bem: o nome fica pendente e a pessoa revela quando pegar o celular, mesmo em outro dia.</string>
     <string name="revelacao_snackbar_ja_revelou">%1$s já revelou.</string>
 
     <!-- Tela 13 · Revelação interrompida -->
     <string name="revelacao_aviso_antes">%1$s ainda não revelou: a tela foi fechada antes de começar.</string>
     <string name="revelacao_aviso_depois">A tela de %1$s foi escondida porque o app saiu da frente. Como a raspadinha já tinha sido tocada, conta como revelado.</string>
+    <string name="revelacao_aviso_depois_sem_pin">Se não deu tempo de ver, só refazendo o sorteio.</string>
+    <string name="revelacao_aviso_depois_com_pin">Para ver o nome, use o PIN em Já revelaram.</string>
     <string name="revelacao_aviso_entendi">Entendi</string>
 
     <!-- Tela 8 · Confirmar -->
@@ -68,5 +72,28 @@
     <string name="revelacao_fim_titulo">Todos revelaram!</string>
     <string name="revelacao_fim_contagem">%1$d de %2$d</string>
     <string name="revelacao_fim_apoio">Agora é guardar segredo até a troca.</string>
+    <string name="revelacao_fim_nota_pin">Esqueceu quem tirou? Com o PIN, dá para rever no grupo.</string>
     <string name="revelacao_fim_concluir">Concluir</string>
+
+    <!-- Tela 15 · Rever (W2) -->
+    <string name="rever_voltar">Voltar</string>
+    <string name="rever_titulo">Digite seu PIN</string>
+    <string name="rever_subtitulo">Para ver de novo quem você tirou.</string>
+    <string name="rever_rotulo">PIN</string>
+    <string name="rever_apoio">O PIN que você criou na sua vez.</string>
+    <string name="rever_conferindo">Conferindo…</string>
+    <plurals name="rever_incorreto">
+        <item quantity="one">PIN incorreto. Falta %d tentativa.</item>
+        <item quantity="other">PIN incorreto. Faltam %d tentativas.</item>
+    </plurals>
+    <string name="rever_bloqueado">Muitas tentativas. Tente de novo em %1$s.</string>
+    <string name="rever_espera_horas">%1$d h %2$02d min</string>
+    <string name="rever_pode_tentar">Pode tentar de novo.</string>
+    <string name="rever_esqueci">Esqueci o PIN</string>
+    <string name="rever_esqueceu_titulo">Esqueceu o PIN?</string>
+    <string name="rever_esqueceu_corpo">O PIN não pode ser trocado nem recuperado, nem por quem organiza. Se você não lembra quem tirou, o jeito é refazer o sorteio no grupo, e aí todo mundo revela de novo.</string>
+    <string name="rever_esqueceu_entendi">Entendi</string>
+    <string name="rever_esconda">Esconda antes de passar o celular.</string>
+    <string name="rever_falha">Não deu para conferir agora. Tente de novo.</string>
+    <string name="rever_pins_perdidos">Os PINs deixaram de valer com o novo sorteio.</string>
 </resources>

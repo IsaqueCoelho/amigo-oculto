@@ -97,7 +97,7 @@ private fun CorpoDaRaspadinha(estado: VezUiState, cartao: ScratchCardState, acoe
 
 /** O que mora sob a película: "Você tirou" e o nome (`revealName`, 40 → 28 sp, até 3 linhas). */
 @Composable
-private fun ConteudoDoCartao(amigo: String) {
+internal fun ConteudoDoCartao(amigo: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = stringResource(R.string.revelacao_vez_voce_tirou),

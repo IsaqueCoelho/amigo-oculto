@@ -24,6 +24,8 @@ import com.cdi.amigooculto.feature.revelacao.domain.ReverAmigo
 import com.cdi.amigooculto.feature.revelacao.presentation.fim.FimViewModel
 import com.cdi.amigooculto.feature.revelacao.presentation.passagem.CasosDaPassagem
 import com.cdi.amigooculto.feature.revelacao.presentation.passagem.PassagemViewModel
+import com.cdi.amigooculto.feature.revelacao.presentation.rever.CasosDoRever
+import com.cdi.amigooculto.feature.revelacao.presentation.rever.ReverViewModel
 import com.cdi.amigooculto.feature.revelacao.presentation.vez.CasosDaVez
 import com.cdi.amigooculto.feature.revelacao.presentation.vez.VezViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -85,6 +87,20 @@ class RevelacaoModule(
                 participanteId = participanteId,
                 casos = CasosDaVez(obterVez, revelarAmigo, iniciarVez, encerrarVez, avisosDaPassagem, prepararPin),
                 escopoDaAplicacao = escopoDaAplicacao,
+            )
+        }
+    }
+
+    /**
+     * O Rever de [participanteId] em [grupoId] (tela 15): o único outro ViewModel que recebe o nome sorteado, e só do
+     * `ReverAmigo`, depois de o acerto estar gravado. Os ids vêm da rota; o nome e o PIN nunca.
+     */
+    fun fabricaDoRever(grupoId: String, participanteId: String): ViewModelProvider.Factory = viewModelFactory {
+        initializer {
+            ReverViewModel(
+                grupoId = grupoId,
+                participanteId = participanteId,
+                casos = CasosDoRever(observarGrupo, consultarRever, reverAmigo, relogioMonotonico),
             )
         }
     }

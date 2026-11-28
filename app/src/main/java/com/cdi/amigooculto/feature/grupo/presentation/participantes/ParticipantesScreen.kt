@@ -32,7 +32,7 @@ import com.cdi.amigooculto.feature.grupo.presentation.textoDoSorteio
  * grupo." com "Desfazer" (10 s) e sai se o grupo deixou de existir.
  */
 @Composable
-@Suppress("LongParameterList") // TASK-018: uma navegação por saída da tela (passagem, restrições, editar, apagado).
+@Suppress("LongParameterList") // TASK-018, TASK-023: uma navegação por saída da tela (passagem, restrições, rever...).
 fun ParticipantesRoute(
     viewModel: ParticipantesViewModel,
     aoVoltar: () -> Unit,
@@ -40,7 +40,10 @@ fun ParticipantesRoute(
     aoAbrirRestricoes: () -> Unit,
     aoEditarGrupo: () -> Unit,
     aoApagado: (nomeDoGrupo: String) -> Unit,
+    aoRever: (participanteId: String) -> Unit,
     modifier: Modifier = Modifier,
+    pinsPerderamOValor: Boolean = false,
+    aoMostrarOAvisoDosPins: () -> Unit = {},
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val snackbar = rememberAmigoSnackbarState()
@@ -57,6 +60,14 @@ fun ParticipantesRoute(
         }
     }
     AvisoDaRemocao(estado.remocao, snackbar, viewModel)
+    // Voltando de um Rever de rota velha: "Os PINs deixaram de valer com o novo sorteio.".
+    val recursos = LocalResources.current
+    LaunchedEffect(pinsPerderamOValor) {
+        if (pinsPerderamOValor) {
+            aoMostrarOAvisoDosPins()
+            snackbar.mostrar(recursos.getString(R.string.grupo_pins_perderam_o_valor))
+        }
+    }
     val acoes = ParticipantesAcoes(
         aoVoltar = aoVoltar,
         aoAbrirPassagem = aoAbrirPassagem,
@@ -81,6 +92,7 @@ fun ParticipantesRoute(
         aoPedirApagar = viewModel::pedirApagar,
         aoCancelarApagar = viewModel::cancelarApagar,
         aoConfirmarApagar = viewModel::confirmarApagar,
+        aoRever = aoRever,
     )
     ParticipantesScreen(estado = estado, snackbar = snackbar, acoes = acoes, modifier = modifier)
 }
@@ -195,6 +207,7 @@ private fun RodapeDoGrupo(estado: ParticipantesUiState, snackbar: AmigoSnackbarS
                 rotuloCarregando = stringResource(R.string.grupo_sorteando),
             )
         } else {
+            AmigoSnackbarHost(snackbar)
             val comecou = estado.revelaram > 0
             AmigoButton(
                 texto = stringResource(
