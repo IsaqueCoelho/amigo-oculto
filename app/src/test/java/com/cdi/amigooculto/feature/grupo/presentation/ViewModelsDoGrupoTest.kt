@@ -25,6 +25,8 @@ import com.cdi.amigooculto.feature.grupo.domain.VerificarViabilidade
 import com.cdi.amigooculto.feature.grupo.domain.grupoCompleto
 import com.cdi.amigooculto.feature.grupo.domain.participantes
 import com.cdi.amigooculto.feature.grupo.domain.sorteioDeTeste
+import com.cdi.amigooculto.feature.revelacao.domain.HasherDePinFalso
+import com.cdi.amigooculto.feature.revelacao.domain.PIN_SENTINELA
 import com.cdi.amigooculto.feature.grupo.presentation.inicio.AberturaDoApp
 import com.cdi.amigooculto.feature.grupo.presentation.inicio.GrupoResumo
 import com.cdi.amigooculto.feature.grupo.presentation.inicio.InicioUiState
@@ -613,6 +615,30 @@ class ParticipantesViewModelTest {
     private fun ParticipantesViewModel.digitarEAdicionar(nome: String) {
         mudarCampo(nome)
         adicionar()
+    }
+
+    @Test
+    fun depois_do_sorteio_a_lista_diz_quem_tem_pin_e_a_tela_sabe_se_o_grupo_tem_algum() {
+        val gente = participantes("Ana", "Beto", "Carla Souza")
+        val selado = sorteioDeTeste(gente, revelados = setOf("p1", "p2")).copy(
+            credenciais = mapOf("p2" to HasherDePinFalso().credencialDe(PIN_SENTINELA)),
+        )
+        val modelo = abrir(gente)
+        repositorio.substituir(grupoCompleto(id = "g1", participantes = gente, sorteio = selado))
+
+        val estado = modelo.estado.value
+        assertEquals(
+            listOf("Ana" to false, "Beto" to true, "Carla Souza" to false),
+            estado.participantes.map { it.nome to it.comPin },
+        )
+        assertTrue(estado.temAlguemComPin)
+    }
+
+    @Test
+    fun na_montagem_ninguem_tem_pin() {
+        val modelo = abrir(participantes("Ana", "Beto", "Carla Souza"))
+
+        assertFalse(modelo.estado.value.temAlguemComPin)
     }
 
     @Test

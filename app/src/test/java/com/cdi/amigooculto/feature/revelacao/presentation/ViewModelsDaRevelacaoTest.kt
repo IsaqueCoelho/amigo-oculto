@@ -23,6 +23,7 @@ import com.cdi.amigooculto.feature.revelacao.domain.AvisosDaPassagem
 import com.cdi.amigooculto.feature.revelacao.domain.DispensarAvisoDaVez
 import com.cdi.amigooculto.feature.revelacao.domain.EncerrarVez
 import com.cdi.amigooculto.feature.revelacao.domain.HasherDePinFalso
+import com.cdi.amigooculto.feature.revelacao.domain.PIN_SENTINELA
 import com.cdi.amigooculto.feature.revelacao.domain.IniciarVez
 import com.cdi.amigooculto.feature.revelacao.domain.ObterPassagem
 import com.cdi.amigooculto.feature.revelacao.domain.ObterVez
@@ -580,6 +581,23 @@ class FimViewModelTest {
         assertEquals("Família 2026", estado.nomeDoGrupo)
         assertEquals(3, estado.total)
         assertFalse(estado.naoEncontrado)
+    }
+
+    @Test
+    fun com_pelo_menos_um_pin_no_grupo_o_fim_lembra_que_da_para_rever() {
+        assertFalse("sem PIN, sem nota", FimViewModel("g1", ObservarGrupo(repositorio)).estado.value.comPin)
+        val comPin = GrupoRepositoryFalso(
+            listOf(
+                grupoCompleto(
+                    participantes = gente,
+                    sorteio = sorteioDeTeste(gente, revelados = setOf("p1", "p2", "p3")).copy(
+                        credenciais = mapOf("p2" to HasherDePinFalso().credencialDe(PIN_SENTINELA)),
+                    ),
+                ),
+            ),
+        )
+
+        assertTrue(FimViewModel("g1", ObservarGrupo(comPin)).estado.value.comPin)
     }
 
     @Test
