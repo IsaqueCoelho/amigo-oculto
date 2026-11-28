@@ -26,8 +26,9 @@ sealed interface VezUiState {
     }
 
     /**
-     * O passo "Crie um PIN" (tela 8, passo 2): [pin] é o `TextFieldState` criado no ViewModel e o **único** lugar onde o
-     * PIN em claro vive (T22); [mostrar] só troca o desenho das casas. Daqui em diante a vez fica dentro da `TelaSegura`.
+     * O passo "Crie um PIN" (tela 8, passo 2): [pin] é o `TextFieldState` criado no ViewModel e o **único** lugar
+     * onde o PIN em claro vive (T22); [mostrar] só troca o desenho das casas. Daqui em diante a vez fica dentro da
+     * `TelaSegura`.
      */
     data class CriandoPin(val nome: String, val pin: TextFieldState, val mostrar: Boolean = false) : VezUiState {
         override fun toString(): String = "VezUiState.CriandoPin(redigido)"

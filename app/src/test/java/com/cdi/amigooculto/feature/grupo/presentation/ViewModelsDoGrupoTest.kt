@@ -25,8 +25,6 @@ import com.cdi.amigooculto.feature.grupo.domain.VerificarViabilidade
 import com.cdi.amigooculto.feature.grupo.domain.grupoCompleto
 import com.cdi.amigooculto.feature.grupo.domain.participantes
 import com.cdi.amigooculto.feature.grupo.domain.sorteioDeTeste
-import com.cdi.amigooculto.feature.revelacao.domain.HasherDePinFalso
-import com.cdi.amigooculto.feature.revelacao.domain.PIN_SENTINELA
 import com.cdi.amigooculto.feature.grupo.presentation.inicio.AberturaDoApp
 import com.cdi.amigooculto.feature.grupo.presentation.inicio.GrupoResumo
 import com.cdi.amigooculto.feature.grupo.presentation.inicio.InicioUiState
@@ -43,6 +41,8 @@ import com.cdi.amigooculto.feature.grupo.presentation.participantes.DestaqueDoIt
 import com.cdi.amigooculto.feature.grupo.presentation.participantes.ErroDoCampo
 import com.cdi.amigooculto.feature.grupo.presentation.participantes.EtapaDoGrupo
 import com.cdi.amigooculto.feature.grupo.presentation.participantes.ParticipantesViewModel
+import com.cdi.amigooculto.feature.revelacao.domain.HasherDePinFalso
+import com.cdi.amigooculto.feature.revelacao.domain.PIN_SENTINELA
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher

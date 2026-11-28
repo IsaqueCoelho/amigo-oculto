@@ -21,8 +21,9 @@ import com.cdi.amigooculto.feature.revelacao.presentation.vez.VezViewModel
 
 /**
  * Destinos da feature revelação (ADR-8, ADR-14): `Passagem`, `Vez` (a confirmação e a raspadinha são estados dela),
- * `Rever` (tela 15; aberto pela Passagem ou, por callback do app, pelo Grupo) e `Fim`, cada um só com ids na rota. A navegação entre eles é da feature; o que sai dela vira callback. A `Vez` cuida
- * da própria `TelaSegura`, do primeiro ao último quadro da raspadinha. As transições entre destinos (fade-through "a
+ * `Rever` (tela 15; aberto pela Passagem ou, por callback do app, pelo Grupo) e `Fim`, cada um só com ids na rota. A
+ * navegação entre eles é da feature; o que sai dela vira callback. A `Vez` cuida da própria `TelaSegura`, do primeiro
+ * ao último quadro da raspadinha. As transições entre destinos (fade-through "a
  * luz muda" ao entrar e sair do palco) são as do `NavHost` do app, que conhece a cena de cada rota.
  *
  * "Esconder e passar", Voltar e ON_STOP fazem `popUpTo(Passagem)`: a `Vez` sai da pilha e o Voltar nunca a reabre; se

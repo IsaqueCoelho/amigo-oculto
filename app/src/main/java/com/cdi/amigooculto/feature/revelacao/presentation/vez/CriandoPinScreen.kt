@@ -30,39 +30,13 @@ import com.cdi.amigooculto.core.designsystem.componentes.PinField
 import com.cdi.amigooculto.core.designsystem.templates.TemplatePalco
 import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
 import com.cdi.amigooculto.feature.revelacao.domain.Pin
-import com.cdi.amigooculto.feature.revelacao.domain.ehFacil
 
 /**
- * O que o domínio diz do que foi digitado no passo "Crie um PIN" (tela 8): a regra (4 dígitos, não ser um dos 114 fáceis
- * de adivinhar) é do domínio (`Pin.de`, `ehFacil`); a tela só a reflete na linha de apoio e no "Revelar".
- */
-internal sealed interface VereditoDoPin {
-    /** Ainda não são 4 números: faltam [numeros] (4 = nada digitado). */
-    data class Faltam(val numeros: Int) : VereditoDoPin
-
-    /** 4 números que o domínio aceita: "Revelar" habilita. */
-    data object Pronto : VereditoDoPin
-
-    /** 4 números óbvios (1111, 1234, 1212…): o domínio recusa. */
-    data object Facil : VereditoDoPin
-}
-
-/** O veredito sobre os [digitos] do campo; o texto não sai daqui. */
-internal fun vereditoDoPin(digitos: CharSequence): VereditoDoPin {
-    val pin = Pin.de(digitos.toString())
-    return when {
-        pin == null -> VereditoDoPin.Faltam((Pin.TAMANHO - digitos.length).coerceAtLeast(1))
-        pin.ehFacil() -> VereditoDoPin.Facil
-        else -> VereditoDoPin.Pronto
-    }
-}
-
-/**
- * Tela 8, passo 2, "Crie um PIN para rever depois" (template Palco compacto), o estado `CriandoPin` do destino da vez: o
- * chamador a põe dentro da `TelaSegura`. O campo é o `PinField` com o `TextFieldState` do ViewModel; o teclado numérico
- * do sistema abre sozinho e fecha com 4 números válidos; a linha de apoio segue a tabela de estados e é também o motivo
- * do "Revelar" desabilitado (o botão não repete o texto). "Pular" segue sem PIN e sem diálogo. O calçadão sobe com o
- * teclado (`imePadding`) e o céu encolhe e rola.
+ * Tela 8, passo 2, "Crie um PIN para rever depois" (template Palco compacto), o estado `CriandoPin` do destino da
+ * vez: o chamador a põe dentro da `TelaSegura`. O campo é o `PinField` com o `TextFieldState` do ViewModel; o
+ * teclado numérico do sistema abre sozinho e fecha com 4 números válidos; a linha de apoio segue a tabela de estados
+ * e é também o motivo do "Revelar" desabilitado (o botão não repete o texto). "Pular" segue sem PIN e sem diálogo. O
+ * calçadão sobe com o teclado (`imePadding`) e o céu encolhe e rola.
  */
 @Composable
 internal fun CriandoPinScreen(estado: VezUiState.CriandoPin, acoes: VezAcoes, modifier: Modifier = Modifier) {

@@ -263,8 +263,8 @@ private const val GUARDA_A_CREDENCIAL = "feature/revelacao/presentation/vez/VezV
 
 /**
  * ADR-13/14: só os arquivos de [QUE_PODEM_CITAR_O_PIN] citam PIN ou credencial; só o [GUARDA_A_CREDENCIAL] cita a
- * `CredencialPin` na apresentação, e só ele chama `revelarAmigo` com a credencial (3 argumentos); o resto leva o grupo e
- * o participante (a credencial é `null` por padrão).
+ * `CredencialPin` na apresentação, e só ele chama `revelarAmigo` com a credencial (3 argumentos); o resto leva o
+ * grupo e o participante (a credencial é `null` por padrão).
  */
 private fun violacoesDaCredencial(fontes: List<ArquivoFonte>): List<String> {
     val achados = mutableListOf<String>()

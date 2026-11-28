@@ -17,8 +17,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,6 +66,7 @@ private const val ATRASO_DA_VOLTA_MS = 260L
  * "Carla já revelou." uma vez. Ao voltar de uma revelação a lista começa como estava e passa para a atual depois de uma
  * pausa curta, para o nome descer e a barra avançar à vista.
  */
+@Suppress("LongParameterList") // TASK-023: uma saída por destino da Passagem e o recado dos PINs.
 @Composable
 fun PassagemRoute(
     viewModel: PassagemViewModel,
@@ -258,7 +259,8 @@ private fun ItemPendente(pessoa: PessoaDaPassagem, aoEscolher: () -> Unit, modif
 
 /**
  * Item de quem já revelou. Sem PIN: sem ação, com o chip "Revelou" ("Ana, já revelou"). Com PIN: tocável, o apoio
- * "Revelou · rever com PIN" no lugar do chip e `chevron_right` ("Ana, já revelou. Toque duas vezes para rever com PIN.").
+ * "Revelou · rever com PIN" no lugar do chip e `chevron_right` ("Ana, já revelou. Toque duas vezes para rever com
+ * PIN.").
  */
 @Composable
 private fun ItemRevelado(pessoa: PessoaDaPassagem, aoRever: () -> Unit, modifier: Modifier = Modifier) {

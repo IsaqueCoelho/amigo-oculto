@@ -63,17 +63,7 @@ fun ParticipantesRoute(
         }
     }
     AvisoDaRemocao(estado.remocao, snackbar, viewModel)
-    // Voltando de um Rever de rota velha: "Os PINs deixaram de valer com o novo sorteio.".
-    val recursos = LocalResources.current
-    val recadoDosPins by rememberUpdatedState(pinsPerderamOValor)
-    val consumirORecado by rememberUpdatedState(aoMostrarOAvisoDosPins)
-    LaunchedEffect(viewModel) {
-        snapshotFlow { recadoDosPins }.filter { it }.collect {
-            // Consome antes de mostrar: o recado não se repete e consumir não cancela o snackbar.
-            consumirORecado()
-            snackbar.mostrar(recursos.getString(R.string.grupo_pins_perderam_o_valor))
-        }
-    }
+    RecadoDosPins(pinsPerderamOValor, aoMostrarOAvisoDosPins, snackbar)
     val acoes = ParticipantesAcoes(
         aoVoltar = aoVoltar,
         aoAbrirPassagem = aoAbrirPassagem,
@@ -127,6 +117,21 @@ private fun AvisoDaRemocao(
             viewModel.desfazerRemocao()
         } else {
             viewModel.remocaoEncerrada(remocao.serial)
+        }
+    }
+}
+
+/** Voltando de um Rever de rota velha: "Os PINs deixaram de valer com o novo sorteio.", uma vez. */
+@Composable
+private fun RecadoDosPins(perderam: Boolean, aoConsumir: () -> Unit, snackbar: AmigoSnackbarState) {
+    val recursos = LocalResources.current
+    val recado by rememberUpdatedState(perderam)
+    val consumir by rememberUpdatedState(aoConsumir)
+    LaunchedEffect(Unit) {
+        snapshotFlow { recado }.filter { it }.collect {
+            // Consome antes de mostrar: o recado não se repete e consumir não cancela o snackbar.
+            consumir()
+            snackbar.mostrar(recursos.getString(R.string.grupo_pins_perderam_o_valor))
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.cdi.amigooculto.feature.revelacao.presentation
 
 import android.os.Bundle
+import android.os.Looper
 import android.os.Parcel
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -49,7 +50,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import android.os.Looper
 
 private const val ESPERA_MS = 10_000L
 
@@ -98,9 +98,11 @@ class EstadoSalvoDoPinTest {
     private fun ByteArray.contem(trecho: ByteArray): Boolean =
         (0..size - trecho.size).any { inicio -> trecho.indices.all { this[inicio + it] == trecho[it] } }
 
-    private fun ints(valores: List<Int>, ordem: java.nio.ByteOrder): ByteArray =
-        java.nio.ByteBuffer.allocate(valores.size * Int.SIZE_BYTES).order(ordem).also { b -> valores.forEach(b::putInt) }
-            .array()
+    private fun ints(valores: List<Int>, ordem: java.nio.ByteOrder): ByteArray {
+        val buffer = java.nio.ByteBuffer.allocate(valores.size * Int.SIZE_BYTES).order(ordem)
+        valores.forEach(buffer::putInt)
+        return buffer.array()
+    }
 
     /** O PIN não está no estado salvo em nenhuma das formas em que o Android o guardaria. */
     private fun assertSemOPin(bytes: ByteArray, onde: String) {

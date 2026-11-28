@@ -42,12 +42,8 @@ sealed interface ReverUiState {
      * Muitas tentativas: campo desabilitado e a espera restante ([restanteMs], do relógio monotônico) contada a cada
      * segundo. [rodada] distingue um bloqueio do outro (o anúncio acontece uma vez por bloqueio, não a cada segundo).
      */
-    data class Bloqueado(
-        val nome: String,
-        val pin: TextFieldState,
-        val restanteMs: Long,
-        val rodada: Int,
-    ) : ReverUiState {
+    data class Bloqueado(val nome: String, val pin: TextFieldState, val restanteMs: Long, val rodada: Int) :
+        ReverUiState {
         override fun toString(): String = "ReverUiState.Bloqueado(redigido)"
     }
 

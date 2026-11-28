@@ -58,6 +58,7 @@ class CasosDaVez(
  *
  * Nem o nome nem o PIN vão a `SavedStateHandle`, `rememberSaveable`, rota, log, notificação nem área de transferência.
  */
+@Suppress("TooManyFunctions") // TASK-023: ViewModel da vez, uma função por ação da tela e por estado.
 class VezViewModel(
     private val grupoId: String,
     private val participanteId: String,
@@ -127,8 +128,8 @@ class VezViewModel(
     }
 
     /**
-     * "Revelar" (ou "Concluído" do teclado) com 4 números que o domínio aceita: começa a derivar a credencial e entra na
-     * raspadinha. Um PIN que o domínio recusa (incompleto ou fácil de adivinhar) não faz nada: a tela já o mostra.
+     * "Revelar" (ou "Concluído" do teclado) com 4 números que o domínio aceita: começa a derivar a credencial e entra
+     * na raspadinha. Um PIN que o domínio recusa (incompleto ou fácil de adivinhar) não faz nada: a tela já o mostra.
      */
     fun revelarComPin() {
         if (_estado.value !is VezUiState.CriandoPin) return
@@ -167,15 +168,13 @@ class VezViewModel(
 
     /** A credencial da vez, esperando o hash se preciso; `null` se o hash falhou (a falha já foi entregue à vez). */
     private suspend fun aguardarACredencial(): CredencialAguardada? {
-        val derivando = credencial ?: return CredencialAguardada(null)
-        val resultado = runCatching { derivando.await() }
+        val derivando = credencial
+        val resultado: Result<CredencialPin?> =
+            if (derivando == null) Result.success(null) else runCatching { derivando.await() }
         val falha = resultado.exceptionOrNull()
         if (falha is CancellationException) throw falha
-        if (falha != null) {
-            aoReceber(ResultadoGrupo.Erro(ErroGrupo.FalhaAoSalvar))
-            return null
-        }
-        return CredencialAguardada(resultado.getOrNull())
+        if (falha != null) aoReceber(ResultadoGrupo.Erro(ErroGrupo.FalhaAoSalvar))
+        return if (falha == null) CredencialAguardada(resultado.getOrNull()) else null
     }
 
     /** Embrulha a credencial, que pode ser `null` ("Pular"): `null` solto também seria "o hash falhou". */

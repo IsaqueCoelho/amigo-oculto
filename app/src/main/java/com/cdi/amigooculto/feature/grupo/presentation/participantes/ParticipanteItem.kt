@@ -94,18 +94,8 @@ private fun CorpoDoItem(
     aoRever: () -> Unit,
 ) {
     val pessoa = item.pessoa
-    val motion = AmigoTheme.motion
-    var comRemover by remember { mutableStateOf(montando) }
-    val alfaDoRemover = remember { Animatable(if (montando) 1f else 0f) }
-    LaunchedEffect(montando) {
-        if (montando) {
-            alfaDoRemover.snapTo(1f)
-            comRemover = true
-        } else {
-            alfaDoRemover.animateTo(0f, tween(motion.fast))
-            comRemover = false
-        }
-    }
+    val remover = rememberRemoverDoItem(montando)
+    val comRemover = remover.visivel
     // Só quem revelou e criou PIN tem o que fazer depois do sorteio: rever (o item todo é o alvo, como na Passagem).
     val reve = !comRemover && pessoa.revelou && pessoa.comPin
     val descricao = stringResource(
@@ -125,26 +115,60 @@ private fun CorpoDoItem(
         },
         apoio = if (reve) stringResource(R.string.grupo_item_apoio_rever) else null,
         lider = { AmigoIcon(iconeDoLider(comRemover, pessoa.revelou), contentDescription = null) },
-        final = {
-            when {
-                comRemover -> AmigoIconButton(
-                    icone = AmigoIcons.Delete,
-                    contentDescription = stringResource(R.string.grupo_remover_descricao, pessoa.nome),
-                    onClick = { if (!item.saindo) aoRemover() },
-                    modifier = Modifier.graphicsLayer { alpha = alfaDoRemover.value },
-                )
-
-                reve -> AmigoIcon(AmigoIcons.ChevronRight, contentDescription = null)
-
-                else -> ChipDeStatus(pessoa.revelou)
-            }
-        },
+        final = { FinalDoItem(item, comRemover, reve, remover.alfa.value, aoRemover) },
         aoClicar = when {
             comRemover -> ({ if (!item.saindo) aoEditar() })
             reve -> aoRever
             else -> null
         },
     )
+}
+
+/** O `delete` na montagem, o `chevron_right` de quem tem PIN, o chip de status nos outros casos. */
+@Composable
+private fun FinalDoItem(
+    item: ItemExibido,
+    comRemover: Boolean,
+    reve: Boolean,
+    alfaDoRemover: Float,
+    aoRemover: () -> Unit,
+) {
+    when {
+        comRemover -> AmigoIconButton(
+            icone = AmigoIcons.Delete,
+            contentDescription = stringResource(R.string.grupo_remover_descricao, item.pessoa.nome),
+            onClick = { if (!item.saindo) aoRemover() },
+            modifier = Modifier.graphicsLayer { alpha = alfaDoRemover },
+        )
+
+        reve -> AmigoIcon(AmigoIcons.ChevronRight, contentDescription = null)
+
+        else -> ChipDeStatus(item.pessoa.revelou)
+    }
+}
+
+/** O `delete` do item: visível enquanto se monta e, ao sortear, esmaece em `fast` antes de sumir. */
+private class RemoverDoItem(montando: Boolean) {
+    var visivel by mutableStateOf(montando)
+    val alfa = Animatable(if (montando) 1f else 0f)
+
+    suspend fun acompanhar(montando: Boolean, esmaecerMs: Int) {
+        if (montando) {
+            alfa.snapTo(1f)
+            visivel = true
+        } else {
+            alfa.animateTo(0f, tween(esmaecerMs))
+            visivel = false
+        }
+    }
+}
+
+@Composable
+private fun rememberRemoverDoItem(montando: Boolean): RemoverDoItem {
+    val remover = remember { RemoverDoItem(montando) }
+    val esmaecerMs = AmigoTheme.motion.fast
+    LaunchedEffect(montando) { remover.acompanhar(montando, esmaecerMs) }
+    return remover
 }
 
 private fun iconeDoLider(montando: Boolean, revelou: Boolean): Int = when {

@@ -148,7 +148,9 @@ class CopyDoPinNasTelasTest {
         val doGrupo = arvore()
         assertTrue(doGrupo.contains("Quem criou PIN pode rever o seu amigo: toque no nome."))
         assertTrue(doGrupo.contains("Revelou · rever com PIN"))
-        mostrar { FimScreen(FimUiState(carregando = false, nomeDoGrupo = "Família 2026", total = 3, comPin = true), {}) }
+        mostrar {
+            FimScreen(FimUiState(carregando = false, nomeDoGrupo = "Família 2026", total = 3, comPin = true), {})
+        }
         assertTrue(arvore().contains("Esqueceu quem tirou? Com o PIN, dá para rever no grupo."))
         mostrar {
             val aviso = AvisoDeInterrupcao("Ana", jaTocou = true, comPin = true)

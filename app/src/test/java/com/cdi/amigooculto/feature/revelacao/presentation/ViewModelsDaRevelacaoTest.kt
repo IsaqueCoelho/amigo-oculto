@@ -23,10 +23,10 @@ import com.cdi.amigooculto.feature.revelacao.domain.AvisosDaPassagem
 import com.cdi.amigooculto.feature.revelacao.domain.DispensarAvisoDaVez
 import com.cdi.amigooculto.feature.revelacao.domain.EncerrarVez
 import com.cdi.amigooculto.feature.revelacao.domain.HasherDePinFalso
-import com.cdi.amigooculto.feature.revelacao.domain.PIN_SENTINELA
 import com.cdi.amigooculto.feature.revelacao.domain.IniciarVez
 import com.cdi.amigooculto.feature.revelacao.domain.ObterPassagem
 import com.cdi.amigooculto.feature.revelacao.domain.ObterVez
+import com.cdi.amigooculto.feature.revelacao.domain.PIN_SENTINELA
 import com.cdi.amigooculto.feature.revelacao.domain.PrepararPin
 import com.cdi.amigooculto.feature.revelacao.domain.RevelarAmigo
 import com.cdi.amigooculto.feature.revelacao.presentation.fim.FimViewModel

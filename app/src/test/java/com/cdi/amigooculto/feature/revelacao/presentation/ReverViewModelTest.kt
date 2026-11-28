@@ -47,7 +47,8 @@ private const val BASE_MS = 50_000L
 
 /**
  * O Rever (ADR-14, tela 15; T22, T24, T25, T26): o nome só depois do acerto gravado, o erro contado antes do hash, o
- * bloqueio por relógio monotônico com contagem visual por `delay`, o PIN apagado ao sair e a saída sempre para a origem.
+ * bloqueio por relógio monotônico com contagem visual por `delay`, o PIN apagado ao sair e a saída sempre para a
+ * origem.
  * O relógio dos testes anda junto com o tempo virtual: a contagem visual e o bloqueio do domínio leem o mesmo.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -236,7 +237,8 @@ class ReverViewModelTest {
 
     @Test
     fun abrir_durante_o_bloqueio_ja_entra_bloqueado_com_o_tempo_que_o_dominio_calculou() {
-        interno.substituir(grupoComPins(tentativas = mapOf("p1" to TentativasPin(3, MarcaMonotonica(3, BASE_MS - 10_000L)))))
+        val bloqueio = TentativasPin(3, MarcaMonotonica(3, BASE_MS - 10_000L))
+        interno.substituir(grupoComPins(tentativas = mapOf("p1" to bloqueio)))
 
         val vm = criar()
 

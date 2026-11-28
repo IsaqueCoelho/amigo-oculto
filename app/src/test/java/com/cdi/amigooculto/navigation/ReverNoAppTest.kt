@@ -56,7 +56,8 @@ class ReverNoAppTest {
         val gente = participantes("Ana", "Beto", "Carla Souza")
         val selado = sorteioDeTeste(gente, revelados = setOf("p1", "p2"))
             .copy(credenciais = mapOf("p1" to HasherDePinFalso().credencialDe(PIN_SENTINELA)))
-        runBlocking { container.grupo.repositorio.criar(grupoCompleto(id = "g1", participantes = gente, sorteio = selado)) }
+        val grupo = grupoCompleto(id = "g1", participantes = gente, sorteio = selado)
+        runBlocking { container.grupo.repositorio.criar(grupo) }
         compose.setContent {
             navController = rememberNavController()
             AmigoOcultoTheme { AppNavHost(container, navController = navController) }
@@ -93,7 +94,8 @@ class ReverNoAppTest {
         compose.onNodeWithContentDescription(ANA_COM_PIN).performClick()
         naRota { it.hasRoute<RevelacaoRotas.Rever>() }
         esperarTexto("Digite seu PIN")
-        assertEquals(RevelacaoRotas.Rever("g1", "p1"), navController.currentBackStackEntry!!.toRoute<RevelacaoRotas.Rever>())
+        val rota = navController.currentBackStackEntry!!.toRoute<RevelacaoRotas.Rever>()
+        assertEquals(RevelacaoRotas.Rever("g1", "p1"), rota)
 
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         naRota { it.hasRoute<RevelacaoRotas.Passagem>() }

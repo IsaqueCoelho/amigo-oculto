@@ -35,9 +35,9 @@ private const val MS_POR_SEGUNDO = 1_000L
 
 /**
  * O destino `Rever(grupoId, participanteId)` (ADR-14, tela 15): `DigitandoPin` → `Verificando` → `Revisto` |
- * `Bloqueado`. É, com a `Vez`, o único portador do nome sorteado, só em memória e só **depois** de o acerto estar gravado
- * (`ReverAmigo`), e do PIN em claro, só no [pin] (um `TextFieldState` criado aqui, sem `Saver`) e só até a conferência
- * terminar.
+ * `Bloqueado`. É, com a `Vez`, o único portador do nome sorteado, só em memória e só **depois** de o acerto estar
+ * gravado (`ReverAmigo`), e do PIN em claro, só no [pin] (um `TextFieldState` criado aqui, sem `Saver`) e só até a
+ * conferência terminar.
  *
  * - sempre abre com o campo vazio; abrir durante um bloqueio já entra `Bloqueado` com o tempo que o domínio calculou, e
  *   uma rota velha (sem PIN, ou o sorteio refeito) sai para a origem **sem** mostrar campo nem contar tentativa;
@@ -45,12 +45,13 @@ private const val MS_POR_SEGUNDO = 1_000L
  *   girar a tela, cancelar ou matar o app no meio não devolve a tentativa; a contagem de erros mora no documento;
  * - a contagem visual do bloqueio é só desenho: usa `delay` e o [RelogioMonotonico] (nunca o relógio de parede) e não
  *   anuncia nada a cada segundo (o anúncio é da tela, uma vez por bloqueio);
- * - [voltar], [aoParar] (ON_STOP, nunca girar a tela) e [onCleared] tiram o nome **e o PIN** do estado antes de qualquer
- *   navegação (o estado vira [ReverUiState.Saindo] na mesma chamada) e cancelam a conferência e a contagem;
+ * - [voltar], [aoParar] (ON_STOP, nunca girar a tela) e [onCleared] tiram o nome **e o PIN** do estado antes de
+ *   qualquer navegação (o estado vira [ReverUiState.Saindo] na mesma chamada) e cancelam a conferência e a contagem;
  * - girar a tela mantém o ViewModel (nome, contagem); processo morto não restaura nada.
  *
  * Nem o nome nem o PIN vão a `SavedStateHandle`, `rememberSaveable`, rota, log, notificação nem área de transferência.
  */
+@Suppress("TooManyFunctions") // TASK-023: ViewModel do Rever, uma função por ação da tela e por estado.
 class ReverViewModel(
     private val grupoId: String,
     private val participanteId: String,

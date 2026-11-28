@@ -63,8 +63,8 @@ fun VezRoute(viewModel: VezViewModel, aoSair: (DestinoDaVez) -> Unit, modifier: 
 private enum class LuzDaVez { Confirmacao, CriandoPin, Raspadinha }
 
 /**
- * O destino da vez: a identidade (tela 8, passo 1), o passo "Crie um PIN" (passo 2) e a raspadinha (tela 9); do passo do
- * PIN ao último quadro da raspadinha ele fica dentro da [TelaSegura]. A troca é o fade-through "a luz muda" (spec,
+ * O destino da vez: a identidade (tela 8, passo 1), o passo "Crie um PIN" (passo 2) e a raspadinha (tela 9); do passo
+ * do PIN ao último quadro da raspadinha ele fica dentro da [TelaSegura]. A troca é o fade-through "a luz muda" (spec,
  * *Movimento*); com "Remover animações", só fade de 120 ms. [VezUiState.Carregando] não desenha nada além do céu. Ao
  * voltar do passo do PIN para a identidade a flag só cai depois de o campo sair da composição.
  */
@@ -90,9 +90,7 @@ fun VezScreen(estado: VezUiState, acoes: VezAcoes, modifier: Modifier = Modifier
     ) { alvo ->
         when (alvo) {
             LuzDaVez.Confirmacao -> ConfirmandoScreen(nome = nome, acoes = acoes)
-
             LuzDaVez.CriandoPin -> criando?.let { passo -> TelaSegura { CriandoPinScreen(passo, acoes) } }
-
             LuzDaVez.Raspadinha -> TelaSegura { RaspadinhaScreen(estado = estado, acoes = acoes) }
         }
     }
