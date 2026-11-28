@@ -153,17 +153,29 @@ class VezViewModel(
     /**
      * O 1º toque na película, "Revelar sem raspar" ou a ação "Revelar" (também "Tentar de novo"): chama `RevelarAmigo`
      * uma única vez, com a credencial pronta ou `null`. Toques repetidos enquanto grava, ou depois de revelado, não
-     * chamam de novo.
+     * chamam de novo. Se o hash tinha falhado, recomeça a derivação (veja [recomecarADerivacaoSeFalhou]).
      */
     fun aoPrimeiroToque() {
         val atual = _estado.value
         if (atual != VezUiState.Raspadinha && atual != VezUiState.FalhaAoGravar) return
         _estado.value = VezUiState.Gravando
+        recomecarADerivacaoSeFalhou()
         comPin = credencial != null
         viewModelScope.launch {
             val aguardada = aguardarACredencial() ?: return@launch
             aoReceber(casos.revelarAmigo(grupoId, participanteId, aguardada.credencial))
         }
+    }
+
+    /**
+     * Um `Deferred` que falhou nunca é reaproveitado (esperá-lo de novo só repetiria a falha): se o hash caiu, o texto
+     * do campo ainda tem o PIN (só é limpo quando a derivação termina) e o toque deriva outra vez a partir dele.
+     * Sem PIN no campo, o `Deferred` falho fica e a falha se repete: nunca revela sem o PIN que a pessoa escolheu.
+     */
+    private fun recomecarADerivacaoSeFalhou() {
+        if (credencial?.isCancelled != true) return
+        val digitado = Pin.de(pin.text.toString()) ?: return
+        credencial = viewModelScope.async { derivar(digitado) }
     }
 
     /** A credencial da vez, esperando o hash se preciso; `null` se o hash falhou (a falha já foi entregue à vez). */

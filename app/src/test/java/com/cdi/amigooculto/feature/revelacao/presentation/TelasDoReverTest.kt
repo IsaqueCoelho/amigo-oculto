@@ -242,6 +242,59 @@ class TelasDoReverTest {
     }
 
     @Test
+    fun rever_revisto_nasce_sem_pelicula_e_com_o_nome_ja_no_primeiro_quadro() {
+        compose.mainClock.autoAdvance = false
+        montarRever({ ReverUiState.Revisto("Ana", SENTINELA) })
+
+        // Nenhum quadro desenha a película nem diz "Raspadinha…": o cartão do Rever não é raspado, nasce revelado.
+        texto(SENTINELA).assertExists()
+        texto("Você tirou").assertExists()
+        compose.onAllNodesWithContentDescription(DESCRICAO_DO_CARTAO, useUnmergedTree = true).assertCountEquals(0)
+        compose.mainClock.advanceTimeByFrame()
+        compose.onAllNodesWithContentDescription(DESCRICAO_DO_CARTAO, useUnmergedTree = true).assertCountEquals(0)
+        compose.mainClock.advanceTimeBy(ESPERA_MS)
+        texto(SENTINELA).assertExists()
+        compose.onAllNodesWithContentDescription(DESCRICAO_DO_CARTAO, useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun rever_ao_acertar_as_casas_saem_em_fade_rapido_e_depois_so_resta_esconder_e_passar() {
+        compose.mainClock.autoAdvance = false
+        var atual by mutableStateOf<ReverUiState>(ReverUiState.Verificando("Ana", TextFieldState()))
+        montarRever({ atual })
+        compose.onNodeWithContentDescription("PIN").assertExists()
+
+        atual = ReverUiState.Revisto("Ana", SENTINELA)
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeByFrame()
+        // As casas não somem de uma vez: saem em fade `fast`, e só depois o botão aparece no lugar delas.
+        compose.onNodeWithContentDescription("PIN").assertExists()
+
+        compose.mainClock.advanceTimeBy(ESPERA_MS)
+        compose.onAllNodesWithContentDescription("PIN").assertCountEquals(0)
+        texto("Esqueci o PIN").assertDoesNotExist()
+        texto("Digite seu PIN").assertDoesNotExist()
+        texto("Esconder e passar").assertHasClickAction()
+        texto(SENTINELA).assertExists()
+    }
+
+    @Test
+    fun rever_ao_sair_o_nome_some_no_mesmo_quadro() {
+        compose.mainClock.autoAdvance = false
+        var atual by mutableStateOf<ReverUiState>(ReverUiState.Revisto("Ana", SENTINELA))
+        montarRever({ atual })
+        compose.mainClock.advanceTimeBy(ESPERA_MS)
+        texto(SENTINELA).assertExists()
+
+        atual = ReverUiState.Saindo
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeByFrame()
+
+        compose.onAllNodesWithText(SENTINELA, useUnmergedTree = true).assertCountEquals(0)
+        compose.onAllNodesWithText("Você tirou", useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test
     fun rever_revisto_com_nome_de_40_caracteres_cabe_em_ate_3_linhas() {
         val longo = "Maria Fernanda Albuquerque de Souza Lima"
         montarRever({ ReverUiState.Revisto("Ana", longo) })

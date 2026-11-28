@@ -4,8 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -19,9 +17,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import com.cdi.amigooculto.R
 import com.cdi.amigooculto.core.designsystem.componentes.AmigoBannerTom
 import com.cdi.amigooculto.core.designsystem.componentes.AmigoButton
@@ -33,8 +28,6 @@ import com.cdi.amigooculto.core.designsystem.componentes.InlineBanner
 import com.cdi.amigooculto.core.designsystem.componentes.PinApoio
 import com.cdi.amigooculto.core.designsystem.componentes.PinApoioTom
 import com.cdi.amigooculto.core.designsystem.componentes.PinField
-import com.cdi.amigooculto.core.designsystem.componentes.ScratchCard
-import com.cdi.amigooculto.core.designsystem.componentes.rememberScratchCardState
 import com.cdi.amigooculto.core.designsystem.templates.TemplatePalco
 import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
 import com.cdi.amigooculto.core.ui.AoSairDoPrimeiroPlano
@@ -42,8 +35,6 @@ import com.cdi.amigooculto.core.ui.TelaSegura
 import com.cdi.amigooculto.feature.revelacao.domain.Pin
 import com.cdi.amigooculto.feature.revelacao.presentation.plural
 import com.cdi.amigooculto.feature.revelacao.presentation.rememberLeitorDeTelaLigado
-import com.cdi.amigooculto.feature.revelacao.presentation.vez.AvisoDoCeu
-import com.cdi.amigooculto.feature.revelacao.presentation.vez.ConteudoDoCartao
 
 /**
  * Liga o [ReverViewModel] à tela e ao sistema, tudo dentro da [TelaSegura] (a rota inteira, do primeiro quadro ao
@@ -82,32 +73,25 @@ fun ReverRoute(viewModel: ReverViewModel, aoSair: (SaidaDoRever) -> Unit, modifi
 /**
  * Tela 15, "Digite seu PIN" (template Palco compacto). Digitando, conferindo, errado e bloqueado compartilham o mesmo
  * campo (a mesma posição na composição: o foco e o teclado não piscam entre um e outro); depois de acertar, o céu troca
- * o título pelo cartão **já revelado** (sem película) e o calçadão, o campo por "Esconder e passar". O nome só existe
- * em [ReverUiState.Revisto]. Nada aqui lê relógio nem decide regra: o ViewModel entrega o estado pronto.
+ * o título pelo cartão **já revelado** (sem película) e o calçadão, o campo por "Esconder e passar" (veja
+ * [CeuDoRever] e [CalcadaoDoRever]: as casas saem em fade antes de o cartão e o botão entrarem). O nome só existe em
+ * [ReverUiState.Revisto]. Nada aqui lê relógio nem decide regra: o ViewModel entrega o estado pronto.
  */
 @Composable
 fun ReverScreen(estado: ReverUiState, esqueceu: Boolean, acoes: ReverAcoes, modifier: Modifier = Modifier) {
     val leitorLigado = rememberLeitorDeTelaLigado()
+    // O que sai em fade (título e casas) precisa do último estado com campo, já vazio, não do que o substituiu.
+    val ultimo = remember { UltimoCampo() }
+    if (estado.campoDoPin() != null) ultimo.estado = estado
+    val campo = ultimo.estado
     TemplatePalco(
         modifier = modifier,
         compacto = true,
         navegacao = AmigoNavegacao.Fechar,
         aoNavegar = if (estado is ReverUiState.Carregando) null else acoes.aoVoltar,
         descricaoDaNavegacao = stringResource(R.string.rever_voltar),
-        corpo = {
-            when (estado) {
-                is ReverUiState.Revisto -> CorpoDoRevisto(estado.amigo)
-                is ReverUiState.Carregando, ReverUiState.Saindo -> Unit
-                else -> CorpoDoCampo(nome = estado.nomeDeQuemReve(), leitorLigado = leitorLigado)
-            }
-        },
-        acoes = {
-            if (estado is ReverUiState.Revisto) {
-                AmigoButton(texto = stringResource(R.string.revelacao_vez_esconder), onClick = acoes.aoVoltar)
-            } else {
-                CampoDoRever(estado, acoes)
-            }
-        },
+        corpo = { CeuDoRever(estado, campo, leitorLigado) },
+        acoes = { CalcadaoDoRever(estado, campo, acoes) },
     )
     if (esqueceu) {
         AmigoDialog(
@@ -122,55 +106,16 @@ fun ReverScreen(estado: ReverUiState, esqueceu: Boolean, acoes: ReverAcoes, modi
     }
 }
 
-private fun ReverUiState.nomeDeQuemReve(): String = when (this) {
+/** O último estado que tinha campo (digitando, conferindo ou bloqueado): só desenho, nunca vai a lugar nenhum. */
+private class UltimoCampo {
+    var estado: ReverUiState? = null
+}
+
+internal fun ReverUiState.nomeDeQuemReve(): String = when (this) {
     is ReverUiState.DigitandoPin -> nome
     is ReverUiState.Verificando -> nome
     is ReverUiState.Bloqueado -> nome
     else -> ""
-}
-
-/** O céu enquanto a pessoa digita: kicker (quem revê), título, subtítulo e, só com TalkBack, o aviso do fone. */
-@Composable
-private fun CorpoDoCampo(nome: String, leitorLigado: Boolean) {
-    Text(
-        text = nome,
-        color = AmigoTheme.colors.onSkyVariant,
-        textAlign = TextAlign.Center,
-        style = MaterialTheme.typography.titleSmall,
-    )
-    Text(
-        text = stringResource(R.string.rever_titulo),
-        modifier = Modifier.semantics { heading() },
-        textAlign = TextAlign.Center,
-        style = MaterialTheme.typography.headlineSmall,
-    )
-    Text(
-        text = stringResource(R.string.rever_subtitulo),
-        textAlign = TextAlign.Center,
-        style = MaterialTheme.typography.bodyMedium,
-    )
-    if (leitorLigado) AvisoDoCeu(AmigoIcons.Info, stringResource(R.string.revelacao_confirmar_aviso_fone))
-}
-
-/**
- * O céu depois de acertar: o cartão **sem película** ("Você tirou" + nome) e "Esconda antes de passar o celular.". O
- * cartão nasce já revelado (também depois de girar a tela: quem guarda o nome é o ViewModel, nunca o cartão).
- */
-@Composable
-private fun CorpoDoRevisto(amigo: String) {
-    val cartao = rememberScratchCardState()
-    LaunchedEffect(Unit) { cartao.revealWithoutScratching() }
-    ScratchCard(
-        content = { ConteudoDoCartao(amigo) },
-        onFirstTouch = {},
-        state = cartao,
-        armed = true,
-    )
-    Text(
-        text = stringResource(R.string.rever_esconda),
-        textAlign = TextAlign.Center,
-        style = MaterialTheme.typography.bodyLarge,
-    )
 }
 
 /**
@@ -178,7 +123,7 @@ private fun CorpoDoRevisto(amigo: String) {
  * PIN". O 4º número confere sozinho; não há botão de confirmar.
  */
 @Composable
-private fun CampoDoRever(estado: ReverUiState, acoes: ReverAcoes) {
+internal fun CampoDoRever(estado: ReverUiState, acoes: ReverAcoes) {
     val pin = estado.campoDoPin() ?: return
     val digitando = estado as? ReverUiState.DigitandoPin
     val foco = remember { FocusRequester() }
@@ -218,7 +163,7 @@ private fun CampoDoRever(estado: ReverUiState, acoes: ReverAcoes) {
 }
 
 /** O campo de quem digita, confere ou espera o bloqueio; nos outros estados o calçadão não tem campo. */
-private fun ReverUiState.campoDoPin(): TextFieldState? = when (this) {
+internal fun ReverUiState.campoDoPin(): TextFieldState? = when (this) {
     is ReverUiState.DigitandoPin -> pin
     is ReverUiState.Verificando -> pin
     is ReverUiState.Bloqueado -> pin

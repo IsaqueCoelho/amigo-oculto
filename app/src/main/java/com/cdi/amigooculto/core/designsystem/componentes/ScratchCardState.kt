@@ -14,9 +14,12 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 
-/** Lembra o estado de uma [ScratchCard]. **Nunca** vai para `rememberSaveable`: nada do cartão sobrevive. */
+/**
+ * Lembra o estado de uma [ScratchCard]. **Nunca** vai para `rememberSaveable`: nada do cartão sobrevive. Com
+ * [jaRevelado] o cartão nasce **sem película** (veja [ScratchCardState]).
+ */
 @Composable
-fun rememberScratchCardState(): ScratchCardState = remember { ScratchCardState() }
+fun rememberScratchCardState(jaRevelado: Boolean = false): ScratchCardState = remember { ScratchCardState(jaRevelado) }
 
 /**
  * Estado de uma [ScratchCard], compartilhado com o [ScratchCardRevealButton] que a tela põe no calçadão. Guarda só o
@@ -25,23 +28,28 @@ fun rememberScratchCardState(): ScratchCardState = remember { ScratchCardState()
  *
  * Todos os caminhos (o primeiro `pointerDown` na película, o botão "Revelar sem raspar" e a ação de acessibilidade
  * "Revelar") passam por [touch], a única guarda de "uma vez só" do `onFirstTouch`.
+ *
+ * [jaRevelado] é o cartão que não se raspa (o "Rever": quem já acertou o PIN só revê o nome): ele **nasce** revelado,
+ * no primeiro quadro, sem película, sem dica e sem chamar o `onFirstTouch`; o conteúdo entra na semântica e o cartão
+ * acende. Diferente de `revealWithoutScratching`, que só começa a revelar depois da primeira composição, e por isso
+ * desenharia um quadro de película opaca por cima do conteúdo.
  */
 @Stable
-class ScratchCardState {
+class ScratchCardState(jaRevelado: Boolean = false) {
     /** O 1º toque já foi entregue ao chamador (por qualquer caminho, ou por `armed` na criação). */
-    var touched: Boolean by mutableStateOf(false)
+    var touched: Boolean by mutableStateOf(jaRevelado)
         private set
 
     /** O toque veio de "Revelar sem raspar" ou da ação "Revelar": a película some sozinha quando o conteúdo chegar. */
-    var skipScratch: Boolean by mutableStateOf(false)
+    var skipScratch: Boolean by mutableStateOf(jaRevelado)
         private set
 
     /** A película começou a sumir (55 % raspado ou revelar sem raspar com o conteúdo pronto). */
-    var revealing: Boolean by mutableStateOf(false)
+    var revealing: Boolean by mutableStateOf(jaRevelado)
         private set
 
     /** A animação de revelação terminou. */
-    var revealed: Boolean by mutableStateOf(false)
+    var revealed: Boolean by mutableStateOf(jaRevelado)
         internal set
 
     internal var onFirstTouch: () -> Unit = {}

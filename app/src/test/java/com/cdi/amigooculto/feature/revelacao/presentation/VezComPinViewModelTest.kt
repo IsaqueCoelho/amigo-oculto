@@ -231,6 +231,50 @@ class VezComPinViewModelTest {
     }
 
     @Test
+    fun se_o_hash_falhou_na_raspadinha_o_primeiro_toque_recomeca_a_derivacao_com_o_pin_ainda_no_campo() {
+        val vm = criar()
+        val campo = vm.noPassoDoPin(PIN_SENTINELA)
+        hasher.falhaAoCriar = IllegalStateException("sem provedor")
+        vm.revelarComPin()
+        assertEquals("o hash falhou antes de limpar: o PIN segue no campo", PIN_SENTINELA, campo.text.toString())
+        assertEquals(1, hasher.criacoes)
+
+        // Um Deferred que falhou nunca é reaproveitado: com o hash de volta, o toque deriva de novo e sela.
+        hasher.falhaAoCriar = null
+        vm.aoPrimeiroToque()
+
+        assertEquals(VezUiState.Revelado(AMIGO, comPin = true), vm.estado.value)
+        assertEquals(2, hasher.criacoes)
+        assertEquals(mapOf("p1" to hasher.credencialDe(PIN_SENTINELA)), credenciais())
+        assertEquals("o hash terminou: o texto foi limpo", "", campo.text.toString())
+    }
+
+    @Test
+    fun enquanto_o_hash_seguir_falhando_tentar_de_novo_deriva_outra_vez_sem_revelar_sem_o_pin_e_depois_sela() {
+        val vm = criar()
+        val campo = vm.noPassoDoPin(PIN_SENTINELA)
+        hasher.falhaAoCriar = IllegalStateException("sem provedor")
+        vm.revelarComPin()
+
+        vm.aoPrimeiroToque()
+        assertEquals(VezUiState.FalhaAoGravar, vm.estado.value)
+        vm.aoPrimeiroToque()
+
+        assertEquals(VezUiState.FalhaAoGravar, vm.estado.value)
+        assertEquals("cada toque recomeça a derivação", 3, hasher.criacoes)
+        assertEquals("o PIN segue no campo para a próxima", PIN_SENTINELA, campo.text.toString())
+        assertEquals(emptySet<String>(), interno.completo("g1")!!.sorteio!!.revelados)
+        assertEquals(emptyMap<String, Any>(), credenciais())
+
+        hasher.falhaAoCriar = null
+        vm.aoPrimeiroToque()
+
+        assertEquals(VezUiState.Revelado(AMIGO, comPin = true), vm.estado.value)
+        assertEquals(mapOf("p1" to hasher.credencialDe(PIN_SENTINELA)), credenciais())
+        assertEquals("", campo.text.toString())
+    }
+
+    @Test
     fun voltar_no_passo_do_pin_volta_a_identidade_com_o_pin_apagado_e_sem_sinal() {
         val vm = criar()
         val campo = vm.noPassoDoPin("24")
