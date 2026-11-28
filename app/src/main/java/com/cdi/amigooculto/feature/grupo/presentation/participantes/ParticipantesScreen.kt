@@ -44,7 +44,6 @@ fun ParticipantesRoute(
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val snackbar = rememberAmigoSnackbarState()
-    val recursos = LocalResources.current
     LaunchedEffect(estado.naoEncontrado) { if (estado.naoEncontrado) aoVoltar() }
     LaunchedEffect(estado.grupoApagado) {
         val nome = estado.grupoApagado ?: return@LaunchedEffect
@@ -57,24 +56,7 @@ fun ParticipantesRoute(
             viewModel.passagemAberta()
         }
     }
-    LaunchedEffect(estado.remocao?.serial) {
-        val remocao = estado.remocao ?: return@LaunchedEffect
-        val mensagem = if (remocao.duplasCom.isEmpty()) {
-            recursos.getString(R.string.grupo_saiu_do_grupo, remocao.participante.nome)
-        } else {
-            recursos.getString(
-                R.string.grupo_saiu_da_dupla,
-                remocao.participante.nome,
-                recursos.nomesPorExtenso(remocao.duplasCom),
-            )
-        }
-        val resultado = snackbar.mostrar(mensagem, recursos.getString(R.string.grupo_acao_desfazer))
-        if (resultado == SnackbarResult.ActionPerformed) {
-            viewModel.desfazerRemocao()
-        } else {
-            viewModel.remocaoEncerrada(remocao.serial)
-        }
-    }
+    AvisoDaRemocao(estado.remocao, snackbar, viewModel)
     val acoes = ParticipantesAcoes(
         aoVoltar = aoVoltar,
         aoAbrirPassagem = aoAbrirPassagem,
@@ -101,6 +83,34 @@ fun ParticipantesRoute(
         aoConfirmarApagar = viewModel::confirmarApagar,
     )
     ParticipantesScreen(estado = estado, snackbar = snackbar, acoes = acoes, modifier = modifier)
+}
+
+/** O snackbar "Ana saiu do grupo." com "Desfazer": desfaz se tocou, encerra se passou o tempo. */
+@Composable
+private fun AvisoDaRemocao(
+    remocao: RemocaoDesfazivel?,
+    snackbar: AmigoSnackbarState,
+    viewModel: ParticipantesViewModel,
+) {
+    val recursos = LocalResources.current
+    LaunchedEffect(remocao?.serial) {
+        remocao ?: return@LaunchedEffect
+        val mensagem = if (remocao.duplasCom.isEmpty()) {
+            recursos.getString(R.string.grupo_saiu_do_grupo, remocao.participante.nome)
+        } else {
+            recursos.getString(
+                R.string.grupo_saiu_da_dupla,
+                remocao.participante.nome,
+                recursos.nomesPorExtenso(remocao.duplasCom),
+            )
+        }
+        val resultado = snackbar.mostrar(mensagem, recursos.getString(R.string.grupo_acao_desfazer))
+        if (resultado == SnackbarResult.ActionPerformed) {
+            viewModel.desfazerRemocao()
+        } else {
+            viewModel.remocaoEncerrada(remocao.serial)
+        }
+    }
 }
 
 /**

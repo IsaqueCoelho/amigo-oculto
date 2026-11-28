@@ -54,7 +54,11 @@ fun AppNavHost(
             }
         },
         exitTransition = {
-            if (initialState.eAbertura()) ExitTransition.None else transicoes.sair(initialState.cena(), targetState.cena())
+            if (initialState.eAbertura()) {
+                ExitTransition.None
+            } else {
+                transicoes.sair(initialState.cena(), targetState.cena())
+            }
         },
         popEnterTransition = { transicoes.entrar(initialState.cena(), targetState.cena(), voltando = true) },
         popExitTransition = { transicoes.sair(initialState.cena(), targetState.cena()) },

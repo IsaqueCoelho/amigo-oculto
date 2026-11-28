@@ -96,6 +96,9 @@ data class ParticipantesUiState(
 
     val limiteAtingido: Boolean get() = total >= LIMITE_DE_PARTICIPANTES
 
+    /** O grupo ainda não chegou, sumiu ou está sendo sorteado ou apagado: nada de abrir o "Apagar o grupo?". */
+    val ocupado: Boolean get() = carregando || naoEncontrado || apagando || sorteando
+
     /** Quem ainda não revelou, para o aviso do "Apagar grupo": só existe depois do sorteio (Montando: 0). */
     val pendentes: Int get() = if (etapa == EtapaDoGrupo.Sorteado) total - revelaram else 0
 

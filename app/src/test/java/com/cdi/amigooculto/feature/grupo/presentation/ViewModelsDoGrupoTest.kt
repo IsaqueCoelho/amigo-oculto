@@ -65,7 +65,7 @@ private fun usarMainImediato() = Dispatchers.setMain(UnconfinedTestDispatcher())
 @OptIn(ExperimentalCoroutinesApi::class)
 private fun soltarMain() = Dispatchers.resetMain()
 
-/** A abertura (S9): sem UI, só decide a etapa do grupo mais recente; quem lista os grupos é o `ListaGruposViewModel`. */
+/** A abertura (S9): sem UI, só decide a etapa do grupo mais recente; quem lista é o `ListaGruposViewModel`. */
 @RunWith(RobolectricTestRunner::class)
 class InicioViewModelTest {
     private val repositorio = GrupoRepositoryFalso()

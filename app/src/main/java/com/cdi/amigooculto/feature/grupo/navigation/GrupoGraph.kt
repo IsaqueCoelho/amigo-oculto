@@ -44,32 +44,8 @@ fun NavGraphBuilder.grupoGraph(
     onAbrirPassagem: (grupoId: String) -> Unit,
     onAberturaResolvida: () -> Unit = {},
 ) {
-    composable<GrupoRotas.Inicio> {
-        val viewModel: InicioViewModel = viewModel(factory = modulo.fabricaDoInicio())
-        InicioRoute(
-            viewModel = viewModel,
-            acoes = InicioAcoes(
-                aoIrParaMeusGrupos = {
-                    navController.navigate(GrupoRotas.ListaGrupos) { popUpTo<GrupoRotas.Inicio> { inclusive = true } }
-                },
-                aoAbrirGrupo = { grupoId -> navController.navigate(GrupoRotas.Participantes(grupoId)) },
-                aoAbrirPassagem = onAbrirPassagem,
-                aoResolverAbertura = onAberturaResolvida,
-            ),
-        )
-    }
-    composable<GrupoRotas.ListaGrupos> { entrada ->
-        val viewModel: ListaGruposViewModel = viewModel(
-            factory = modulo.fabricaDaListaDeGrupos(entrada.savedStateHandle),
-        )
-        ListaGruposRoute(
-            viewModel = viewModel,
-            acoes = ListaGruposAcoes(
-                aoAbrirGrupo = { grupoId -> navController.navigate(GrupoRotas.Participantes(grupoId)) },
-                aoCriarGrupo = { navController.navigate(GrupoRotas.NovoGrupo) },
-            ),
-        )
-    }
+    destinoInicio(navController, modulo, onAbrirPassagem, onAberturaResolvida)
+    destinoListaGrupos(navController, modulo)
     composable<GrupoRotas.NovoGrupo> {
         val viewModel: NovoGrupoViewModel = viewModel(factory = modulo.fabricaDoNovoGrupo())
         NovoGrupoRoute(
@@ -112,5 +88,44 @@ fun NavGraphBuilder.grupoGraph(
         val rota = entrada.toRoute<GrupoRotas.Restricoes>()
         val viewModel: RestricoesViewModel = viewModel(factory = modulo.fabricaDasRestricoes(rota.grupoId))
         RestricoesRoute(viewModel = viewModel, aoVoltar = { navController.popBackStack() })
+    }
+}
+
+/** `Inicio`: a abertura (S9). Leva a Meus grupos (a raiz) e, se há um grupo em andamento, empilha a etapa dele. */
+private fun NavGraphBuilder.destinoInicio(
+    navController: NavController,
+    modulo: GrupoModule,
+    onAbrirPassagem: (grupoId: String) -> Unit,
+    onAberturaResolvida: () -> Unit,
+) {
+    composable<GrupoRotas.Inicio> {
+        val viewModel: InicioViewModel = viewModel(factory = modulo.fabricaDoInicio())
+        InicioRoute(
+            viewModel = viewModel,
+            acoes = InicioAcoes(
+                aoIrParaMeusGrupos = {
+                    navController.navigate(GrupoRotas.ListaGrupos) { popUpTo<GrupoRotas.Inicio> { inclusive = true } }
+                },
+                aoAbrirGrupo = { grupoId -> navController.navigate(GrupoRotas.Participantes(grupoId)) },
+                aoAbrirPassagem = onAbrirPassagem,
+                aoResolverAbertura = onAberturaResolvida,
+            ),
+        )
+    }
+}
+
+/** `ListaGrupos`: Meus grupos, a raiz da pilha. */
+private fun NavGraphBuilder.destinoListaGrupos(navController: NavController, modulo: GrupoModule) {
+    composable<GrupoRotas.ListaGrupos> { entrada ->
+        val viewModel: ListaGruposViewModel = viewModel(
+            factory = modulo.fabricaDaListaDeGrupos(entrada.savedStateHandle),
+        )
+        ListaGruposRoute(
+            viewModel = viewModel,
+            acoes = ListaGruposAcoes(
+                aoAbrirGrupo = { grupoId -> navController.navigate(GrupoRotas.Participantes(grupoId)) },
+                aoCriarGrupo = { navController.navigate(GrupoRotas.NovoGrupo) },
+            ),
+        )
     }
 }

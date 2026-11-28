@@ -60,9 +60,7 @@ class ListaGruposViewModel(private val estadoDaEntrada: SavedStateHandle, observ
         )
         return when (val atual = situacao) {
             Situacao.Montando -> base
-
             is Situacao.Sorteado -> base.copy(situacao = SituacaoDoCartao.Sorteado, revelaram = atual.revelados.size)
-
             is Situacao.Concluido -> base.copy(situacao = SituacaoDoCartao.Concluido, revelaram = total)
         }
     }

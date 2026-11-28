@@ -62,9 +62,7 @@ fun ListaGruposScreen(
 ) {
     when {
         estado.carregando -> Box(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface))
-
         estado.grupos.isEmpty() -> PrimeiraVez(snackbar, acoes.aoCriarGrupo, modifier)
-
         else -> MeusGrupos(estado, snackbar, acoes, modifier)
     }
 }

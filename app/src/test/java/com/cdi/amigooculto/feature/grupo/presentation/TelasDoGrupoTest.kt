@@ -304,8 +304,9 @@ class TelasDoGrupoTest {
     fun a_descricao_do_cartao_diz_a_troca_e_nunca_um_par() {
         montarLista(listaDe(CARTAO_SORTEADO, CARTAO_CONCLUIDO, CARTAO_SO_DATA))
 
-        compose.onNodeWithContentDescription("Família 2026, 7 pessoas, sorteado, 2 de 7 revelaram, " +
-            "troca sábado 20 de dezembro, Casa da vó").assertExists()
+        compose.onNodeWithContentDescription(
+            "Família 2026, 7 pessoas, sorteado, 2 de 7 revelaram, troca sábado 20 de dezembro, Casa da vó",
+        ).assertExists()
         compose.onNodeWithContentDescription("Amigos, 4 pessoas, concluído, troca Bar do Zé").assertExists()
         compose.onNodeWithContentDescription("Sem local, 2 pessoas, montando, troca sábado 20 de dezembro")
             .assertExists()
@@ -426,7 +427,8 @@ class TelasDoGrupoTest {
     @Test
     @Config(qualifiers = "w320dp-h800dp-xhdpi", fontScale = 2f)
     fun dialogo_de_apagar_a_200_por_cento_em_320_dp_nao_corta_nada() {
-        // O diálogo sozinho, como no `OrganismosTest`: o título do Grupo atrás dele não entra na conta das sobreposições.
+        // O diálogo sozinho, como no `OrganismosTest`: o título do Grupo atrás dele não entra na conta das
+        // sobreposições.
         bancada.montar { DialogoDeApagar(sorteadoCom(revelaram = 1).copy(confirmarApagar = true), registro.acoes()) }
         compose.onNodeWithText("Apagar o grupo Família 2026?").assertExists()
         bancada.percorrer(

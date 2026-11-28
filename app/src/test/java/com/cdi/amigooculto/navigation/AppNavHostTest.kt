@@ -9,10 +9,10 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -66,6 +66,7 @@ import org.robolectric.annotation.Config
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w360dp-h800dp-xhdpi")
+@Suppress("LargeClass") // TASK-018: o fluxo do app inteiro, grupos salvos incluídos, numa classe só.
 class AppNavHostTest {
     private companion object {
         /** A saída da vez e a gravação da revelação rodam fora da composição: o teste espera por elas. */
@@ -597,7 +598,8 @@ class AppNavHostTest {
         compose.onAllNodesWithContentDescription("Firma 2025", substring = true).assertCountEquals(0)
         compose.onNodeWithContentDescription("Família 2026, 3 pessoas, montando").assertIsDisplayed()
         assertEquals(listOf("g-familia"), gruposGuardados(container).map { it.id })
-        assertNull("o documento não guarda mais o grupo", runBlocking { container.grupo.repositorio.observar("g-firma").first() })
+        val daFirma = runBlocking { container.grupo.repositorio.observar("g-firma").first() }
+        assertNull("o documento não guarda mais o grupo", daFirma)
     }
 
     @Test

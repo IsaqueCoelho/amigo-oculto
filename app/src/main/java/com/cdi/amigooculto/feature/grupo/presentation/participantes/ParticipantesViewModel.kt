@@ -254,9 +254,7 @@ class ParticipantesViewModel(private val grupoId: String, private val casos: Cas
 
     // --- apagar o grupo (TASK-018, tela 12) ---
 
-    fun pedirApagar() = _estado.update {
-        if (it.carregando || it.naoEncontrado || it.apagando || it.sorteando) it else it.copy(confirmarApagar = true)
-    }
+    fun pedirApagar() = _estado.update { if (it.ocupado) it else it.copy(confirmarApagar = true) }
 
     fun cancelarApagar() = _estado.update { it.copy(confirmarApagar = false) }
 
