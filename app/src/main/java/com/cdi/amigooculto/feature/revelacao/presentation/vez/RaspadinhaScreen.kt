@@ -90,7 +90,8 @@ private fun CorpoDaRaspadinha(estado: VezUiState, cartao: ScratchCardState, acoe
         )
     }
     if (cartao.revealing && estado is VezUiState.Revelado) {
-        Text(text = stringResource(R.string.revelacao_vez_decore))
+        val aviso = if (estado.comPin) R.string.revelacao_vez_decore_com_pin else R.string.revelacao_vez_decore
+        Text(text = stringResource(aviso))
     }
 }
 

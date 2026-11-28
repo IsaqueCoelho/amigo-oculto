@@ -33,16 +33,32 @@
     <string name="revelacao_confirmar_voltar">Voltar à lista</string>
     <string name="revelacao_confirmar_kicker">Passe o celular para</string>
     <string name="revelacao_confirmar_instrucao">Só você pode olhar a próxima tela.</string>
-    <string name="revelacao_confirmar_aviso_uma_vez">O nome aparece uma vez só, e tocar na raspadinha já conta como revelado.</string>
+    <string name="revelacao_confirmar_aviso_uma_vez">Tocar na raspadinha já conta como revelado.</string>
     <string name="revelacao_confirmar_aviso_fone">O leitor de tela vai falar o nome. Use fone se tiver gente perto.</string>
-    <string name="revelacao_confirmar_revelar">Sou eu, revelar</string>
+    <string name="revelacao_confirmar_revelar">Sou eu</string>
     <string name="revelacao_confirmar_outro">Escolher outro nome</string>
+
+    <!-- Tela 8, passo 2 · Crie um PIN [TASK-023] -->
+    <string name="revelacao_pin_voltar">Voltar</string>
+    <string name="revelacao_pin_titulo">Crie um PIN para rever depois</string>
+    <string name="revelacao_pin_opcional">Opcional. Sem PIN, o nome aparece uma vez só.</string>
+    <string name="revelacao_pin_rotulo">PIN para rever, opcional</string>
+    <string name="revelacao_pin_apoio_vazio">4 números que só você sabe. Não dá para trocar depois.</string>
+    <plurals name="revelacao_pin_faltam">
+        <item quantity="one">Falta %1$d número.</item>
+        <item quantity="other">Faltam %1$d números.</item>
+    </plurals>
+    <string name="revelacao_pin_apoio_pronto">Pronto. O PIN passa a valer no primeiro toque na raspadinha.</string>
+    <string name="revelacao_pin_apoio_facil">Esse PIN é fácil de adivinhar. Tente outro.</string>
+    <string name="revelacao_pin_revelar">Revelar</string>
+    <string name="revelacao_pin_pular">Pular</string>
 
     <!-- Tela 9 · Revelação (raspadinha) -->
     <string name="revelacao_vez_sair">Sair sem revelar</string>
     <string name="revelacao_vez_titulo">Raspe e descubra</string>
     <string name="revelacao_vez_voce_tirou">Você tirou</string>
     <string name="revelacao_vez_decore">Decore bem: o nome não aparece de novo.</string>
+    <string name="revelacao_vez_decore_com_pin">Se esquecer, dá para rever com o seu PIN.</string>
     <string name="revelacao_vez_esconder">Esconder e passar</string>
     <string name="revelacao_vez_falha">Não deu para guardar a revelação, então o nome continua escondido.</string>
     <string name="revelacao_vez_tentar_de_novo">Tentar de novo</string>

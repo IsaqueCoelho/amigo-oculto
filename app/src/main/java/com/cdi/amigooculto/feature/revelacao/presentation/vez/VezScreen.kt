@@ -30,8 +30,8 @@ private const val ESCALA_DA_LUZ = 0.96f
  *
  * - [AoSairDoPrimeiroPlano] manda o ON_STOP (que nunca é girar a tela) ao ViewModel, que tira o nome e volta à
  *   Passagem;
- * - um `BackHandler` (sem prévia de Voltar preditivo, que encolheria a tela com o nome à mostra) cobre a raspadinha em
- *   diante; na confirmação vale o Voltar do Navigation, com prévia;
+ * - um `BackHandler` (sem prévia de Voltar preditivo, que encolheria a tela com o nome à mostra) cobre o passo do PIN e
+ *   a raspadinha em diante; na identidade vale o Voltar do Navigation, com prévia;
  * - o estado é coletado **sem** atrelar ao ciclo de vida: parada, a composição ainda reflete o ViewModel e o nome já
  *   não está nela quando a tela volta.
  *
@@ -43,7 +43,7 @@ fun VezRoute(viewModel: VezViewModel, aoSair: (DestinoDaVez) -> Unit, modifier: 
     val sair by rememberUpdatedState(aoSair)
     LaunchedEffect(viewModel) { viewModel.saidas.collect { destino -> sair(destino) } }
     AoSairDoPrimeiroPlano(viewModel::aoParar)
-    BackHandler(enabled = estado.naRaspadinha, onBack = viewModel::voltar)
+    BackHandler(enabled = estado.naTelaSegura, onBack = viewModel::voltar)
     VezScreen(
         estado = estado,
         acoes = VezAcoes(
@@ -51,25 +51,36 @@ fun VezRoute(viewModel: VezViewModel, aoSair: (DestinoDaVez) -> Unit, modifier: 
             aoConfirmar = viewModel::confirmar,
             aoPrimeiroToque = viewModel::aoPrimeiroToque,
             aoEsconder = viewModel::esconder,
+            aoRevelarComPin = viewModel::revelarComPin,
+            aoPular = viewModel::pular,
+            aoMostrarPin = viewModel::mostrarPin,
         ),
         modifier = modifier,
     )
 }
 
-/** As duas "luzes" do destino: a confirmação (sem segredo) e a raspadinha (dentro da `TelaSegura`). */
-private enum class LuzDaVez { Confirmacao, Raspadinha }
+/** As três "luzes" do destino: a identidade (sem segredo), o passo do PIN e a raspadinha (ambos na `TelaSegura`). */
+private enum class LuzDaVez { Confirmacao, CriandoPin, Raspadinha }
 
 /**
- * O destino da vez: a confirmação (tela 8) e, depois de "Sou eu, revelar", a raspadinha (tela 9), que fica dentro da
- * [TelaSegura] do primeiro ao último quadro dela. A troca é o fade-through "a luz muda" (spec, *Movimento*); com
- * "Remover animações", só fade de 120 ms. [VezUiState.Carregando] não desenha nada além do céu.
+ * O destino da vez: a identidade (tela 8, passo 1), o passo "Crie um PIN" (passo 2) e a raspadinha (tela 9); do passo do
+ * PIN ao último quadro da raspadinha ele fica dentro da [TelaSegura]. A troca é o fade-through "a luz muda" (spec,
+ * *Movimento*); com "Remover animações", só fade de 120 ms. [VezUiState.Carregando] não desenha nada além do céu. Ao
+ * voltar do passo do PIN para a identidade a flag só cai depois de o campo sair da composição.
  */
 @Composable
 fun VezScreen(estado: VezUiState, acoes: VezAcoes, modifier: Modifier = Modifier) {
-    val luz = if (estado.naRaspadinha) LuzDaVez.Raspadinha else LuzDaVez.Confirmacao
+    val luz = when {
+        estado.naRaspadinha -> LuzDaVez.Raspadinha
+        estado is VezUiState.CriandoPin -> LuzDaVez.CriandoPin
+        else -> LuzDaVez.Confirmacao
+    }
     // O nome de quem revela é público e só chega na confirmação: a saída da confirmação ainda precisa dele.
     var nome by remember { mutableStateOf<String?>(null) }
     (estado as? VezUiState.Confirmando)?.let { nome = it.nome }
+    // O passo do PIN que está saindo precisa do último estado dele (o campo, já vazio), não do que o substituiu.
+    var criando by remember { mutableStateOf<VezUiState.CriandoPin?>(null) }
+    (estado as? VezUiState.CriandoPin)?.let { criando = it }
     val movimento = AmigoTheme.motion
     AnimatedContent(
         targetState = luz,
@@ -79,6 +90,9 @@ fun VezScreen(estado: VezUiState, acoes: VezAcoes, modifier: Modifier = Modifier
     ) { alvo ->
         when (alvo) {
             LuzDaVez.Confirmacao -> ConfirmandoScreen(nome = nome, acoes = acoes)
+
+            LuzDaVez.CriandoPin -> criando?.let { passo -> TelaSegura { CriandoPinScreen(passo, acoes) } }
+
             LuzDaVez.Raspadinha -> TelaSegura { RaspadinhaScreen(estado = estado, acoes = acoes) }
         }
     }

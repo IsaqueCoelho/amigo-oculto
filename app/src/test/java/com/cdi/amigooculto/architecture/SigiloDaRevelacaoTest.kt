@@ -69,7 +69,7 @@ class SigiloDaRevelacaoTest {
     }
 
     @Test
-    fun revelar_amigo_sem_credencial_e_o_unico_caminho_do_w1() {
+    fun so_o_view_model_da_vez_guarda_a_credencial_e_so_as_telas_do_pin_citam_o_pin() {
         assertEquals(emptyList<String>(), violacoesDaCredencial(fontes))
     }
 
@@ -138,23 +138,30 @@ class SigiloDaRevelacaoTest {
     }
 
     @Test
-    fun a_regra_da_credencial_reprova_pin_na_apresentacao_e_terceiro_argumento() {
-        val comPin = ArquivoFonte(
-            "feature/revelacao/presentation/vez/VezViewModel.kt",
+    fun a_regra_da_credencial_reprova_pin_fora_das_telas_do_pin_e_credencial_fora_do_view_model_da_vez() {
+        val chamadaComPin = ArquivoFonte(
+            "feature/revelacao/presentation/passagem/PassagemViewModel.kt",
             "val r = casos.revelarAmigo(grupoId, participanteId, credencial)",
         )
-        assertTrue(violacoesDaCredencial(listOf(comPin)).isNotEmpty())
-        val importaPin = ArquivoFonte(
+        assertTrue(violacoesDaCredencial(listOf(chamadaComPin)).isNotEmpty())
+        val importaCredencial = ArquivoFonte(
             "feature/revelacao/presentation/vez/VezScreen.kt",
             "import com.cdi.amigooculto.feature.grupo.domain.CredencialPin",
         )
-        assertTrue(violacoesDaCredencial(listOf(importaPin)).isNotEmpty())
+        assertTrue(violacoesDaCredencial(listOf(importaCredencial)).isNotEmpty())
+        val tela = ArquivoFonte("feature/revelacao/presentation/passagem/PassagemScreen.kt", "val p: Pin? = null")
+        assertTrue(violacoesDaCredencial(listOf(tela)).isNotEmpty())
         val semPin = ArquivoFonte(
-            "feature/revelacao/presentation/vez/VezViewModel.kt",
+            "feature/revelacao/presentation/passagem/PassagemViewModel.kt",
             "val r = casos.revelarAmigo(grupoId, participanteId)",
         )
         assertEquals(emptyList<String>(), violacoesDaCredencial(listOf(semPin)))
-        // O núcleo do PIN (domínio e dados) cita; o módulo de DI e a navegação não.
+        // O destino da vez e o do rever, e o núcleo do PIN (domínio e dados), citam; o módulo de DI e a navegação não.
+        val daVez = ArquivoFonte(
+            "feature/revelacao/presentation/vez/VezViewModel.kt",
+            "val r = casos.revelarAmigo(grupoId, participanteId, credencial); val c: CredencialPin? = null",
+        )
+        assertEquals(emptyList<String>(), violacoesDaCredencial(listOf(daVez)))
         val nucleo = ArquivoFonte("feature/revelacao/domain/Pin.kt", "value class Pin(private val d: String)")
         assertEquals(emptyList<String>(), violacoesDaCredencial(listOf(nucleo)))
         val fora = listOf("feature/revelacao/di/RevelacaoModule.kt", "feature/revelacao/navigation/RevelacaoGraph.kt")
@@ -223,12 +230,14 @@ private fun violacoesDeToString(fontes: List<ArquivoFonte>): List<String> = font
         if (tipos != redigidos) "${fonte.caminho}: $tipos estados e $redigidos toString" else null
     }
 
-private val DE_CREDENCIAL = Regex("\\b(CredencialPin|credencial|Pin|PinField)\\b")
+private val DE_CREDENCIAL = Regex("\\b(CredencialPin|credencial)\\b")
+
+private val DE_PIN = Regex("\\b(Pin|PinField|PinApoio|PinApoioTom)\\b")
 
 /**
- * Quem pode citar PIN ou credencial na revelação (ADR-13): o caso de uso `RevelarAmigo`, que repassa a credencial ao
- * grupo, e o núcleo do PIN para rever (TASK-021), só de domínio e de dados. Nenhuma tela, ViewModel, rota nem módulo
- * de DI cita (a tela do PIN nasce na TASK-022/023, que amplia esta lista com os arquivos dela).
+ * Quem pode citar a credencial ou o PIN na revelação (ADR-13, ADR-14): o domínio e os dados do PIN (TASK-021), e na
+ * apresentação só o destino da vez (o ViewModel que guarda a `CredencialPin` e o passo "Crie um PIN") e o destino do
+ * rever. Nenhuma outra tela, nenhum outro ViewModel, rota nem módulo de DI cita.
  */
 private val QUE_PODEM_CITAR_O_PIN = setOf(
     "feature/revelacao/domain/RevelarAmigo.kt",
@@ -238,22 +247,37 @@ private val QUE_PODEM_CITAR_O_PIN = setOf(
     "feature/revelacao/domain/ReverAmigo.kt",
     "feature/revelacao/domain/ConsultarRever.kt",
     "feature/revelacao/data/HasherDePinPbkdf2.kt",
+    "feature/revelacao/presentation/vez/VezViewModel.kt",
+    "feature/revelacao/presentation/vez/CriandoPinScreen.kt",
+    "feature/revelacao/presentation/rever/ReverViewModel.kt",
+    "feature/revelacao/presentation/rever/ReverScreen.kt",
 )
 
+/** Só o ViewModel da vez guarda a `CredencialPin` e a entrega a `RevelarAmigo` (o 3º argumento). */
+private const val GUARDA_A_CREDENCIAL = "feature/revelacao/presentation/vez/VezViewModel.kt"
+
 /**
- * W1 (ADR-13): nenhuma tela, ViewModel ou módulo da revelação conhece PIN ou credencial, e a chamada a `revelarAmigo`
- * leva só o grupo e o participante (a credencial é `null` por padrão). Só os arquivos de [QUE_PODEM_CITAR_O_PIN] citam.
+ * ADR-13/14: só os arquivos de [QUE_PODEM_CITAR_O_PIN] citam PIN ou credencial; só o [GUARDA_A_CREDENCIAL] cita a
+ * `CredencialPin` na apresentação, e só ele chama `revelarAmigo` com a credencial (3 argumentos); o resto leva o grupo e
+ * o participante (a credencial é `null` por padrão).
  */
 private fun violacoesDaCredencial(fontes: List<ArquivoFonte>): List<String> {
     val achados = mutableListOf<String>()
     fontes.filter { it.caminho.startsWith("feature/revelacao/") }
         .filterNot { it.caminho in QUE_PODEM_CITAR_O_PIN }
         .forEach { fonte ->
-            if (DE_CREDENCIAL.containsMatchIn(codigoDe(fonte))) achados += "${fonte.caminho}: cita PIN ou credencial"
-            Regex("\\brevelarAmigo\\s*\\(([^)]*)\\)").findAll(codigoDe(fonte)).forEach { chamada ->
+            val codigo = codigoDe(fonte)
+            if (DE_CREDENCIAL.containsMatchIn(codigo) || DE_PIN.containsMatchIn(codigo)) {
+                achados += "${fonte.caminho}: cita PIN ou credencial"
+            }
+            Regex("\\brevelarAmigo\\s*\\(([^)]*)\\)").findAll(codigo).forEach { chamada ->
                 val argumentos = chamada.groupValues[1].split(',').count { it.isNotBlank() }
                 if (argumentos != 2) achados += "${fonte.caminho}: revelarAmigo com $argumentos argumentos"
             }
         }
+    fontes.filter { it.caminho.startsWith("feature/revelacao/presentation/") }
+        .filterNot { it.caminho == GUARDA_A_CREDENCIAL }
+        .filter { DE_CREDENCIAL.containsMatchIn(codigoDe(it)) }
+        .forEach { achados += "${it.caminho}: guarda a credencial fora do ViewModel da vez" }
     return achados
 }

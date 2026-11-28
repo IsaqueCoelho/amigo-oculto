@@ -92,6 +92,8 @@ class SigiloDaVezNoAppTest {
         clicar("Ana")
         esperarTexto(texto(R.string.revelacao_confirmar_revelar))
         clicar(texto(R.string.revelacao_confirmar_revelar))
+        esperarTexto(texto(R.string.revelacao_pin_pular))
+        clicar(texto(R.string.revelacao_pin_pular))
         esperarTexto(texto(R.string.ds_raspadinha_revelar_sem_raspar))
     }
 

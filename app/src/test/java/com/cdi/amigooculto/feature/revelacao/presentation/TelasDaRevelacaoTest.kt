@@ -7,6 +7,8 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -17,11 +19,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
@@ -139,12 +145,16 @@ private class RegistroDaPassagem {
 /** O que a vez pediu, na ordem. */
 private class RegistroDaVez {
     val chamadas = mutableListOf<String>()
+    val mostrar = mutableListOf<Boolean>()
 
     fun acoes() = VezAcoes(
         aoVoltar = { chamadas += "voltar" },
         aoConfirmar = { chamadas += "confirmar" },
         aoPrimeiroToque = { chamadas += "toque" },
         aoEsconder = { chamadas += "esconder" },
+        aoRevelarComPin = { chamadas += "revelarComPin" },
+        aoPular = { chamadas += "pular" },
+        aoMostrarPin = { mostrar += it },
     )
 }
 
@@ -307,11 +317,11 @@ class TelasDaRevelacaoTest {
         texto("Passe o celular para").assertExists()
         texto("Carla Souza").assertExists()
         texto("Só você pode olhar a próxima tela.").assertExists()
-        texto("O nome aparece uma vez só, e tocar na raspadinha já conta como revelado.").assertExists()
+        texto("Tocar na raspadinha já conta como revelado.").assertExists()
         texto("O leitor de tela vai falar o nome. Use fone se tiver gente perto.").assertDoesNotExist()
         compose.onNodeWithContentDescription("Voltar à lista").assertHasClickAction().performClick()
         texto("Escolher outro nome").assertHasClickAction().performClick()
-        texto("Sou eu, revelar").assertHasClickAction().performClick()
+        texto("Sou eu").assertHasClickAction().performClick()
         assertEquals(listOf("voltar", "voltar", "confirmar"), vezPediu.chamadas)
         compose.assertAlvosTocaveis()
         assertFalse("nenhum segredo existe ainda: fora da tela segura", janelaSegura)
@@ -324,7 +334,7 @@ class TelasDaRevelacaoTest {
         ligarOLeitorDeTela()
         montarVez(VezUiState.Confirmando("Carla Souza"))
         texto("O leitor de tela vai falar o nome. Use fone se tiver gente perto.").assertExists()
-        texto("O nome aparece uma vez só, e tocar na raspadinha já conta como revelado.").assertExists()
+        texto("Tocar na raspadinha já conta como revelado.").assertExists()
         bancada.percorrer("confirmando-leitor-de-tela", CAPTURAS_NORMAIS) { verificarTextos() }
     }
 
@@ -333,6 +343,109 @@ class TelasDaRevelacaoTest {
         montarVez(VezUiState.Confirmando("Maria Aparecida dos Santos Albuquerque"))
         texto("Maria Aparecida dos Santos Albuquerque").assertExists()
         bancada.percorrer("confirmando-nome-longo") { verificarTextos() }
+    }
+
+    // --- Crie um PIN (tela 8, passo 2) ---
+
+    private fun montarPasso(digitos: String = "", mostrar: Boolean = false): TextFieldState {
+        val campo = TextFieldState()
+        campo.setTextAndPlaceCursorAtEnd(digitos)
+        montarVez(VezUiState.CriandoPin("Carla Souza", campo, mostrar))
+        return campo
+    }
+
+    private fun assertEstadoDoCampo(estado: String) {
+        compose.onNodeWithContentDescription("PIN para rever, opcional")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, estado))
+    }
+
+    @Test
+    fun passo_do_pin_vazio_mostra_o_titulo_o_apoio_e_revelar_desabilitado_dentro_da_tela_segura() {
+        montarPasso()
+        texto("Carla Souza").assertExists()
+        texto("Crie um PIN para rever depois").assertExists()
+        texto("Opcional. Sem PIN, o nome aparece uma vez só.").assertExists()
+        // A linha de apoio é também o motivo do "Revelar": aparece uma vez só.
+        compose.onAllNodesWithText("4 números que só você sabe. Não dá para trocar depois.").assertCountEquals(1)
+        texto("Revelar").assertIsNotEnabled()
+        texto("Pular").assertHasClickAction().performClick()
+        compose.onNodeWithContentDescription("Voltar").assertHasClickAction().performClick()
+        assertEquals(listOf("pular", "voltar"), vezPediu.chamadas)
+        assertEstadoDoCampo("0 de 4 números")
+        assertTrue("o passo do PIN fica na tela segura", janelaSegura)
+        compose.assertAlvosTocaveis()
+        bancada.percorrer("passo-do-pin-vazio") { verificarTextos() }
+    }
+
+    @Test
+    fun passo_do_pin_parcial_diz_quantos_numeros_faltam_com_o_plural_certo() {
+        montarPasso("2")
+        compose.onAllNodesWithText("Faltam 3 números.").assertCountEquals(1)
+        assertEstadoDoCampo("1 de 4 números")
+        texto("Revelar").assertIsNotEnabled()
+        bancada.percorrer("passo-do-pin-parcial", CAPTURAS_NORMAIS) { verificarTextos() }
+
+    }
+
+    @Test
+    fun passo_do_pin_com_tres_numeros_diz_falta_1_numero() {
+        montarPasso("246")
+        compose.onAllNodesWithText("Falta 1 número.").assertCountEquals(1)
+        assertEstadoDoCampo("3 de 4 números")
+    }
+
+    @Test
+    fun passo_do_pin_pronto_habilita_revelar_e_chama_a_acao() {
+        montarPasso("2468")
+        compose.onAllNodesWithText("Pronto. O PIN passa a valer no primeiro toque na raspadinha.").assertCountEquals(1)
+        texto("Revelar").assertIsEnabled().performClick()
+        assertEquals(listOf("revelarComPin"), vezPediu.chamadas)
+        bancada.percorrer("passo-do-pin-pronto") { verificarTextos() }
+    }
+
+    @Test
+    fun passo_do_pin_facil_de_adivinhar_mostra_o_erro_e_nao_habilita_revelar() {
+        montarPasso("1234")
+        compose.onAllNodesWithText("Esse PIN é fácil de adivinhar. Tente outro.").assertCountEquals(1)
+        texto("Revelar").assertIsNotEnabled()
+        bancada.percorrer("passo-do-pin-facil") { verificarTextos() }
+    }
+
+    @Test
+    fun passo_do_pin_com_mostrar_pin_liga_o_botao_e_nunca_poe_os_numeros_na_semantica() {
+        montarPasso("2468", mostrar = true)
+        compose.onNodeWithContentDescription("Esconder PIN").assertHasClickAction().performClick()
+        assertEquals(listOf(false), vezPediu.mostrar)
+        compose.onAllNodesWithText("2468", substring = true, useUnmergedTree = true).assertCountEquals(0)
+        val arvore = compose.onRoot(useUnmergedTree = true).printToString(Int.MAX_VALUE)
+        assertFalse("o PIN apareceu na árvore de semântica", arvore.contains("2468"))
+        bancada.percorrer("passo-do-pin-mostrar", CAPTURAS_NORMAIS) { verificarTextos() }
+    }
+
+    @Test
+    fun a_identidade_avisa_que_tocar_na_raspadinha_ja_conta_e_sou_eu_leva_ao_passo_do_pin() {
+        montarVez(VezUiState.Confirmando("Carla Souza"))
+        texto("Sou eu").assertHasClickAction().performClick()
+        assertEquals(listOf("confirmar"), vezPediu.chamadas)
+        assertFalse("a identidade não é tela segura", janelaSegura)
+    }
+
+    @Test
+    fun voltar_do_passo_do_pin_para_a_identidade_so_solta_a_tela_segura_depois_de_o_pin_sair_da_composicao() {
+        val campo = TextFieldState()
+        var estado: VezUiState by mutableStateOf(VezUiState.CriandoPin("Carla Souza", campo))
+        bancada.montar { VezScreen(estado, vezPediu.acoes()) }
+        assertTrue(janelaSegura)
+
+        compose.mainClock.autoAdvance = false
+        estado = VezUiState.Confirmando("Carla Souza")
+        compose.mainClock.advanceTimeByFrame()
+        // O campo ainda está saindo (fade): a flag segue ligada.
+        assertTrue("a flag só cai depois de o PIN sair da composição", janelaSegura)
+        compose.mainClock.autoAdvance = true
+        compose.mainClock.advanceTimeBy(ESPERA_MS)
+        compose.waitForIdle()
+        assertFalse("o PIN saiu da composição", janelaSegura)
     }
 
     // --- Raspadinha (tela 9) ---
@@ -422,6 +535,15 @@ class TelasDaRevelacaoTest {
         texto("Esconder e passar").assertExists()
         compose.assertAlvosTocaveis()
         bancada.percorrer("raspadinha-revelada") { verificarTextos() }
+    }
+
+    @Test
+    fun raspadinha_revelada_com_pin_diz_que_da_para_rever_e_sem_pin_diz_decore_bem() {
+        montarVez(VezUiState.Revelado(SENTINELA, comPin = true))
+        compose.mainClock.advanceTimeBy(ESPERA_MS)
+        texto("Se esquecer, dá para rever com o seu PIN.").assertExists()
+        texto("Decore bem: o nome não aparece de novo.").assertDoesNotExist()
+        bancada.percorrer("raspadinha-revelada-com-pin") { verificarTextos() }
     }
 
     @Test

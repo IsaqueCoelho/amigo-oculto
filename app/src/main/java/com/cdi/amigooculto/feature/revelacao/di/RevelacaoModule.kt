@@ -83,7 +83,7 @@ class RevelacaoModule(
             VezViewModel(
                 grupoId = grupoId,
                 participanteId = participanteId,
-                casos = CasosDaVez(obterVez, revelarAmigo, iniciarVez, encerrarVez, avisosDaPassagem),
+                casos = CasosDaVez(obterVez, revelarAmigo, iniciarVez, encerrarVez, avisosDaPassagem, prepararPin),
                 escopoDaAplicacao = escopoDaAplicacao,
             )
         }

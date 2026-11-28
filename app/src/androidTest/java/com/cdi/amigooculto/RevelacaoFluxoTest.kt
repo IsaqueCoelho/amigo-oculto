@@ -122,6 +122,8 @@ class RevelacaoFluxoTest {
         compose.onNodeWithText(nome).performScrollTo().performClick()
         esperarTexto(R.string.revelacao_confirmar_revelar)
         clicar(R.string.revelacao_confirmar_revelar)
+        esperarTexto(R.string.revelacao_pin_pular)
+        clicar(R.string.revelacao_pin_pular)
         esperarTexto(R.string.ds_raspadinha_revelar_sem_raspar)
     }
 
@@ -239,6 +241,8 @@ class RevelacaoFluxoTest {
         esperarTexto(R.string.revelacao_confirmar_revelar)
         assertFalse("Confirmando sem FLAG_SECURE", janelaSegura())
         clicar(R.string.revelacao_confirmar_revelar)
+        esperarTexto(R.string.revelacao_pin_pular)
+        clicar(R.string.revelacao_pin_pular)
         esperarTexto(R.string.ds_raspadinha_revelar_sem_raspar)
         assertTrue("raspadinha em repouso com FLAG_SECURE", janelaSegura())
         assertFalse("antes do 1º toque o nome nem existe", cartaoNaTela())

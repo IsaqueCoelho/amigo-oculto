@@ -127,7 +127,9 @@ object AmigoButtonDefaults {
  * Botão do sistema (DS §5.1): pílula, ícone opcional de 20 dp à esquerda, rótulo `labelLarge`.
  *
  * - **Desabilitado**: [motivoDesabilitado] é obrigatório e aparece em texto (`bodySmall`, `on-surface-variant`) logo
- *   acima do botão ("botão desabilitado sem motivo" é o que o design proíbe); sem ele a composição falha.
+ *   acima do botão ("botão desabilitado sem motivo" é o que o design proíbe); sem ele a composição falha. Com
+ *   [motivoVisivel] falso o motivo é o de uma linha que a tela já mostra (a linha de apoio do campo de PIN, tela 8):
+ *   continua obrigatório, mas não se repete na tela (TASK-023).
  * - **Carregando**: [carregando] troca o rótulo por um indicador de 20 dp mais [rotuloCarregando] ("Sorteando…"), trava
  *   a largura, ignora toques e anuncia o estado. O indicador só aparece se a operação passar de 150 ms.
  * - **Foco**: anel `focus-ring` de 2 dp com 2 dp de folga; **pressionado**: escala 0,98 com `spring.press`, parada com
@@ -147,6 +149,7 @@ fun AmigoButton(
     @DrawableRes icone: Int? = null,
     enabled: Boolean = true,
     motivoDesabilitado: String? = null,
+    motivoVisivel: Boolean = true,
     carregando: Boolean = false,
     rotuloCarregando: String? = null,
     brilho: Boolean = false,
@@ -157,7 +160,7 @@ fun AmigoButton(
     val interacao = remember { MutableInteractionSource() }
     val visivelCarregando = rememberCarregandoVisivel(carregando)
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        if (!enabled && motivoDesabilitado != null) {
+        if (!enabled && motivoDesabilitado != null && motivoVisivel) {
             Text(
                 text = motivoDesabilitado,
                 modifier = Modifier.fillMaxWidth().padding(bottom = AmigoTheme.spacing.s2),
