@@ -95,7 +95,8 @@ class CopyDoPinNasTelasTest {
         aoEditar = {}, aoRemover = {}, aoTentarDeNovo = {}, aoPedirSorteio = {}, aoCancelarSorteio = {},
         aoConfirmarSorteio = {}, aoFecharFalhaDoSorteio = {}, aoMudarEdicao = {}, aoSalvarEdicao = {},
         aoCancelarEdicao = {}, aoAbrirRestricoes = {}, aoAjustarRestricoes = {}, aoPedirApagar = {},
-        aoCancelarApagar = {}, aoConfirmarApagar = {}, aoRever = {},
+        aoCancelarApagar = {}, aoConfirmarApagar = {}, aoRever = {}, aoPedirRefazer = {}, aoCancelarRefazer = {},
+        aoConfirmarRefazer = {}, aoDispensarSorteioDesfeito = {},
     )
 
     @Test
