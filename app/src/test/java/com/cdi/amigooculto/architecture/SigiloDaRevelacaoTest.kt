@@ -254,6 +254,7 @@ private val QUE_PODEM_CITAR_O_PIN = setOf(
     "feature/revelacao/data/HasherDePinPbkdf2.kt",
     "feature/revelacao/presentation/vez/VezViewModel.kt",
     "feature/revelacao/presentation/vez/CriandoPinScreen.kt",
+    "feature/revelacao/presentation/vez/VereditoDoPin.kt",
     "feature/revelacao/presentation/rever/ReverViewModel.kt",
     "feature/revelacao/presentation/rever/ReverScreen.kt",
 )

@@ -79,10 +79,10 @@ import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
 
 internal const val TELA = "tela-da-revelacao"
-internal const val ESPERA_MS = 1_200L
+private const val ESPERA_MS = 1_200L
 
 /** O nome sorteado, fictício: nunca pode aparecer antes de gravar nem em tela alguma fora da revelação. */
-internal const val SENTINELA = "Beto Souza"
+private const val SENTINELA = "Beto Souza"
 
 internal const val DESCRICAO_DO_CARTAO = "Raspadinha. Raspe com o dedo ou use Revelar sem raspar"
 

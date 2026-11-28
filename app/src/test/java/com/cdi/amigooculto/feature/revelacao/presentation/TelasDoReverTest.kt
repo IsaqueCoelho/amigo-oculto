@@ -48,6 +48,11 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
+private const val ESPERA_MS = 1_200L
+
+/** O nome sorteado, fictício: só aparece no cartão do Rever depois do acerto. */
+private const val SENTINELA = "Beto Souza"
+
 /** O que o Rever pediu, na ordem. */
 private class RegistroDoRever {
     val chamadas = mutableListOf<String>()
