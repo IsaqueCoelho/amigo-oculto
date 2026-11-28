@@ -42,6 +42,7 @@ object AmigoIcons {
     val MoreVert: Int @DrawableRes get() = R.drawable.ic_more_vert
     val Payments: Int @DrawableRes get() = R.drawable.ic_payments
     val Person: Int @DrawableRes get() = R.drawable.ic_person
+    val RestartAlt: Int @DrawableRes get() = R.drawable.ic_restart_alt
     val Shuffle: Int @DrawableRes get() = R.drawable.ic_shuffle
     val Swipe: Int @DrawableRes get() = R.drawable.ic_swipe
     val Undo: Int @DrawableRes get() = R.drawable.ic_undo

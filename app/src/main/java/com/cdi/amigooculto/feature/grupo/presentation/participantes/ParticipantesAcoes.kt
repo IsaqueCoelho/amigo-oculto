@@ -5,7 +5,9 @@ package com.cdi.amigooculto.feature.grupo.presentation.participantes
  * [aoAbrirPassagem] são navegação (o grafo e o `AppNavHost` as traduzem em rota). [aoAbrirRestricoes] abre "Quem não se
  * tira" (a linha da tela); [aoAjustarRestricoes] é o "Ajustar restrições" do diálogo "Não deu para sortear";
  * [aoRever] abre o Rever de quem revelou e criou PIN ("Revelou · rever com PIN"); o Grupo só entrega o id. Apagar o
- * grupo é pelo ⋮: pedir abre o diálogo "Apagar o grupo?", cancelar o fecha e confirmar apaga de verdade (RN11).
+ * grupo é pelo ⋮: pedir abre o diálogo "Apagar o grupo?", cancelar o fecha e confirmar apaga de verdade (RN11). Refazer
+ * o sorteio é pelo ⋮ ou pelo Texto do bloco de status e segue o mesmo caminho (pedir, cancelar, confirmar, RN10);
+ * [aoDispensarSorteioDesfeito] é o "Entendi" do banner que avisa que o sorteio foi desfeito.
  */
 @Suppress("LongParameterList") // TASK-013: uma ação por botão da tela; o agrupamento seria só indireção.
 class ParticipantesAcoes(
@@ -30,4 +32,8 @@ class ParticipantesAcoes(
     val aoCancelarApagar: () -> Unit,
     val aoConfirmarApagar: () -> Unit,
     val aoRever: (participanteId: String) -> Unit,
+    val aoPedirRefazer: () -> Unit,
+    val aoCancelarRefazer: () -> Unit,
+    val aoConfirmarRefazer: () -> Unit,
+    val aoDispensarSorteioDesfeito: () -> Unit,
 )

@@ -124,7 +124,7 @@ fun PassagemRoute(
         aoRever = aoRever,
     )
     PassagemScreen(
-        passagem = exibida,
+        passagem = exibida.takeUnless { estado.destino == DestinoDaPassagem.Grupo },
         acenderLetreiro = estado.acenderLetreiro,
         snackbar = snackbar,
         acoes = acoes,

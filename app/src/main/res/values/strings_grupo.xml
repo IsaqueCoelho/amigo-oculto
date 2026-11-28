@@ -2,7 +2,7 @@
 <resources>
     <!--
         TASK-013: os textos das telas do grupo (Meus grupos, Novo grupo, Grupo, Editar nome e os diálogos), iguais às
-        tabelas de Copy de docs/design/TASK-003/DESIGN.md (telas 1, 2, 3, 4, 6 e 12). Só o que é W1.
+        tabelas de Copy de docs/design/TASK-003/DESIGN.md (telas 1, 2, 3, 4, 6, 11 e 12); a TASK-019 acrescenta a 11.
     -->
 
     <!-- Comum -->
@@ -99,7 +99,7 @@
     <string name="grupo_sortear">Sortear</string>
     <string name="grupo_sorteando">Sorteando…</string>
     <string name="grupo_sorteio_feito">Sorteio feito</string>
-    <string name="grupo_lista_travada">A lista ficou travada com o sorteio.</string>
+    <string name="grupo_lista_travada">A lista ficou travada com o sorteio. Para mudar alguém, refaça o sorteio.</string>
     <string name="grupo_guardar_segredo">Agora é guardar segredo até a troca.</string>
     <string name="grupo_comecar_passagem">Começar a passagem</string>
     <string name="grupo_continuar_passagem">Continuar a passagem</string>
@@ -122,7 +122,7 @@
         <item quantity="one">%d pessoa entra no sorteio. Depois dele, a lista fica travada.</item>
         <item quantity="other">%d pessoas entram no sorteio. Depois dele, a lista fica travada.</item>
     </plurals>
-    <string name="grupo_sortear_corpo_w1">Para mudar alguém, só começando outro grupo.</string>
+    <string name="grupo_sortear_corpo_refazer">Para mudar alguém, é preciso refazer o sorteio.</string>
     <string name="grupo_sortear_revisar">Revisar</string>
     <string name="grupo_falha_titulo">Não deu para sortear</string>
 
@@ -165,4 +165,13 @@
     <!-- Tela 6 · "Não deu para sortear" com restrições -->
     <string name="grupo_falha_fechar">Fechar</string>
     <string name="grupo_falha_ajustar">Ajustar restrições</string>
+
+    <!-- TASK-019 · Refazer o sorteio: o item do ⋮ e o Texto da tela 3, o diálogo da tela 11 e o banner "Sorteio desfeito" -->
+    <string name="grupo_refazer_sorteio">Refazer sorteio</string>
+    <string name="grupo_refazer_titulo">Refazer o sorteio de %1$s?</string>
+    <string name="grupo_refazer_corpo_com_revelacoes">Quem já revelou (%1$d de %2$d) perde o que viu: todo mundo volta para pendente e quem tirou quem vai mudar. O grupo volta para a montagem e você sorteia de novo.</string>
+    <string name="grupo_refazer_corpo_ninguem">Ninguém revelou ainda. O grupo volta para a montagem e você sorteia de novo.</string>
+    <string name="grupo_refazer_corpo_concluido">Todo mundo já revelou. Refazendo, cada um vai raspar de novo e quem tirou quem vai mudar.</string>
+    <string name="grupo_refazer_pins">Os PINs criados deixam de valer.</string>
+    <string name="grupo_sorteio_desfeito">Sorteio desfeito. Ajuste a lista se precisar e sorteie de novo.</string>
 </resources>

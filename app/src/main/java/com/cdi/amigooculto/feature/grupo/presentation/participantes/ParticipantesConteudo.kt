@@ -99,6 +99,7 @@ internal fun ColumnScope.ConteudoDoGrupo(estado: ParticipantesUiState, acoes: Pa
     estadoDoStatus.targetState = !montando
     val estadoDoCampo = remember { MutableTransitionState(montando) }
     estadoDoCampo.targetState = montando
+    BannerDoSorteioDesfeito(estado, acoes)
     if (estado.falhaAoSalvar) {
         InlineBanner(
             tom = AmigoBannerTom.Erro,
@@ -111,7 +112,7 @@ internal fun ColumnScope.ConteudoDoGrupo(estado: ParticipantesUiState, acoes: Pa
     // Só entra na coluna enquanto aparece ou anima: um AnimatedVisibility vazio ainda ganharia o espaço entre blocos.
     if (estadoDoStatus.currentState || estadoDoStatus.targetState) {
         AnimatedVisibility(visibleState = estadoDoStatus, enter = entradaDoStatus(), exit = ExitTransition.None) {
-            BlocoDeStatus(estado)
+            BlocoDeStatus(estado, acoes)
         }
     }
     CabecalhoDaLista(estado.total)
@@ -187,7 +188,7 @@ private fun CampoDeParticipante(estado: ParticipantesUiState, acoes: Participant
 }
 
 @Composable
-private fun BlocoDeStatus(estado: ParticipantesUiState) {
+private fun BlocoDeStatus(estado: ParticipantesUiState, acoes: ParticipantesAcoes) {
     val concluido = estado.etapa == EtapaDoGrupo.Concluido
     Surface(
         modifier = Modifier.fillMaxWidth().padding(bottom = AmigoTheme.spacing.s2),
@@ -211,19 +212,27 @@ private fun BlocoDeStatus(estado: ParticipantesUiState) {
                 rotulo = textoDoProgresso(estado.revelaram, estado.total),
                 rotuloDeConclusao = stringResource(R.string.grupo_todos_revelaram),
             )
-            Text(
-                text = stringResource(if (concluido) R.string.grupo_guardar_segredo else R.string.grupo_lista_travada),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = if (concluido) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall,
-            )
-            if (estado.temAlguemComPin) NotaDoRever()
+            if (concluido) {
+                Text(
+                    text = stringResource(R.string.grupo_guardar_segredo),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            // TASK-019: depois do sorteio a lista é só leitura e o texto diz como destravar; vale em Sorteado e Concluído.
+            LinhaComCadeado(stringResource(R.string.grupo_lista_travada))
+            if (estado.temAlguemComPin) LinhaComCadeado(stringResource(R.string.grupo_status_rever))
+            RefazerSorteioTexto(acoes)
         }
     }
 }
 
-/** A linha `lock` do bloco de status com pelo menos um PIN: quem criou PIN pode rever tocando no nome (tela 3). */
+/**
+ * Uma linha `lock` do bloco de status (tela 3): a lista travada com o sorteio e, com pelo menos um PIN, o aviso de que
+ * quem criou PIN pode rever tocando no nome.
+ */
 @Composable
-private fun NotaDoRever() {
+private fun LinhaComCadeado(texto: String) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(AmigoTheme.spacing.s2),
@@ -236,7 +245,7 @@ private fun NotaDoRever() {
             tamanho = AmigoTheme.spacing.s5,
         )
         Text(
-            text = stringResource(R.string.grupo_status_rever),
+            text = texto,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall,
         )

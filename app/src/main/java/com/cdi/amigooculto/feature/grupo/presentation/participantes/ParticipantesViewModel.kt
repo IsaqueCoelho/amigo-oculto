@@ -9,6 +9,7 @@ import com.cdi.amigooculto.feature.grupo.domain.ExcluirGrupo
 import com.cdi.amigooculto.feature.grupo.domain.Grupo
 import com.cdi.amigooculto.feature.grupo.domain.NomeNormalizado
 import com.cdi.amigooculto.feature.grupo.domain.ObservarGrupo
+import com.cdi.amigooculto.feature.grupo.domain.RefazerSorteio
 import com.cdi.amigooculto.feature.grupo.domain.RemoverParticipante
 import com.cdi.amigooculto.feature.grupo.domain.RestaurarParticipante
 import com.cdi.amigooculto.feature.grupo.domain.ResultadoGrupo
@@ -36,6 +37,7 @@ class CasosDeUsoDoGrupo(
     val sortearGrupo: SortearGrupo,
     val verificarViabilidade: VerificarViabilidade,
     val excluirGrupo: ExcluirGrupo,
+    val refazerSorteio: RefazerSorteio,
 )
 
 /**
@@ -112,7 +114,12 @@ class ParticipantesViewModel(private val grupoId: String, private val casos: Cas
             adicionando = false
             when (resultado) {
                 is ResultadoGrupo.Ok -> _estado.update {
-                    it.copy(campo = "", erroDoCampo = null, recemAdicionado = resultado.valor.id)
+                    it.copy(
+                        campo = "",
+                        erroDoCampo = null,
+                        recemAdicionado = resultado.valor.id,
+                        sorteioDesfeito = false,
+                    )
                 }
 
                 is ResultadoGrupo.Erro -> aoFalharAoAdicionar(resultado.erro, texto) { adicionar() }
@@ -236,7 +243,9 @@ class ParticipantesViewModel(private val grupoId: String, private val casos: Cas
 
     /** Confirmou "Sortear agora?": o botão do rodapé mostra "Sorteando…" se passar de 150 ms. */
     fun confirmarSorteio() {
-        _estado.update { it.copy(confirmarSorteio = false, sorteando = true, falhaAoSalvar = false) }
+        _estado.update {
+            it.copy(confirmarSorteio = false, sorteando = true, falhaAoSalvar = false, sorteioDesfeito = false)
+        }
         viewModelScope.launch {
             val resultado = casos.sortearGrupo(grupoId)
             _estado.update { it.copy(sorteando = false) }
@@ -288,6 +297,39 @@ class ParticipantesViewModel(private val grupoId: String, private val casos: Cas
 
     /** A tela já levou a Meus grupos com o aviso. */
     fun apagadoAvisado() = _estado.update { it.copy(grupoApagado = null) }
+
+    // --- refazer o sorteio (TASK-019, tela 11) ---
+
+    /** "Refazer sorteio" do ⋮ ou do Texto do bloco de status: só com o sorteio feito (Sorteado e Concluído). */
+    fun pedirRefazer() = _estado.update { if (it.podeRefazer) it.copy(confirmarRefazer = true) else it }
+
+    fun cancelarRefazer() = _estado.update { it.copy(confirmarRefazer = false) }
+
+    /**
+     * Confirmou "Refazer o sorteio?": o domínio apaga pares, seed, revelações e PINs de uma vez (RN10) e o grupo volta
+     * a Montando; a tela mostra o banner "Sorteio desfeito…", que é só um evento (não se guarda). Uma falha ao gravar
+     * deixa o sorteio como estava e oferece "Tentar de novo".
+     */
+    fun confirmarRefazer() {
+        val atual = _estado.value
+        if (atual.refazendo || atual.carregando || atual.naoEncontrado || atual.etapa == EtapaDoGrupo.Montando) return
+        _estado.update { it.copy(confirmarRefazer = false, refazendo = true, falhaAoSalvar = false) }
+        viewModelScope.launch {
+            val resultado = casos.refazerSorteio(grupoId)
+            _estado.update { it.copy(refazendo = false) }
+            when (resultado) {
+                is ResultadoGrupo.Ok -> _estado.update { it.copy(sorteioDesfeito = true) }
+
+                // `GrupoNaoSorteado`: o grupo já estava em montagem (outra tela o refez); a tela já o mostra assim.
+                is ResultadoGrupo.Erro -> if (resultado.erro == ErroGrupo.FalhaAoSalvar) {
+                    falhouAoSalvar { confirmarRefazer() }
+                }
+            }
+        }
+    }
+
+    /** "Entendi" no banner "Sorteio desfeito…". */
+    fun dispensarSorteioDesfeito() = _estado.update { it.copy(sorteioDesfeito = false) }
 
     // --- falha ao salvar ---
 

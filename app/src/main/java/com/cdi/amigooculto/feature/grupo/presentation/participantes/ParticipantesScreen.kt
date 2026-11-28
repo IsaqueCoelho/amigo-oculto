@@ -89,6 +89,10 @@ fun ParticipantesRoute(
         aoCancelarApagar = viewModel::cancelarApagar,
         aoConfirmarApagar = viewModel::confirmarApagar,
         aoRever = aoRever,
+        aoPedirRefazer = viewModel::pedirRefazer,
+        aoCancelarRefazer = viewModel::cancelarRefazer,
+        aoConfirmarRefazer = viewModel::confirmarRefazer,
+        aoDispensarSorteioDesfeito = viewModel::dispensarSorteioDesfeito,
     )
     ParticipantesScreen(estado = estado, snackbar = snackbar, acoes = acoes, modifier = modifier)
 }
@@ -155,34 +159,41 @@ fun ParticipantesScreen(
         titulo = estado.nomeDoGrupo,
         modifier = modifier,
         aoNavegar = acoes.aoVoltar,
-        acoesDaBarra = { OverflowMenu(itens = itensDoMenuDoGrupo(acoes)) },
+        acoesDaBarra = { OverflowMenu(itens = itensDoMenuDoGrupo(estado, acoes)) },
         rodape = if (estado.etapa == EtapaDoGrupo.Concluido) null else ({ RodapeDoGrupo(estado, snackbar, acoes) }),
     ) {
         ConteudoDoGrupo(estado, acoes)
     }
     DialogosDoSorteio(estado, acoes)
     DialogoDeApagar(estado, acoes)
+    DialogoDeRefazer(estado, acoes)
     estado.edicao?.let { EditarNomeSheet(edicao = it, acoes = acoes) }
 }
 
 /**
- * Os itens do menu ⋮ da app bar, na ordem da spec: "Editar grupo" · "Refazer sorteio" · "Apagar grupo" (em `error`).
- * O "Refazer sorteio" ainda não existe: quem o acrescentar põe o item na lista, entre os dois que já estão.
+ * Os itens do menu ⋮ da app bar, na ordem da spec: "Editar grupo" · "Refazer sorteio" (só Sorteado e Concluído, TASK-019)
+ * · "Apagar grupo" (em `error`).
  */
 @Composable
-private fun itensDoMenuDoGrupo(acoes: ParticipantesAcoes): List<ItemDoMenu> = listOf(
-    ItemDoMenu(
+private fun itensDoMenuDoGrupo(estado: ParticipantesUiState, acoes: ParticipantesAcoes): List<ItemDoMenu> {
+    val editar = ItemDoMenu(
         rotulo = stringResource(R.string.grupo_editar_grupo),
         icone = AmigoIcons.Edit,
         aoClicar = acoes.aoEditarGrupo,
-    ),
-    ItemDoMenu(
+    )
+    val refazer = ItemDoMenu(
+        rotulo = stringResource(R.string.grupo_refazer_sorteio),
+        icone = AmigoIcons.RestartAlt,
+        aoClicar = acoes.aoPedirRefazer,
+    )
+    val apagar = ItemDoMenu(
         rotulo = stringResource(R.string.grupo_apagar_menu),
         icone = AmigoIcons.Delete,
         aoClicar = acoes.aoPedirApagar,
         destrutivo = true,
-    ),
-)
+    )
+    return if (estado.etapa == EtapaDoGrupo.Montando) listOf(editar, apagar) else listOf(editar, refazer, apagar)
+}
 
 /**
  * "Apagar o grupo Família 2026?" (tela 12, destrutivo): o corpo diz o que some e que não dá para desfazer, e, se o
@@ -235,7 +246,7 @@ private fun RodapeDoGrupo(estado: ParticipantesUiState, snackbar: AmigoSnackbarS
 private fun DialogosDoSorteio(estado: ParticipantesUiState, acoes: ParticipantesAcoes) {
     if (estado.confirmarSorteio) {
         val corpo = textoDoSorteio(estado.total) + " " +
-            stringResource(R.string.grupo_sortear_corpo_w1)
+            stringResource(R.string.grupo_sortear_corpo_refazer)
         AmigoDialog(
             titulo = stringResource(R.string.grupo_sortear_titulo),
             corpo = corpo,

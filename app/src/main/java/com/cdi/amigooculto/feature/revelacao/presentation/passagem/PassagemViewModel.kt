@@ -55,8 +55,11 @@ class PassagemViewModel(private val grupoId: String, private val casos: CasosDaP
 
     private fun aplicar(grupo: Grupo?, jaRevelou: String?) {
         when (val etapa = casos.obterPassagem(grupo)) {
-            EtapaDaPassagem.Indisponivel ->
+            EtapaDaPassagem.Indisponivel -> {
+                // Grupo refeito (RN10) ou sumido: a Passagem velha, com o "N de M" e o nome antigos, não volta à tela.
+                passagemExibida = null
                 _estado.update { it.copy(carregando = false, passagem = null, destino = DestinoDaPassagem.Grupo) }
+            }
 
             is EtapaDaPassagem.Concluida ->
                 _estado.update { it.copy(carregando = false, passagem = null, destino = DestinoDaPassagem.Fim) }

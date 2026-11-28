@@ -36,13 +36,20 @@ import com.cdi.amigooculto.feature.grupo.domain.Troca
 
 /**
  * Liga o [FimViewModel] à tela. "Concluir" e Voltar fazem a mesma coisa: [aoConcluir] (o app leva a Meus grupos com a
- * pilha limpa). Se o grupo deixou de existir, também.
+ * pilha limpa). Se o grupo deixou de existir, também. Se o sorteio foi refeito, esta é uma rota velha: [aoVoltarAoGrupo].
  */
 @Composable
-fun FimRoute(viewModel: FimViewModel, aoConcluir: () -> Unit, modifier: Modifier = Modifier) {
+fun FimRoute(
+    viewModel: FimViewModel,
+    aoConcluir: () -> Unit,
+    aoVoltarAoGrupo: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val concluir by rememberUpdatedState(aoConcluir)
+    val voltarAoGrupo by rememberUpdatedState(aoVoltarAoGrupo)
     LaunchedEffect(estado.naoEncontrado) { if (estado.naoEncontrado) concluir() }
+    LaunchedEffect(estado.sorteioRefeito) { if (estado.sorteioRefeito) voltarAoGrupo() }
     BackHandler(onBack = aoConcluir)
     FimScreen(estado = estado, aoConcluir = aoConcluir, modifier = modifier)
 }
@@ -53,7 +60,7 @@ fun FimRoute(viewModel: FimViewModel, aoConcluir: () -> Unit, modifier: Modifier
  */
 @Composable
 fun FimScreen(estado: FimUiState, aoConcluir: () -> Unit, modifier: Modifier = Modifier) {
-    if (estado.carregando || estado.naoEncontrado) {
+    if (estado.carregando || estado.naoEncontrado || estado.sorteioRefeito) {
         Box(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface))
         return
     }
