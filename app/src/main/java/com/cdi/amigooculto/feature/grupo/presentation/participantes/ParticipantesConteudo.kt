@@ -219,7 +219,7 @@ private fun BlocoDeStatus(estado: ParticipantesUiState, acoes: ParticipantesAcoe
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
-            // TASK-019: depois do sorteio a lista é só leitura e o texto diz como destravar; vale em Sorteado e Concluído.
+            // TASK-019: depois do sorteio a lista é só leitura e o texto diz como destravar (Sorteado e Concluído).
             LinhaComCadeado(stringResource(R.string.grupo_lista_travada))
             if (estado.temAlguemComPin) LinhaComCadeado(stringResource(R.string.grupo_status_rever))
             RefazerSorteioTexto(acoes)
