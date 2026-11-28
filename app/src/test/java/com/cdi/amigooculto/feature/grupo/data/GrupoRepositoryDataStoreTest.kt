@@ -7,10 +7,10 @@ import com.cdi.amigooculto.domain.SorteadorProvider
 import com.cdi.amigooculto.feature.grupo.domain.Alteracao
 import com.cdi.amigooculto.feature.grupo.domain.ErroGrupo
 import com.cdi.amigooculto.feature.grupo.domain.ExcluirGrupo
+import com.cdi.amigooculto.feature.grupo.domain.GeradorDeSeedFixo
 import com.cdi.amigooculto.feature.grupo.domain.Grupo
 import com.cdi.amigooculto.feature.grupo.domain.GrupoCompleto
 import com.cdi.amigooculto.feature.grupo.domain.GrupoRepositoryFalso
-import com.cdi.amigooculto.feature.grupo.domain.GeradorDeSeedFixo
 import com.cdi.amigooculto.feature.grupo.domain.MarcaMonotonica
 import com.cdi.amigooculto.feature.grupo.domain.RefazerSorteio
 import com.cdi.amigooculto.feature.grupo.domain.RelogioFalso
@@ -491,7 +491,7 @@ class GrupoRepositoryDataStoreTest {
 
     // Refazer o sorteio com o arquivo de verdade (TASK-019, E4: T13, T17, RN9, RN10)
 
-    /** O que só existe por causa do sorteio: a seed, os pares, as revelações, o PIN, as tentativas e a vez interrompida. */
+    /** O que só existe por causa do sorteio: seed, pares, revelações, PIN, tentativas e a vez interrompida. */
     private val rastrosDoSorteio = listOf(
         Sentinelas.SEED.toString(),
         Sentinelas.hashEmBase64,
@@ -511,8 +511,9 @@ class GrupoRepositoryDataStoreTest {
     }
 
     /**
-     * T13, T17, RN10: "Refazer sorteio" pelo caso de uso, com um `SorteioSelado` que já traz credenciais, tentativas e a
-     * vez interrompida montadas aqui: depois, o arquivo não tem a seed, os pares, os revelados, o Base64 do hash e do sal
+     * T13, T17, RN10: "Refazer sorteio" pelo caso de uso, com um `SorteioSelado` que já traz credenciais, tentativas
+     * e a vez interrompida montadas aqui: depois, o arquivo não tem a seed, os pares, os revelados, o Base64 do hash e
+     * do sal
      * nem as chaves `pins`, `tentativas` e `vezEmAndamento`; o grupo, a lista e a troca ficam.
      */
     @Test
@@ -533,7 +534,14 @@ class GrupoRepositoryDataStoreTest {
             assertFalse("«$rastro» em UTF-16", bytes.indexOf(rastro.toByteArray(Charsets.UTF_16LE)) >= 0)
         }
         // O que não é do sorteio fica: o grupo, a lista, as duplas e a troca.
-        for (fica in listOf(Sentinelas.NOME_SECRETO, "Ana", "Beto", Sentinelas.LOCAL_DA_TROCA, Sentinelas.DATA_DA_TROCA)) {
+        val queFica = listOf(
+            Sentinelas.NOME_SECRETO,
+            "Ana",
+            "Beto",
+            Sentinelas.LOCAL_DA_TROCA,
+            Sentinelas.DATA_DA_TROCA,
+        )
+        for (fica in queFica) {
             assertTrue("«$fica» devia ter ficado", texto.contains(fica))
         }
         assertEquals(Situacao.Montando, repositorio.observar(Sentinelas.ID_DO_GRUPO).first()!!.situacao)

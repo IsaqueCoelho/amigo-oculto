@@ -311,8 +311,7 @@ class ParticipantesViewModel(private val grupoId: String, private val casos: Cas
      * deixa o sorteio como estava e oferece "Tentar de novo".
      */
     fun confirmarRefazer() {
-        val atual = _estado.value
-        if (atual.refazendo || atual.carregando || atual.naoEncontrado || atual.etapa == EtapaDoGrupo.Montando) return
+        if (!_estado.value.podeRefazer) return
         _estado.update { it.copy(confirmarRefazer = false, refazendo = true, falhaAoSalvar = false) }
         viewModelScope.launch {
             val resultado = casos.refazerSorteio(grupoId)

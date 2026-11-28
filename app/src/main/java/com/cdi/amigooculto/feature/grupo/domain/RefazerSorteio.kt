@@ -18,10 +18,9 @@ class RefazerSorteio(private val repositorio: GrupoRepository, private val relog
     }
 }
 
-/** O grupo sem sorteio nenhum (ADR-13: o `SorteioSelado` leva tudo que é do sorteio), ou a recusa se ainda não havia. */
-internal fun GrupoCompleto.refazerSorteio(agora: Long): Alteracao<Unit> =
-    if (sorteio == null) {
-        Recusar(ErroGrupo.GrupoNaoSorteado)
-    } else {
-        Aplicar(copy(sorteio = null, atualizadoEm = agora), Unit)
-    }
+/** O grupo sem sorteio nenhum (ADR-13: o `SorteioSelado` leva tudo que é do sorteio), ou a recusa se não havia. */
+internal fun GrupoCompleto.refazerSorteio(agora: Long): Alteracao<Unit> = if (sorteio == null) {
+    Recusar(ErroGrupo.GrupoNaoSorteado)
+} else {
+    Aplicar(copy(sorteio = null, atualizadoEm = agora), Unit)
+}

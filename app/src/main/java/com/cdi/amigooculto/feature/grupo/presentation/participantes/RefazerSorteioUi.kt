@@ -14,8 +14,9 @@ import com.cdi.amigooculto.core.designsystem.componentes.AmigoIcons
 import com.cdi.amigooculto.core.designsystem.componentes.InlineBanner
 
 /*
- * "Refazer o sorteio" na tela Grupo (TASK-019, tela 11 e tela 3): o diálogo destrutivo, o banner que avisa que o sorteio
- * foi desfeito e o Texto "Refazer sorteio" do bloco de status. Nenhum texto daqui fala de par, seed ou nome sorteado.
+ * "Refazer o sorteio" na tela Grupo (TASK-019, tela 11 e tela 3): o diálogo destrutivo, o banner que avisa que o
+ * sorteio foi desfeito e o Texto "Refazer sorteio" do bloco de status. Nenhum texto daqui fala de par, seed ou nome
+ * sorteado.
  */
 
 /**

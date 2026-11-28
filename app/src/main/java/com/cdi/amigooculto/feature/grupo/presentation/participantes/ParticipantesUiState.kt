@@ -110,7 +110,7 @@ data class ParticipantesUiState(
 
     val limiteAtingido: Boolean get() = total >= LIMITE_DE_PARTICIPANTES
 
-    /** O grupo ainda não chegou, sumiu ou está sendo sorteado, refeito ou apagado: nada de abrir o "Apagar o grupo?". */
+    /** O grupo ainda não chegou, sumiu ou está sendo sorteado, refeito ou apagado: nada de abrir os diálogos. */
     val ocupado: Boolean get() = carregando || naoEncontrado || apagando || sorteando || refazendo
 
     /** "Refazer sorteio" só existe com o sorteio feito (Sorteado e Concluído) e o grupo parado. */

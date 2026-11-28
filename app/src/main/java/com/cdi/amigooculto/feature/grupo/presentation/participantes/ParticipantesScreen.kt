@@ -171,8 +171,8 @@ fun ParticipantesScreen(
 }
 
 /**
- * Os itens do menu ⋮ da app bar, na ordem da spec: "Editar grupo" · "Refazer sorteio" (só Sorteado e Concluído, TASK-019)
- * · "Apagar grupo" (em `error`).
+ * Os itens do menu ⋮ da app bar, na ordem da spec: "Editar grupo" · "Refazer sorteio" (só Sorteado e Concluído,
+ * TASK-019) · "Apagar grupo" (em `error`).
  */
 @Composable
 private fun itensDoMenuDoGrupo(estado: ParticipantesUiState, acoes: ParticipantesAcoes): List<ItemDoMenu> {

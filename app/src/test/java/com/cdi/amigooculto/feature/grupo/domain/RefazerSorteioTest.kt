@@ -12,8 +12,9 @@ import org.junit.Test
 import java.time.LocalDate
 
 /**
- * TASK-019, E4 (T13, T17, RN9, RN10, D3, D8): refazer o sorteio volta o grupo à montagem numa só `alterar`, apaga pares,
- * seed, revelações, PINs e tentativas, mantém a lista, as duplas e a troca, e deixa o próximo "Sortear" usar seed nova.
+ * TASK-019, E4 (T13, T17, RN9, RN10, D3, D8): refazer o sorteio volta o grupo à montagem numa só `alterar`, apaga
+ * pares, seed, revelações, PINs e tentativas, mantém a lista, as duplas e a troca, e deixa o próximo "Sortear" usar
+ * seed nova.
  */
 class RefazerSorteioTest {
     private val lista = participantes("Ana", "Beto", "Carla Souza", "Davi", "Eva", "Fábio")
