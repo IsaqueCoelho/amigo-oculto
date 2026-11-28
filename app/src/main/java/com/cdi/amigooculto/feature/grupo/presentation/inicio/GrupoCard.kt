@@ -29,13 +29,15 @@ import com.cdi.amigooculto.core.designsystem.componentes.ProgressCount
 import com.cdi.amigooculto.core.designsystem.componentes.StatusChip
 import com.cdi.amigooculto.core.designsystem.componentes.anelDeFoco
 import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
+import com.cdi.amigooculto.core.ui.FormatosPtBr
 import com.cdi.amigooculto.feature.grupo.presentation.textoDePessoas
 import com.cdi.amigooculto.feature.grupo.presentation.textoDoProgresso
 
 /**
  * Cartão do grupo (DS §5.3, feature `grupo`): `surface-container`, raio `lg`, padding 20, borda de 1 dp só no claro,
  * faixa da orla no topo, nome em `headlineSmall` (até 2 linhas), chips de contagem e status e, com o grupo sorteado,
- * o `ProgressCount`. É um alvo só, com a descrição "Família 2026, 7 pessoas, sorteado, 2 de 6 revelaram". Não mostra
+ * o `ProgressCount` e, se combinada, a linha da troca (data e local). É um alvo só, com a descrição "Família 2026, 7
+ * pessoas, sorteado, 2 de 7 revelaram, troca sábado 20 de dezembro". Não mostra
  * par nenhum, em nenhum estado.
  */
 @Composable
@@ -74,10 +76,27 @@ internal fun GrupoCard(grupo: GrupoResumo, aoClicar: () -> Unit, modifier: Modif
                         rotuloDeConclusao = stringResource(R.string.grupo_todos_revelaram),
                     )
                 }
+                textoDaTroca(grupo)?.let { linha ->
+                    Text(
+                        text = linha,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = GrupoCardDefaults.LINHAS_DA_TROCA,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
             }
         }
     }
 }
+
+/** A linha da troca do cartão, "Sáb., 20 de dez. · Casa da vó": só o que foi combinado; o valor fica no Grupo. */
+private fun textoDaTroca(grupo: GrupoResumo): String? =
+    listOfNotNull(grupo.dataDaTroca?.let { FormatosPtBr.dataCurta(it) }, grupo.localDaTroca)
+        .takeIf { it.isNotEmpty() }
+        ?.joinToString(SEPARADOR_DA_TROCA)
+
+private const val SEPARADOR_DA_TROCA = " · "
 
 @Composable
 private fun FaixaDaOrla() {
@@ -128,5 +147,11 @@ private fun descricaoDoCartao(grupo: GrupoResumo): String {
 
         SituacaoDoCartao.Concluido -> partes += stringResource(R.string.grupo_status_concluido).lowercase()
     }
+    // A spec lê a data sem a vírgula do dia da semana: "troca sábado 20 de dezembro".
+    val troca = listOfNotNull(
+        grupo.dataDaTroca?.let { FormatosPtBr.dataLongaParaFala(it).replace(",", "") },
+        grupo.localDaTroca,
+    )
+    if (troca.isNotEmpty()) partes += stringResource(R.string.grupo_cartao_troca, troca.joinToString(", "))
     return partes.joinToString(", ")
 }

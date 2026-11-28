@@ -98,7 +98,7 @@ internal fun ColumnScope.ConteudoDoGrupo(estado: ParticipantesUiState, acoes: Pa
     estadoDoStatus.targetState = !montando
     val estadoDoCampo = remember { MutableTransitionState(montando) }
     estadoDoCampo.targetState = montando
-    if (montando && estado.falhaAoSalvar) {
+    if (estado.falhaAoSalvar) {
         InlineBanner(
             tom = AmigoBannerTom.Erro,
             texto = stringResource(R.string.grupo_banner_falha_ao_salvar),

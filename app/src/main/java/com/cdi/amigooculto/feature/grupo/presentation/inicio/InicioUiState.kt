@@ -2,24 +2,14 @@ package com.cdi.amigooculto.feature.grupo.presentation.inicio
 
 import androidx.compose.runtime.Immutable
 
-/** A situação do grupo como a tela a mostra (chip de status do cartão). */
-enum class SituacaoDoCartao { Montando, Sorteado, Concluido }
-
 /**
- * O que o cartão de "Meus grupos" mostra de um grupo: nome, contagem, situação e "N de M". Nunca um par (ADR-4): o
- * modelo de leitura `Grupo` já não tem pares, e este resumo só guarda números.
+ * Para onde a abertura do app leva (S9): a etapa do grupo mais recente. Quem a decide é o `Inicio`, que não tem UI e
+ * sai da pilha logo depois; "Meus grupos" é a raiz que sobra embaixo de tudo.
  */
-@Immutable
-data class GrupoResumo(
-    val id: String,
-    val nome: String,
-    val pessoas: Int,
-    val situacao: SituacaoDoCartao,
-    val revelaram: Int,
-)
-
-/** Para onde a abertura do app leva quando há um grupo em andamento (S9). `Meus grupos` é a própria tela. */
 sealed interface AberturaDoApp {
+    /** Nenhum grupo ou o mais recente já terminou: fica em Meus grupos. */
+    data object MeusGrupos : AberturaDoApp
+
     /** Abre a montagem do grupo [grupoId]: pilha Meus grupos › Grupo. */
     data class Grupo(val grupoId: String) : AberturaDoApp
 
@@ -28,19 +18,11 @@ sealed interface AberturaDoApp {
 }
 
 /**
- * O estado de "Meus grupos". [carregando] vale até o documento chegar: nenhum quadro da tela aparece antes disso (o
- * splash cobre). [abrir] e [novoGrupo] são eventos de uma vez: a tela os consome e avisa o ViewModel.
+ * O estado da abertura. [abrir] é nulo até o documento chegar e a etapa ser decidida: nenhum quadro aparece antes disso
+ * (o splash cobre). Depois é um evento de uma vez, que a tela consome e avisa o ViewModel.
  */
 @Immutable
-data class InicioUiState(
-    val carregando: Boolean = true,
-    val grupos: List<GrupoResumo> = emptyList(),
-    val abrir: AberturaDoApp? = null,
-    val confirmarComecarOutro: Boolean = false,
-    val apagando: Boolean = false,
-    val falhaAoApagar: Boolean = false,
-    val novoGrupo: Boolean = false,
-) {
-    /** Primeira vez (nenhum grupo; documento corrompido também chega aqui). */
-    val primeiraVez: Boolean get() = !carregando && grupos.isEmpty()
+data class InicioUiState(val abrir: AberturaDoApp? = null) {
+    /** Ainda não se sabe para onde ir. */
+    val carregando: Boolean get() = abrir == null
 }

@@ -5,8 +5,13 @@ import kotlinx.serialization.Serializable
 /** Rotas da feature grupo (ADR-8). Só ids: nenhum dado do grupo, e nunca segredo, viaja na rota. */
 @Serializable
 sealed interface GrupoRotas {
+    /** A abertura (S9): sem UI, decide a etapa do grupo mais recente e leva a ela. Sai da pilha ao decidir. */
     @Serializable
     data object Inicio : GrupoRotas
+
+    /** "Meus grupos" (tela 1): a lista dos grupos guardados e a raiz da pilha. Sem argumento (ADR-8). */
+    @Serializable
+    data object ListaGrupos : GrupoRotas
 
     @Serializable
     data object NovoGrupo : GrupoRotas

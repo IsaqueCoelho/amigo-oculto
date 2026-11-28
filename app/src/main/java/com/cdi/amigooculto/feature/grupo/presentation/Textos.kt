@@ -34,3 +34,9 @@ internal fun textoDoProgresso(revelaram: Int, total: Int): String =
 @ReadOnlyComposable
 internal fun textoDoSorteio(total: Int): String =
     LocalResources.current.plural(R.plurals.grupo_sortear_corpo, total, total)
+
+/** "Ainda tem 1 pessoa sem revelar." · "Ainda tem 4 pessoas sem revelar." (o aviso do "Apagar grupo"). */
+@Composable
+@ReadOnlyComposable
+internal fun textoDePendentes(quantidade: Int): String =
+    LocalResources.current.plural(R.plurals.grupo_apagar_pendentes, quantidade, quantidade)

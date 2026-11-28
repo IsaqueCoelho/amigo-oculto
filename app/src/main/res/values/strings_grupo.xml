@@ -32,12 +32,19 @@
     <string name="grupo_inicio_criar">Criar grupo</string>
     <string name="grupo_inicio_privacidade">Sem conta e sem internet: tudo fica só neste aparelho.</string>
     <string name="grupo_inicio_titulo">Meus grupos</string>
-    <string name="grupo_inicio_comecar_outro">Começar outro grupo</string>
+    <string name="grupo_inicio_novo">Novo grupo</string>
+    <string name="grupo_apagado">%1$s foi apagado.</string>
+    <string name="grupo_cartao_troca">troca %1$s</string>
 
-    <!-- Tela 12 · Começar outro grupo (W1) -->
-    <string name="grupo_outro_titulo">Começar outro grupo?</string>
-    <string name="grupo_outro_corpo">%1$s vai ser apagado deste aparelho, com os nomes e o sorteio. Não dá para desfazer.</string>
-    <string name="grupo_outro_confirmar">Apagar e começar</string>
+    <!-- Tela 12 · Apagar o grupo? (W2, TASK-018) -->
+    <string name="grupo_apagar_menu">Apagar grupo</string>
+    <string name="grupo_apagar_titulo">Apagar o grupo %1$s?</string>
+    <string name="grupo_apagar_corpo">Os nomes, as duplas, a troca, o sorteio e os PINs somem deste aparelho. Não dá para desfazer.</string>
+    <plurals name="grupo_apagar_pendentes">
+        <item quantity="one">Ainda tem %d pessoa sem revelar.</item>
+        <item quantity="other">Ainda tem %d pessoas sem revelar.</item>
+    </plurals>
+    <string name="grupo_apagar_confirmar">Apagar grupo</string>
 
     <!-- Tela 2 · Novo grupo (W1) -->
     <string name="grupo_novo_titulo">Novo grupo</string>

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.cdi.amigooculto.feature.grupo.domain.AdicionarParticipante
 import com.cdi.amigooculto.feature.grupo.domain.EditarParticipante
 import com.cdi.amigooculto.feature.grupo.domain.ErroGrupo
+import com.cdi.amigooculto.feature.grupo.domain.ExcluirGrupo
 import com.cdi.amigooculto.feature.grupo.domain.Grupo
 import com.cdi.amigooculto.feature.grupo.domain.NomeNormalizado
 import com.cdi.amigooculto.feature.grupo.domain.ObservarGrupo
@@ -34,6 +35,7 @@ class CasosDeUsoDoGrupo(
     val restaurarParticipante: RestaurarParticipante,
     val sortearGrupo: SortearGrupo,
     val verificarViabilidade: VerificarViabilidade,
+    val excluirGrupo: ExcluirGrupo,
 )
 
 /**
@@ -50,6 +52,9 @@ class ParticipantesViewModel(private val grupoId: String, private val casos: Cas
     private var adicionando = false
     private var serial = 0
 
+    /** O grupo está sendo apagado por aqui: o documento deixar de tê-lo não é "grupo não encontrado". */
+    private var excluindo = false
+
     init {
         viewModelScope.launch {
             casos.observarGrupo(grupoId).collect { grupo ->
@@ -59,7 +64,7 @@ class ParticipantesViewModel(private val grupoId: String, private val casos: Cas
     }
 
     private fun ParticipantesUiState.comOGrupo(grupo: Grupo?): ParticipantesUiState {
-        if (grupo == null) return copy(carregando = false, naoEncontrado = true)
+        if (grupo == null) return if (excluindo) this else copy(carregando = false, naoEncontrado = true)
         val etapa = when (grupo.situacao) {
             Situacao.Montando -> EtapaDoGrupo.Montando
             is Situacao.Sorteado -> EtapaDoGrupo.Sorteado
@@ -246,6 +251,40 @@ class ParticipantesViewModel(private val grupoId: String, private val casos: Cas
 
     /** A tela já abriu a passagem do sorteio. */
     fun passagemAberta() = _estado.update { it.copy(abrirPassagem = false) }
+
+    // --- apagar o grupo (TASK-018, tela 12) ---
+
+    fun pedirApagar() = _estado.update {
+        if (it.carregando || it.naoEncontrado || it.apagando || it.sorteando) it else it.copy(confirmarApagar = true)
+    }
+
+    fun cancelarApagar() = _estado.update { it.copy(confirmarApagar = false) }
+
+    /**
+     * Confirmou "Apagar o grupo?": apaga o grupo, os pares, a seed e os PINs de verdade (RN11) e, dando certo, pede a
+     * volta a Meus grupos com o nome para o aviso. Sem "Desfazer". Uma falha ao gravar deixa o grupo como estava e
+     * oferece "Tentar de novo".
+     */
+    fun confirmarApagar() {
+        val atual = _estado.value
+        if (atual.apagando || atual.carregando || atual.naoEncontrado) return
+        excluindo = true
+        _estado.update { it.copy(confirmarApagar = false, apagando = true, falhaAoSalvar = false) }
+        viewModelScope.launch {
+            when (val resultado = casos.excluirGrupo(grupoId)) {
+                is ResultadoGrupo.Ok -> _estado.update { it.copy(apagando = false, grupoApagado = atual.nomeDoGrupo) }
+
+                is ResultadoGrupo.Erro -> {
+                    excluindo = false
+                    _estado.update { it.copy(apagando = false) }
+                    if (resultado.erro == ErroGrupo.FalhaAoSalvar) falhouAoSalvar { confirmarApagar() }
+                }
+            }
+        }
+    }
+
+    /** A tela já levou a Meus grupos com o aviso. */
+    fun apagadoAvisado() = _estado.update { it.copy(grupoApagado = null) }
 
     // --- falha ao salvar ---
 

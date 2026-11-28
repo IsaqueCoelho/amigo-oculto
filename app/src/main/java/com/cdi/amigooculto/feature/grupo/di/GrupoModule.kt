@@ -1,7 +1,7 @@
 package com.cdi.amigooculto.feature.grupo.di
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.cdi.amigooculto.core.storage.FabricaDeDocumentStore
@@ -30,6 +30,7 @@ import com.cdi.amigooculto.feature.grupo.domain.RestaurarParticipante
 import com.cdi.amigooculto.feature.grupo.domain.SortearGrupo
 import com.cdi.amigooculto.feature.grupo.domain.VerificarViabilidade
 import com.cdi.amigooculto.feature.grupo.presentation.inicio.InicioViewModel
+import com.cdi.amigooculto.feature.grupo.presentation.inicio.ListaGruposViewModel
 import com.cdi.amigooculto.feature.grupo.presentation.novogrupo.CasosDoFormularioDoGrupo
 import com.cdi.amigooculto.feature.grupo.presentation.novogrupo.NovoGrupoViewModel
 import com.cdi.amigooculto.feature.grupo.presentation.participantes.CasosDeUsoDoGrupo
@@ -70,9 +71,17 @@ class GrupoModule(
     val marcarDupla = MarcarDupla(repositorio, relogio)
     val desmarcarDupla = DesmarcarDupla(repositorio, relogio)
 
-    /** "Meus grupos" e a abertura: o `SavedStateHandle` guarda só que a etapa da abertura já foi decidida. */
+    /** A abertura (S9): só decide a etapa do grupo mais recente; "Meus grupos" é a `fabricaDaListaDeGrupos`. */
     fun fabricaDoInicio(): ViewModelProvider.Factory = viewModelFactory {
-        initializer { InicioViewModel(createSavedStateHandle(), observarGrupos, obterEtapaInicial, excluirGrupo) }
+        initializer { InicioViewModel(observarGrupos, obterEtapaInicial) }
+    }
+
+    /**
+     * "Meus grupos": [estadoDaEntrada] é o `SavedStateHandle` da entrada dele na pilha, onde o Grupo deixa o aviso do
+     * grupo apagado (só o nome).
+     */
+    fun fabricaDaListaDeGrupos(estadoDaEntrada: SavedStateHandle): ViewModelProvider.Factory = viewModelFactory {
+        initializer { ListaGruposViewModel(estadoDaEntrada, observarGrupos) }
     }
 
     fun fabricaDoNovoGrupo(): ViewModelProvider.Factory = viewModelFactory {
@@ -99,6 +108,7 @@ class GrupoModule(
                     restaurarParticipante = restaurarParticipante,
                     sortearGrupo = sortearGrupo,
                     verificarViabilidade = verificarViabilidade,
+                    excluirGrupo = excluirGrupo,
                 ),
             )
         }

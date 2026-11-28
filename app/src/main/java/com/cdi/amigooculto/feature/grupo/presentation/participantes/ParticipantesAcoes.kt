@@ -3,7 +3,8 @@ package com.cdi.amigooculto.feature.grupo.presentation.participantes
 /**
  * Tudo o que a tela Grupo pode pedir. As ações de dados vão ao [ParticipantesViewModel]; [aoVoltar] e
  * [aoAbrirPassagem] são navegação (o grafo e o `AppNavHost` as traduzem em rota). [aoAbrirRestricoes] abre "Quem não se
- * tira" (a linha da tela); [aoAjustarRestricoes] é o "Ajustar restrições" do diálogo "Não deu para sortear".
+ * tira" (a linha da tela); [aoAjustarRestricoes] é o "Ajustar restrições" do diálogo "Não deu para sortear". Apagar o
+ * grupo é pelo ⋮: pedir abre o diálogo "Apagar o grupo?", cancelar o fecha e confirmar apaga de verdade (RN11).
  */
 @Suppress("LongParameterList") // TASK-013: uma ação por botão da tela; o agrupamento seria só indireção.
 class ParticipantesAcoes(
@@ -24,4 +25,7 @@ class ParticipantesAcoes(
     val aoCancelarEdicao: () -> Unit,
     val aoAbrirRestricoes: () -> Unit,
     val aoAjustarRestricoes: () -> Unit,
+    val aoPedirApagar: () -> Unit,
+    val aoCancelarApagar: () -> Unit,
+    val aoConfirmarApagar: () -> Unit,
 )
