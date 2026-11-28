@@ -199,6 +199,21 @@ class ReverViewModelTest {
     }
 
     @Test
+    fun mensagem_de_pin_errado_igual_para_qualquer_pin() {
+        // O PIN de outra pessoa do grupo, um quase certo e um qualquer: a resposta é a mesma, sem pista de proximidade.
+        val respostas = listOf(ERRADO, "2469", "8642").map { digitado ->
+            interno.substituir(grupoComPins())
+            val vm = criar()
+            val campo = vm.digitar(digitado)
+            val estado = vm.digitando()
+            assertEquals("o campo limpa a cada erro", "", campo.text.toString())
+            estado.aviso to estado.tremor
+        }
+
+        assertEquals(setOf(AvisoDoRever.Errado(2) to 1), respostas.toSet())
+    }
+
+    @Test
     fun o_terceiro_erro_bloqueia_30s_com_contagem_a_cada_segundo_e_depois_pode_tentar_de_novo() {
         val vm = criar()
         vm.digitar(ERRADO)
