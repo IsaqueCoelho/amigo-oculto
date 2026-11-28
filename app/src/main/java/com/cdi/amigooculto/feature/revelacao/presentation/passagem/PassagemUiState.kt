@@ -8,7 +8,7 @@ enum class DestinoDaPassagem {
     /** N = M: a rodada acabou, o destino é o Fim. */
     Fim,
 
-    /** O grupo não existe (mais) ou não foi sorteado: volta ao Grupo. */
+    /** O grupo não existe (mais), não foi sorteado ou teve o sorteio refeito (RN10): volta ao Grupo. */
     Grupo,
 }
 

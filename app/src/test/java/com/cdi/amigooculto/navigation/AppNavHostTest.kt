@@ -15,6 +15,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -36,6 +37,7 @@ import com.cdi.amigooculto.domain.Participante
 import com.cdi.amigooculto.domain.Restricao
 import com.cdi.amigooculto.domain.ResultadoSorteio
 import com.cdi.amigooculto.feature.grupo.domain.MarcaMonotonica
+import com.cdi.amigooculto.feature.grupo.domain.Situacao
 import com.cdi.amigooculto.feature.grupo.domain.SorteadorFalso
 import com.cdi.amigooculto.feature.grupo.domain.grupoCompleto
 import com.cdi.amigooculto.feature.grupo.domain.participantes
@@ -615,6 +617,111 @@ class AppNavHostTest {
         assertTexto(R.string.grupo_inicio_criar)
         compose.onNodeWithText(texto(R.string.grupo_apagado, "Família 2026")).assertIsDisplayed()
         assertTrue(gruposGuardados(container).isEmpty())
+    }
+
+    // --- TASK-019: refazer o sorteio (tela 11) e as rotas velhas de um grupo refeito ---
+
+    /** Abre o ⋮, escolhe "Refazer sorteio" (o item do menu, não o Texto do bloco de status) e confirma o diálogo. */
+    private fun refazerPeloMenu() {
+        compose.onNodeWithContentDescription(texto(R.string.ds_mais_opcoes)).performClick()
+        compose.onNode(hasText(texto(R.string.grupo_refazer_sorteio)) and hasAnyAncestor(isPopup())).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(texto(R.string.grupo_refazer_titulo, "Família 2026")).assertIsDisplayed()
+        confirmarNoDialogo(R.string.grupo_refazer_sorteio)
+    }
+
+    private fun esperarAPilha(vararg destinos: String) {
+        compose.waitUntil(ESPERA_MS) {
+            shadowOf(Looper.getMainLooper()).idle()
+            pilha() == destinos.toList()
+        }
+        compose.waitForIdle()
+    }
+
+    private fun idDoGrupoAberto(): String = navController.getBackStackEntry<GrupoRotas.Participantes>()
+        .toRoute<GrupoRotas.Participantes>().grupoId
+
+    @Test
+    fun refazer_pelo_menu_volta_a_montando_com_o_banner_destrava_a_lista_e_o_sorteio_seguinte_comeca_em_0_de_n() {
+        val container = containerDeTeste()
+        abrir(container)
+        criarOGrupo()
+        adicionar("Ana", "Beto", "Carla Souza")
+        sortearConfirmando()
+        revelarComo("Ana")
+        voltar() // Passagem → Grupo (Sorteado, 1 de 3)
+        assertTexto(R.string.grupo_lista_travada)
+
+        refazerPeloMenu()
+
+        assertEquals(listOf("ListaGrupos", "Participantes"), pilha())
+        assertTexto(R.string.grupo_sorteio_desfeito)
+        assertTexto(R.string.grupo_sortear)
+        assertTrue("a lista voltou a poder mudar", semTexto(R.string.grupo_lista_travada))
+        val semSorteio = runBlocking { container.grupo.repositorio.observar(idDoGrupoAberto()).first() }
+        assertEquals(Situacao.Montando, semSorteio?.situacao)
+
+        adicionar("Davi")
+        assertTrue("mexer na lista tira o banner", semTexto(R.string.grupo_sorteio_desfeito))
+        sortearConfirmando()
+
+        assertEquals(listOf("ListaGrupos", "Participantes", "Passagem"), pilha())
+        compose.onNodeWithText("0 de 4 revelaram").assertIsDisplayed()
+    }
+
+    @Test
+    fun o_texto_refazer_sorteio_do_bloco_pede_o_dialogo_com_o_numero_de_revelacoes_e_cancelar_nao_muda_nada() {
+        val container = containerComGrupo("pendentes")
+        abrir(container)
+        voltar() // a abertura cai na Passagem; o Grupo está logo abaixo
+        assertTexto(R.string.grupo_lista_travada)
+
+        clicar(R.string.grupo_refazer_sorteio)
+
+        compose.onNodeWithText(texto(R.string.grupo_refazer_titulo, "Família 2026")).assertIsDisplayed()
+        compose.onNodeWithText(texto(R.string.grupo_refazer_corpo_com_revelacoes, 1, 3)).assertIsDisplayed()
+        confirmarNoDialogo(R.string.grupo_acao_cancelar)
+
+        assertTexto(R.string.grupo_lista_travada)
+        assertTrue(semTexto(R.string.grupo_sorteio_desfeito))
+        val revelados = runBlocking { container.grupo.repositorio.observar("g1").first() }?.situacao
+        assertEquals(setOf("p1"), (revelados as Situacao.Sorteado).revelados)
+    }
+
+    @Test
+    fun uma_passagem_velha_de_um_grupo_refeito_sai_para_o_grupo_sem_mostrar_o_n_de_m() {
+        val container = containerDeTeste()
+        abrir(container)
+        criarOGrupo()
+        adicionar("Ana", "Beto", "Carla Souza")
+        sortearConfirmando()
+        assertTexto(R.string.revelacao_passagem_titulo)
+
+        runBlocking { container.grupo.refazerSorteio(idDoGrupoAberto()) }
+        esperarAPilha("ListaGrupos", "Participantes")
+
+        assertTrue("nada da Passagem velha", semTexto(R.string.revelacao_passagem_titulo))
+        assertTrue(compose.onAllNodes(hasText("0 de 3 revelaram")).fetchSemanticsNodes().isEmpty())
+        assertTexto(R.string.grupo_sortear)
+    }
+
+    @Test
+    fun um_fim_velho_de_um_grupo_refeito_sai_para_o_grupo_sem_dizer_todos_revelaram() {
+        val container = containerDeTeste()
+        abrir(container)
+        criarOGrupo()
+        adicionar("Ana", "Beto", "Carla Souza")
+        sortearConfirmando()
+        revelarComo("Ana")
+        revelarComo("Beto")
+        revelarComo("Carla Souza")
+        assertTrue(navController.currentDestination!!.hasRoute<RevelacaoRotas.Fim>())
+
+        runBlocking { container.grupo.refazerSorteio(idDoGrupoAberto()) }
+        esperarAPilha("ListaGrupos", "Participantes")
+
+        assertTrue(semTexto(R.string.revelacao_fim_titulo))
+        assertTexto(R.string.grupo_sortear)
     }
 
     @Test

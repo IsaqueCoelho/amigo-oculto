@@ -6,17 +6,22 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.cdi.amigooculto.feature.grupo.domain.Alteracao
 import com.cdi.amigooculto.feature.grupo.domain.ErroGrupo
+import com.cdi.amigooculto.feature.grupo.domain.GeradorDeSeedFixo
 import com.cdi.amigooculto.feature.grupo.domain.GrupoCompleto
 import com.cdi.amigooculto.feature.grupo.domain.GrupoRepository
 import com.cdi.amigooculto.feature.grupo.domain.GrupoRepositoryFalso
 import com.cdi.amigooculto.feature.grupo.domain.ObservarGrupo
+import com.cdi.amigooculto.feature.grupo.domain.RefazerSorteio
 import com.cdi.amigooculto.feature.grupo.domain.RelogioFalso
 import com.cdi.amigooculto.feature.grupo.domain.ResultadoGrupo
+import com.cdi.amigooculto.feature.grupo.domain.SorteadorFalso
+import com.cdi.amigooculto.feature.grupo.domain.SortearGrupo
 import com.cdi.amigooculto.feature.grupo.domain.Troca
 import com.cdi.amigooculto.feature.grupo.domain.VezEmAndamento
 import com.cdi.amigooculto.feature.grupo.domain.grupoCompleto
 import com.cdi.amigooculto.feature.grupo.domain.participantes
 import com.cdi.amigooculto.feature.grupo.domain.sorteioDeTeste
+import com.cdi.amigooculto.feature.grupo.domain.valor
 import com.cdi.amigooculto.feature.revelacao.domain.AmigoRevelado
 import com.cdi.amigooculto.feature.revelacao.domain.AvisoDeInterrupcao
 import com.cdi.amigooculto.feature.revelacao.domain.AvisosDaPassagem
@@ -480,6 +485,41 @@ class PassagemViewModelTest {
         assertEquals(DestinoDaPassagem.Grupo, vm.estado.value.destino)
     }
 
+    // --- TASK-019: o sorteio foi refeito com a Passagem velha aberta (RN10, T13) ---
+
+    @Test
+    fun grupo_refeito_manda_a_passagem_velha_para_o_grupo_sem_deixar_o_n_de_m_nem_o_nome() = runTest {
+        semear(revelados = setOf("p1"), vez = VezEmAndamento("p3", jaTocou = false))
+        val vm = criar()
+        val velha = vm.estado.value.passagem!!
+        vm.passagemMostrada(velha)
+        assertEquals(1, velha.revelaram)
+
+        RefazerSorteio(repositorio, RelogioFalso())("g1").valor()
+
+        val estado = vm.estado.value
+        assertEquals(DestinoDaPassagem.Grupo, estado.destino)
+        assertNull("nada do sorteio velho fica no estado", estado.passagem)
+        assertNull("a volta de uma vez não reexibe a passagem velha", vm.passagemExibida)
+        assertNull(estado.recado)
+        assertToStringRedigido(estado, "Ana", "Beto", "Carla Souza", "Família 2026")
+    }
+
+    @Test
+    fun depois_de_sortear_de_novo_a_passagem_comeca_em_0_de_n_e_sem_aviso_da_vez_velha() = runTest {
+        semear(revelados = setOf("p1", "p2"), vez = VezEmAndamento("p3", jaTocou = true))
+        RefazerSorteio(repositorio, RelogioFalso())("g1").valor()
+        SortearGrupo(repositorio, SorteadorFalso(), GeradorDeSeedFixo(seed = 42L), RelogioFalso())("g1").valor()
+
+        val passagem = criar().estado.value.passagem!!
+
+        assertEquals(0, passagem.revelaram)
+        assertEquals(3, passagem.total)
+        assertTrue(passagem.primeiraVez)
+        assertEquals(listOf("Ana", "Beto", "Carla Souza"), passagem.pendentes.map { it.nome })
+        assertNull("o sinal da vez interrompida morreu com o sorteio velho", passagem.interrupcao)
+    }
+
     @Test
     fun o_aviso_de_interrupcao_vem_do_sinal_e_dispensar_apaga_o_sinal() = runTest {
         semear(revelados = setOf("p3"), vez = VezEmAndamento("p3", jaTocou = true))
@@ -646,6 +686,45 @@ class FimViewModelTest {
         val vm = FimViewModel("nenhum", ObservarGrupo(repositorio))
 
         assertTrue(vm.estado.value.naoEncontrado)
+    }
+
+    // --- TASK-019: o sorteio foi refeito com o Fim velho aberto (RN10, T13) ---
+
+    @Test
+    fun grupo_refeito_manda_o_fim_velho_para_o_grupo_sem_nome_total_nem_troca() = runTest {
+        val troca = Troca(LocalDate.of(2025, 12, 20), "Casa da vó", 5_000L)
+        val comTroca = GrupoRepositoryFalso(
+            listOf(
+                grupoCompleto(
+                    participantes = gente,
+                    sorteio = sorteioDeTeste(gente, revelados = setOf("p1", "p2", "p3")),
+                    troca = troca,
+                ),
+            ),
+        )
+        val vm = FimViewModel("g1", ObservarGrupo(comTroca))
+        assertEquals(3, vm.estado.value.total)
+        assertFalse(vm.estado.value.sorteioRefeito)
+
+        RefazerSorteio(comTroca, RelogioFalso())("g1").valor()
+
+        val estado = vm.estado.value
+        assertTrue(estado.sorteioRefeito)
+        assertFalse(estado.carregando)
+        assertFalse(estado.naoEncontrado)
+        assertEquals("", estado.nomeDoGrupo)
+        assertEquals(0, estado.total)
+        assertNull(estado.troca)
+    }
+
+    @Test
+    fun o_fim_de_um_grupo_que_ainda_nao_concluiu_tambem_e_rota_velha() {
+        val gente = participantes("Ana", "Beto", "Carla Souza")
+        val parcial = GrupoRepositoryFalso(
+            listOf(grupoCompleto(participantes = gente, sorteio = sorteioDeTeste(gente, revelados = setOf("p1")))),
+        )
+
+        assertTrue(FimViewModel("g1", ObservarGrupo(parcial)).estado.value.sorteioRefeito)
     }
 
     @Test

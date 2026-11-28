@@ -617,7 +617,7 @@ class TelasDoGrupoTest {
         montarGrupo(estado)
         texto("Sorteio feito").assertExists()
         texto("1 de 5 revelaram").assertExists()
-        texto("A lista ficou travada com o sorteio.").assertExists()
+        texto(LISTA_TRAVADA).assertExists()
         compose.onNodeWithContentDescription("Ana, pendente").assertExists()
         compose.onNodeWithContentDescription("Beto, já revelou").assertExists()
         compose.onAllNodesWithRemover().assertCountEquals(0)
@@ -717,6 +717,8 @@ class TelasDoGrupoTest {
         )
         texto("Todos revelaram").assertExists()
         texto("Agora é guardar segredo até a troca.").assertExists()
+        texto(LISTA_TRAVADA).assertExists()
+        compose.onNode(hasText("Refazer sorteio") and hasClickAction()).assertHasClickAction()
         compose.onNodeWithText("Começar a passagem").assertDoesNotExist()
         compose.onNodeWithText("Continuar a passagem").assertDoesNotExist()
         bancada.percorrer("grupo-concluido") {
@@ -834,7 +836,7 @@ class TelasDoGrupoTest {
         texto("Sortear agora?").assertExists()
         texto(
             "5 pessoas entram no sorteio. Depois dele, a lista fica travada. " +
-                "Para mudar alguém, só começando outro grupo.",
+                "Para mudar alguém, é preciso refazer o sorteio.",
         ).assertExists()
         // A captura vem antes dos cliques: o clique deixa o ripple do botão no quadro (a "nuvem" rosa no escuro).
         bancada.percorrer("dialogo-sortear-agora", CAPTURAS_NORMAIS, alvo = { compose.onNode(isDialog()) })
