@@ -166,6 +166,10 @@ internal class Registro {
         aoCancelarApagar = { chamadas += "cancelar-apagar" },
         aoConfirmarApagar = { chamadas += "confirmar-apagar" },
         aoRever = { chamadas += "rever:$it" },
+        aoPedirRefazer = { chamadas += "pedir-refazer" },
+        aoCancelarRefazer = { chamadas += "cancelar-refazer" },
+        aoConfirmarRefazer = { chamadas += "confirmar-refazer" },
+        aoDispensarSorteioDesfeito = { chamadas += "dispensar-desfeito" },
     )
 
     fun formulario() = NovoGrupoAcoes(
