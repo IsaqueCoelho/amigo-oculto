@@ -6,7 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** S1 (criar), RN11 e S10 (excluir, "Começar outro grupo") e as leituras do repositório. */
+/** S1 (criar), RN11 e S15 (excluir, "Apagar grupo") e as leituras do repositório. */
 class CriarEExcluirGrupoTest {
     private val repositorio = GrupoRepositoryFalso()
     private val relogio = RelogioFalso(agora = 3_000L)
@@ -85,5 +85,32 @@ class CriarEExcluirGrupoTest {
         assertEquals(ResultadoGrupo.Ok(Unit), excluir("g1"))
 
         assertEquals(listOf("g2"), observarGrupos().first().map { it.id })
+    }
+
+    @Test
+    fun excluir_leva_junto_as_credenciais_de_pin_e_as_tentativas_do_sorteio() = runTest {
+        val lista = participantes("Ana", "Beto", "Carla Souza")
+        val sorteio = sorteioDeTeste(lista, revelados = setOf("p1")).copy(
+            credenciais = mapOf("p1" to CredencialPin(ByteArray(32) { 1 }, ByteArray(16) { 2 }, iteracoes = 600_000)),
+            tentativas = mapOf("p1" to TentativasPin(erros = 2, ultimoErro = MarcaMonotonica(boot = 3, ms = 99L))),
+        )
+        repositorio.substituir(grupoCompleto(id = "g1", participantes = lista, sorteio = sorteio))
+        repositorio.substituir(grupoCompleto(id = "g2", nome = "Firma"))
+
+        assertEquals(ResultadoGrupo.Ok(Unit), excluir("g1"))
+
+        assertNull("o grupo, o sorteio, as credenciais e as tentativas sumiram", repositorio.completo("g1"))
+        assertNull(observarGrupo("g1").first())
+        assertEquals(listOf("g2"), observarGrupos().first().map { it.id })
+    }
+
+    @Test
+    fun excluir_com_falha_ao_gravar_devolve_o_erro_e_deixa_o_grupo_como_estava() = runTest {
+        repositorio.substituir(grupoCompleto(id = "g1"))
+        repositorio.falharAoGravar = true
+
+        assertEquals(ErroGrupo.FalhaAoSalvar, excluir("g1").erro())
+
+        assertEquals(listOf("g1"), observarGrupos().first().map { it.id })
     }
 }

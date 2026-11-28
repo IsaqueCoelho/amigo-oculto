@@ -169,7 +169,7 @@ class StringsTest {
 
         /**
          * As tabelas de Copy das telas 1, 2, 3, 4, 6 e 12 (W1), a tela 5 e a linha de duplas da 3, e a troca da 2, 3 e
-         * 10 (W2).
+         * 10 (W2); a tela 1 com grupos e a 12 "Apagar o grupo?" (W2, TASK-018) trocam as do "Começar outro grupo".
          */
         val ESPERADO: Map<String, String> = mapOf(
             "grupo_acao_cancelar" to "Cancelar",
@@ -193,12 +193,17 @@ class StringsTest {
             "grupo_inicio_criar" to "Criar grupo",
             "grupo_inicio_privacidade" to "Sem conta e sem internet: tudo fica só neste aparelho.",
             "grupo_inicio_titulo" to "Meus grupos",
-            "grupo_inicio_comecar_outro" to "Começar outro grupo",
-            // Tela 12 (W1)
-            "grupo_outro_titulo" to "Começar outro grupo?",
-            "grupo_outro_corpo" to
-                "%1\$s vai ser apagado deste aparelho, com os nomes e o sorteio. Não dá para desfazer.",
-            "grupo_outro_confirmar" to "Apagar e começar",
+            "grupo_inicio_novo" to "Novo grupo",
+            "grupo_apagado" to "%1\$s foi apagado.",
+            "grupo_cartao_troca" to "troca %1\$s",
+            // Tela 12 · Apagar o grupo? [W2] (TASK-018)
+            "grupo_apagar_menu" to "Apagar grupo",
+            "grupo_apagar_titulo" to "Apagar o grupo %1\$s?",
+            "grupo_apagar_corpo" to
+                "Os nomes, as duplas, a troca, o sorteio e os PINs somem deste aparelho. Não dá para desfazer.",
+            "grupo_apagar_pendentes#one" to "Ainda tem %d pessoa sem revelar.",
+            "grupo_apagar_pendentes#other" to "Ainda tem %d pessoas sem revelar.",
+            "grupo_apagar_confirmar" to "Apagar grupo",
             // Tela 2 (W1)
             "grupo_novo_titulo" to "Novo grupo",
             "grupo_novo_rotulo" to "Nome do grupo",

@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -187,8 +189,10 @@ private fun ContainerDoDialogo(
             tonalElevation = 0.dp,
             shadowElevation = AmigoTheme.elevation.sombra(AmigoDialogDefaults.NIVEL_DE_ELEVACAO),
         ) {
+            // TASK-018: a copy longa do "Apagar o grupo?" a 200 % em 320 dp passa da altura da janela; rolar mantém
+            // "Apagar grupo" ao alcance em vez de cortá-lo fora da tela (sem efeito quando cabe).
             Column(
-                modifier = Modifier.padding(AmigoTheme.spacing.s6),
+                modifier = Modifier.verticalScroll(rememberScrollState()).padding(AmigoTheme.spacing.s6),
                 verticalArrangement = Arrangement.spacedBy(AmigoTheme.spacing.s4),
             ) {
                 if (icone != null) {

@@ -20,8 +20,9 @@ import androidx.test.core.app.ApplicationProvider
 import com.cdi.amigooculto.core.designsystem.componentes.AmigoSnackbarState
 import com.cdi.amigooculto.core.designsystem.theme.AmigoOcultoTheme
 import com.cdi.amigooculto.feature.grupo.presentation.inicio.GrupoResumo
-import com.cdi.amigooculto.feature.grupo.presentation.inicio.InicioScreen
-import com.cdi.amigooculto.feature.grupo.presentation.inicio.InicioUiState
+import com.cdi.amigooculto.feature.grupo.presentation.inicio.ListaGruposAcoes
+import com.cdi.amigooculto.feature.grupo.presentation.inicio.ListaGruposScreen
+import com.cdi.amigooculto.feature.grupo.presentation.inicio.ListaGruposUiState
 import com.cdi.amigooculto.feature.grupo.presentation.inicio.SituacaoDoCartao
 import com.cdi.amigooculto.feature.grupo.presentation.participantes.EtapaDoGrupo
 import com.cdi.amigooculto.feature.grupo.presentation.participantes.ParticipanteUi
@@ -55,6 +56,9 @@ private val ACOES_VAZIAS = ParticipantesAcoes(
     aoCancelarEdicao = {},
     aoAbrirRestricoes = {},
     aoAjustarRestricoes = {},
+    aoPedirApagar = {},
+    aoCancelarApagar = {},
+    aoConfirmarApagar = {},
 )
 
 private fun ParticipantesUiState.semBeto() = copy(participantes = participantes.filterNot { it.nome == "Beto" })
@@ -77,7 +81,7 @@ class MovimentoDoGrupoTest {
     val compose = createComposeRule()
 
     private var estado by mutableStateOf(ParticipantesUiState())
-    private var inicio by mutableStateOf(InicioUiState())
+    private var inicio by mutableStateOf(ListaGruposUiState())
 
     private fun removerAnimacoes(ligado: Boolean) {
         val contexto = ApplicationProvider.getApplicationContext<Application>()
@@ -220,11 +224,11 @@ class MovimentoDoGrupoTest {
 
     private fun montarInicio() {
         val grupos = listOf(resumo("Grupo A"), resumo("Grupo B"), resumo("Grupo C"))
-        inicio = InicioUiState(carregando = false, grupos = grupos)
+        inicio = ListaGruposUiState(carregando = false, grupos = grupos)
         compose.mainClock.autoAdvance = false
         compose.setContent {
             AmigoOcultoTheme(escuro = false) {
-                InicioScreen(inicio, {}, {}, {}, {}, {})
+                ListaGruposScreen(inicio, AmigoSnackbarState(), ListaGruposAcoes(aoAbrirGrupo = {}, aoCriarGrupo = {}))
             }
         }
     }

@@ -86,10 +86,21 @@ data class ParticipantesUiState(
     val duplas: List<DuplaUi> = emptyList(),
     /** As duplas travam o sorteio (o domínio disse `Impossivel`): a linha vira aviso e "Sortear" desabilita. */
     val restricoesTravam: Boolean = false,
+    /** "Apagar grupo" (TASK-018, tela 12): o diálogo "Apagar o grupo Família 2026?" está aberto. */
+    val confirmarApagar: Boolean = false,
+    val apagando: Boolean = false,
+    /** Evento de uma vez: o grupo foi apagado de verdade; guarda o nome para o aviso em Meus grupos. */
+    val grupoApagado: String? = null,
 ) {
     val total: Int get() = participantes.size
 
     val limiteAtingido: Boolean get() = total >= LIMITE_DE_PARTICIPANTES
+
+    /** O grupo ainda não chegou, sumiu ou está sendo sorteado ou apagado: nada de abrir o "Apagar o grupo?". */
+    val ocupado: Boolean get() = carregando || naoEncontrado || apagando || sorteando
+
+    /** Quem ainda não revelou, para o aviso do "Apagar grupo": só existe depois do sorteio (Montando: 0). */
+    val pendentes: Int get() = if (etapa == EtapaDoGrupo.Sorteado) total - revelaram else 0
 
     /** Quantas pessoas ainda faltam para poder sortear (0 = pode). */
     val faltam: Int get() = (MINIMO_PARA_SORTEAR - total).coerceAtLeast(0)

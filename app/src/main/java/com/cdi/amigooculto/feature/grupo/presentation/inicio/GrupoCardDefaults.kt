@@ -15,6 +15,9 @@ internal object GrupoCardDefaults {
 
     const val LINHAS_DO_NOME = 2
 
+    /** A linha da troca ("Sáb., 20 de dez. · Casa da vó") quebra em até 2 linhas com a fonte grande. */
+    const val LINHAS_DA_TROCA = 2
+
     /** O cartão entra subindo 8 dp (`space.2`). */
     val DescidaDaEntrada = 8.dp
 

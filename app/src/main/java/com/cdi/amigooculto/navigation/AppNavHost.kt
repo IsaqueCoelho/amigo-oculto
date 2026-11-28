@@ -2,10 +2,13 @@ package com.cdi.amigooculto.navigation
 
 import android.content.Intent
 import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
@@ -24,7 +27,8 @@ import com.cdi.amigooculto.feature.revelacao.navigation.revelacaoGraph
  *   Passagem volta ao Grupo (spec, tabela "Voltar do sistema em cada ponto").
  * - Orla → Orla desliza no eixo X; entrar no palco ou sair dele é "a luz muda" (fade-through); com "Remover
  *   animações" só restam fades de 120 ms (DS §4.8).
- * - [aoResolverAbertura] avisa que `Inicio` já decidiu a etapa da abertura (a `MainActivity` solta o splash).
+ * - `Inicio` não tem UI: decide a etapa da abertura, põe "Meus grupos" como raiz da pilha e sai dela; essa saída não
+ *   anima. [aoResolverAbertura] avisa que a etapa já foi decidida (a `MainActivity` solta o splash).
  */
 @Composable
 fun AppNavHost(
@@ -42,8 +46,20 @@ fun AppNavHost(
         navController = navController,
         startDestination = GrupoRotas.Inicio,
         modifier = modifier,
-        enterTransition = { transicoes.entrar(initialState.cena(), targetState.cena(), voltando = false) },
-        exitTransition = { transicoes.sair(initialState.cena(), targetState.cena()) },
+        enterTransition = {
+            if (initialState.eAbertura()) {
+                EnterTransition.None
+            } else {
+                transicoes.entrar(initialState.cena(), targetState.cena(), voltando = false)
+            }
+        },
+        exitTransition = {
+            if (initialState.eAbertura()) {
+                ExitTransition.None
+            } else {
+                transicoes.sair(initialState.cena(), targetState.cena())
+            }
+        },
         popEnterTransition = { transicoes.entrar(initialState.cena(), targetState.cena(), voltando = true) },
         popExitTransition = { transicoes.sair(initialState.cena(), targetState.cena()) },
     ) {
@@ -57,8 +73,8 @@ fun AppNavHost(
             navController = navController,
             modulo = container.revelacao,
             onRevelacaoConcluida = {
-                // Concluir leva de volta a Meus grupos: tudo acima de `Inicio` sai da pilha.
-                navController.popBackStack<GrupoRotas.Inicio>(inclusive = false)
+                // Concluir leva de volta a Meus grupos: tudo acima dele sai da pilha.
+                navController.popBackStack<GrupoRotas.ListaGrupos>(inclusive = false)
             },
         )
     }
@@ -87,3 +103,6 @@ private fun Intent.descartarDeepLinkDoNavigation(): Boolean {
 
 /** A cena (Orla ou palco) em que a tela da entrada vive. */
 private fun NavBackStackEntry.cena(): CenaDaTela = destination.cena()
+
+/** A abertura (`Inicio`) não tem UI: a saída dela para Meus grupos, ou para o grupo em andamento, não anima. */
+private fun NavBackStackEntry.eAbertura(): Boolean = destination.hasRoute<GrupoRotas.Inicio>()

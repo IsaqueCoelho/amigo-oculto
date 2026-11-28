@@ -189,7 +189,7 @@ class RevelacaoFluxoTest {
         esperarTexto(R.string.revelacao_fim_titulo)
         esperarTexto("5 de 5")
         clicar(R.string.revelacao_fim_concluir)
-        esperarTexto(R.string.grupo_inicio_comecar_outro)
+        esperarTexto(R.string.grupo_inicio_novo)
         assertFalse("de volta a Meus grupos sem FLAG_SECURE", janelaSegura())
         assertFalse("nenhum nome sobrou na tela", cartaoNaTela())
     }
@@ -315,12 +315,12 @@ class RevelacaoFluxoTest {
         assertFalse("Fim sem FLAG_SECURE", janelaSegura())
 
         voltar()
-        esperarTexto(R.string.grupo_inicio_comecar_outro)
+        esperarTexto(R.string.grupo_inicio_novo)
 
         // Um grupo concluído abre em Meus grupos (S9), nunca na Vez.
         cena.close()
         abrir()
-        esperarTexto(R.string.grupo_inicio_comecar_outro)
+        esperarTexto(R.string.grupo_inicio_novo)
         assertFalse(cartaoNaTela())
     }
 }

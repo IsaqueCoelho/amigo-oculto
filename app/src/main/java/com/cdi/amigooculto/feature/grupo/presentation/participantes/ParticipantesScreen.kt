@@ -24,6 +24,7 @@ import com.cdi.amigooculto.core.designsystem.componentes.OverflowMenu
 import com.cdi.amigooculto.core.designsystem.componentes.rememberAmigoSnackbarState
 import com.cdi.amigooculto.core.designsystem.templates.TemplateOrla
 import com.cdi.amigooculto.feature.grupo.presentation.nomesPorExtenso
+import com.cdi.amigooculto.feature.grupo.presentation.textoDePendentes
 import com.cdi.amigooculto.feature.grupo.presentation.textoDoSorteio
 
 /**
@@ -31,43 +32,31 @@ import com.cdi.amigooculto.feature.grupo.presentation.textoDoSorteio
  * grupo." com "Desfazer" (10 s) e sai se o grupo deixou de existir.
  */
 @Composable
-@Suppress("LongParameterList") // TASK-017: uma navegação por saída da tela (passagem, restrições, editar grupo).
+@Suppress("LongParameterList") // TASK-018: uma navegação por saída da tela (passagem, restrições, editar, apagado).
 fun ParticipantesRoute(
     viewModel: ParticipantesViewModel,
     aoVoltar: () -> Unit,
     aoAbrirPassagem: () -> Unit,
     aoAbrirRestricoes: () -> Unit,
     aoEditarGrupo: () -> Unit,
+    aoApagado: (nomeDoGrupo: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val snackbar = rememberAmigoSnackbarState()
-    val recursos = LocalResources.current
     LaunchedEffect(estado.naoEncontrado) { if (estado.naoEncontrado) aoVoltar() }
+    LaunchedEffect(estado.grupoApagado) {
+        val nome = estado.grupoApagado ?: return@LaunchedEffect
+        aoApagado(nome)
+        viewModel.apagadoAvisado()
+    }
     LaunchedEffect(estado.abrirPassagem) {
         if (estado.abrirPassagem) {
             aoAbrirPassagem()
             viewModel.passagemAberta()
         }
     }
-    LaunchedEffect(estado.remocao?.serial) {
-        val remocao = estado.remocao ?: return@LaunchedEffect
-        val mensagem = if (remocao.duplasCom.isEmpty()) {
-            recursos.getString(R.string.grupo_saiu_do_grupo, remocao.participante.nome)
-        } else {
-            recursos.getString(
-                R.string.grupo_saiu_da_dupla,
-                remocao.participante.nome,
-                recursos.nomesPorExtenso(remocao.duplasCom),
-            )
-        }
-        val resultado = snackbar.mostrar(mensagem, recursos.getString(R.string.grupo_acao_desfazer))
-        if (resultado == SnackbarResult.ActionPerformed) {
-            viewModel.desfazerRemocao()
-        } else {
-            viewModel.remocaoEncerrada(remocao.serial)
-        }
-    }
+    AvisoDaRemocao(estado.remocao, snackbar, viewModel)
     val acoes = ParticipantesAcoes(
         aoVoltar = aoVoltar,
         aoAbrirPassagem = aoAbrirPassagem,
@@ -89,8 +78,39 @@ fun ParticipantesRoute(
             viewModel.fecharFalhaDoSorteio()
             aoAbrirRestricoes()
         },
+        aoPedirApagar = viewModel::pedirApagar,
+        aoCancelarApagar = viewModel::cancelarApagar,
+        aoConfirmarApagar = viewModel::confirmarApagar,
     )
     ParticipantesScreen(estado = estado, snackbar = snackbar, acoes = acoes, modifier = modifier)
+}
+
+/** O snackbar "Ana saiu do grupo." com "Desfazer": desfaz se tocou, encerra se passou o tempo. */
+@Composable
+private fun AvisoDaRemocao(
+    remocao: RemocaoDesfazivel?,
+    snackbar: AmigoSnackbarState,
+    viewModel: ParticipantesViewModel,
+) {
+    val recursos = LocalResources.current
+    LaunchedEffect(remocao?.serial) {
+        remocao ?: return@LaunchedEffect
+        val mensagem = if (remocao.duplasCom.isEmpty()) {
+            recursos.getString(R.string.grupo_saiu_do_grupo, remocao.participante.nome)
+        } else {
+            recursos.getString(
+                R.string.grupo_saiu_da_dupla,
+                remocao.participante.nome,
+                recursos.nomesPorExtenso(remocao.duplasCom),
+            )
+        }
+        val resultado = snackbar.mostrar(mensagem, recursos.getString(R.string.grupo_acao_desfazer))
+        if (resultado == SnackbarResult.ActionPerformed) {
+            viewModel.desfazerRemocao()
+        } else {
+            viewModel.remocaoEncerrada(remocao.serial)
+        }
+    }
 }
 
 /**
@@ -118,12 +138,13 @@ fun ParticipantesScreen(
         ConteudoDoGrupo(estado, acoes)
     }
     DialogosDoSorteio(estado, acoes)
+    DialogoDeApagar(estado, acoes)
     estado.edicao?.let { EditarNomeSheet(edicao = it, acoes = acoes) }
 }
 
 /**
- * Os itens do menu ⋮ da app bar, na ordem da spec: "Editar grupo" · "Refazer sorteio" · "Apagar grupo". Hoje só o
- * primeiro existe; quem acrescenta os outros (refazer e apagar) põe o item na lista, na posição dele.
+ * Os itens do menu ⋮ da app bar, na ordem da spec: "Editar grupo" · "Refazer sorteio" · "Apagar grupo" (em `error`).
+ * O "Refazer sorteio" ainda não existe: quem o acrescentar põe o item na lista, entre os dois que já estão.
  */
 @Composable
 private fun itensDoMenuDoGrupo(acoes: ParticipantesAcoes): List<ItemDoMenu> = listOf(
@@ -132,7 +153,32 @@ private fun itensDoMenuDoGrupo(acoes: ParticipantesAcoes): List<ItemDoMenu> = li
         icone = AmigoIcons.Edit,
         aoClicar = acoes.aoEditarGrupo,
     ),
+    ItemDoMenu(
+        rotulo = stringResource(R.string.grupo_apagar_menu),
+        icone = AmigoIcons.Delete,
+        aoClicar = acoes.aoPedirApagar,
+        destrutivo = true,
+    ),
 )
+
+/**
+ * "Apagar o grupo Família 2026?" (tela 12, destrutivo): o corpo diz o que some e que não dá para desfazer, e, se o
+ * sorteio já saiu, quantos ainda não revelaram. O foco inicial é o "Cancelar"; o Perigo confirma. Nunca mostra par.
+ */
+@Composable
+internal fun DialogoDeApagar(estado: ParticipantesUiState, acoes: ParticipantesAcoes) {
+    if (!estado.confirmarApagar) return
+    val corpo = stringResource(R.string.grupo_apagar_corpo)
+    AmigoDialog(
+        titulo = stringResource(R.string.grupo_apagar_titulo, estado.nomeDoGrupo),
+        corpo = if (estado.pendentes > 0) "$corpo ${textoDePendentes(estado.pendentes)}" else corpo,
+        rotuloConfirmar = stringResource(R.string.grupo_apagar_confirmar),
+        aoConfirmar = acoes.aoConfirmarApagar,
+        rotuloCancelar = stringResource(R.string.grupo_acao_cancelar),
+        aoCancelar = acoes.aoCancelarApagar,
+        destrutivo = true,
+    )
+}
 
 @Composable
 private fun RodapeDoGrupo(estado: ParticipantesUiState, snackbar: AmigoSnackbarState, acoes: ParticipantesAcoes) {
