@@ -156,7 +156,7 @@ private fun itensDoMenuDoGrupo(acoes: ParticipantesAcoes): List<ItemDoMenu> = li
  * sorteio já saiu, quantos ainda não revelaram. O foco inicial é o "Cancelar"; o Perigo confirma. Nunca mostra par.
  */
 @Composable
-private fun DialogoDeApagar(estado: ParticipantesUiState, acoes: ParticipantesAcoes) {
+internal fun DialogoDeApagar(estado: ParticipantesUiState, acoes: ParticipantesAcoes) {
     if (!estado.confirmarApagar) return
     val corpo = stringResource(R.string.grupo_apagar_corpo)
     AmigoDialog(
