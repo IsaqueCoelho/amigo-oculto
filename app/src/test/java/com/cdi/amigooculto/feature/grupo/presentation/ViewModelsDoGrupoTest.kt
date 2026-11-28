@@ -5,6 +5,7 @@ import com.cdi.amigooculto.domain.Participante
 import com.cdi.amigooculto.domain.Restricao
 import com.cdi.amigooculto.domain.ResultadoSorteio
 import com.cdi.amigooculto.feature.grupo.domain.AdicionarParticipante
+import com.cdi.amigooculto.feature.grupo.domain.CredencialPin
 import com.cdi.amigooculto.feature.grupo.domain.CriarGrupo
 import com.cdi.amigooculto.feature.grupo.domain.EditarGrupo
 import com.cdi.amigooculto.feature.grupo.domain.EditarParticipante
@@ -12,14 +13,17 @@ import com.cdi.amigooculto.feature.grupo.domain.ExcluirGrupo
 import com.cdi.amigooculto.feature.grupo.domain.GeradorDeIdSequencial
 import com.cdi.amigooculto.feature.grupo.domain.GeradorDeSeedFixo
 import com.cdi.amigooculto.feature.grupo.domain.GrupoRepositoryFalso
+import com.cdi.amigooculto.feature.grupo.domain.MarcaMonotonica
 import com.cdi.amigooculto.feature.grupo.domain.ObservarGrupo
 import com.cdi.amigooculto.feature.grupo.domain.ObservarGrupos
 import com.cdi.amigooculto.feature.grupo.domain.ObterEtapaInicial
+import com.cdi.amigooculto.feature.grupo.domain.RefazerSorteio
 import com.cdi.amigooculto.feature.grupo.domain.RelogioFalso
 import com.cdi.amigooculto.feature.grupo.domain.RemoverParticipante
 import com.cdi.amigooculto.feature.grupo.domain.RestaurarParticipante
 import com.cdi.amigooculto.feature.grupo.domain.SorteadorFalso
 import com.cdi.amigooculto.feature.grupo.domain.SortearGrupo
+import com.cdi.amigooculto.feature.grupo.domain.TentativasPin
 import com.cdi.amigooculto.feature.grupo.domain.Troca
 import com.cdi.amigooculto.feature.grupo.domain.VerificarViabilidade
 import com.cdi.amigooculto.feature.grupo.domain.grupoCompleto
@@ -36,6 +40,7 @@ import com.cdi.amigooculto.feature.grupo.presentation.inicio.avisarGrupoApagado
 import com.cdi.amigooculto.feature.grupo.presentation.novogrupo.CasosDoFormularioDoGrupo
 import com.cdi.amigooculto.feature.grupo.presentation.novogrupo.MotivoDoBotao
 import com.cdi.amigooculto.feature.grupo.presentation.novogrupo.NovoGrupoViewModel
+import com.cdi.amigooculto.feature.grupo.presentation.participantes.CasoDoRefazer
 import com.cdi.amigooculto.feature.grupo.presentation.participantes.CasosDeUsoDoGrupo
 import com.cdi.amigooculto.feature.grupo.presentation.participantes.DestaqueDoItem
 import com.cdi.amigooculto.feature.grupo.presentation.participantes.ErroDoCampo
@@ -608,6 +613,7 @@ class ParticipantesViewModelTest {
                 sortearGrupo = SortearGrupo(repositorio, sorteador, GeradorDeSeedFixo(), relogio),
                 verificarViabilidade = VerificarViabilidade(repositorio, sorteador),
                 excluirGrupo = ExcluirGrupo(repositorio),
+                refazerSorteio = RefazerSorteio(repositorio, relogio),
             ),
         )
     }
@@ -812,6 +818,7 @@ class ParticipantesViewModelTest {
                 SortearGrupo(repositorio, sorteador, GeradorDeSeedFixo(), relogio),
                 VerificarViabilidade(repositorio, sorteador),
                 ExcluirGrupo(repositorio),
+                RefazerSorteio(repositorio, relogio),
             ),
         )
         val estado = modelo.estado.value
@@ -846,6 +853,7 @@ class ParticipantesViewModelTest {
                 SortearGrupo(repositorio, sorteador, GeradorDeSeedFixo(), relogio),
                 VerificarViabilidade(repositorio, sorteador),
                 ExcluirGrupo(repositorio),
+                RefazerSorteio(repositorio, relogio),
             ),
         )
     }
@@ -931,6 +939,7 @@ class ParticipantesViewModelTest {
                 SortearGrupo(repositorio, sorteador, GeradorDeSeedFixo(), relogio),
                 VerificarViabilidade(repositorio, sorteador),
                 ExcluirGrupo(repositorio),
+                RefazerSorteio(repositorio, relogio),
             ),
         )
         assertTrue(sem.estado.value.naoEncontrado)
@@ -959,6 +968,7 @@ class ParticipantesViewModelTest {
                 SortearGrupo(repositorio, sorteador, GeradorDeSeedFixo(), relogio),
                 VerificarViabilidade(repositorio, sorteador),
                 ExcluirGrupo(repositorio),
+                RefazerSorteio(repositorio, relogio),
             ),
         )
     }
@@ -1045,5 +1055,223 @@ class ParticipantesViewModelTest {
 
         assertNull(repositorio.completo("g1"))
         assertNotNull(repositorio.completo("g2"))
+    }
+
+    // --- TASK-019: Refazer o sorteio (tela 11, E4) ---
+
+    private val credencial = CredencialPin(hash = byteArrayOf(1, 2, 3), sal = byteArrayOf(9, 8, 7), iteracoes = 600_000)
+
+    private fun casosDoGrupo(grupoId: String = "g1") = ParticipantesViewModel(
+        grupoId,
+        CasosDeUsoDoGrupo(
+            ObservarGrupo(repositorio),
+            AdicionarParticipante(repositorio, ids, relogio),
+            EditarParticipante(repositorio, relogio),
+            RemoverParticipante(repositorio, relogio),
+            RestaurarParticipante(repositorio, relogio),
+            SortearGrupo(repositorio, sorteador, GeradorDeSeedFixo(), relogio),
+            VerificarViabilidade(repositorio, sorteador),
+            ExcluirGrupo(repositorio),
+            RefazerSorteio(repositorio, relogio),
+        ),
+    )
+
+    /** Um grupo sorteado de 4 pessoas; [comPin] são as que já criaram PIN (só revelou quem tem PIN, RN12). */
+    private fun abrirSorteadoComPin(revelados: Set<String>, comPin: Set<String>): ParticipantesViewModel {
+        val gente = participantes("Ana", "Beto", "Carla Souza", "Davi")
+        repositorio.substituir(
+            grupoCompleto(
+                id = "g1",
+                nome = "Família 2026",
+                participantes = gente,
+                sorteio = sorteioDeTeste(gente, revelados = revelados).copy(
+                    credenciais = comPin.associateWith { credencial },
+                    tentativas = comPin.associateWith { TentativasPin(1, MarcaMonotonica(2, 30L)) },
+                ),
+            ),
+        )
+        return casosDoGrupo()
+    }
+
+    @Test
+    fun refazer_so_abre_o_dialogo_com_o_sorteio_feito() {
+        val montando = abrir(participantes("Ana", "Beto", "Carla Souza"))
+        montando.pedirRefazer()
+        assertFalse("em Montando não há o que refazer", montando.estado.value.confirmarRefazer)
+        assertFalse(montando.estado.value.podeRefazer)
+
+        val sorteado = abrirSorteado()
+        assertTrue(sorteado.estado.value.podeRefazer)
+        sorteado.pedirRefazer()
+        assertTrue(sorteado.estado.value.confirmarRefazer)
+    }
+
+    @Test
+    fun cancelar_o_dialogo_mantem_o_sorteio_as_revelacoes_e_os_pins() {
+        val modelo = abrirSorteadoComPin(revelados = setOf("p1", "p3"), comPin = setOf("p1"))
+        val antes = repositorio.completo("g1")
+
+        modelo.pedirRefazer()
+        modelo.cancelarRefazer()
+
+        val estado = modelo.estado.value
+        assertFalse(estado.confirmarRefazer)
+        assertEquals(EtapaDoGrupo.Sorteado, estado.etapa)
+        assertEquals(2, estado.revelaram)
+        assertFalse(estado.mostrarSorteioDesfeito)
+        assertEquals(antes, repositorio.completo("g1"))
+    }
+
+    @Test
+    fun os_tres_casos_do_dialogo_saem_das_revelacoes() {
+        assertEquals(CasoDoRefazer.NinguemRevelou, abrirSorteado().estado.value.casoDoRefazer)
+        assertEquals(CasoDoRefazer.ComRevelacoes, abrirSorteado(setOf("p1")).estado.value.casoDoRefazer)
+        assertEquals(
+            CasoDoRefazer.Concluido,
+            abrirSorteado(setOf("p1", "p2", "p3", "p4")).estado.value.casoDoRefazer,
+        )
+    }
+
+    @Test
+    fun o_aviso_dos_pins_so_aparece_com_pin_e_com_revelacoes() {
+        assertFalse(abrirSorteado(setOf("p1")).estado.value.avisarQueOsPinsSomem)
+        assertFalse("sem revelar ninguém não há PIN (RN12)", abrirSorteado().estado.value.avisarQueOsPinsSomem)
+        assertTrue(abrirSorteadoComPin(setOf("p1"), setOf("p1")).estado.value.avisarQueOsPinsSomem)
+        assertTrue(
+            abrirSorteadoComPin(setOf("p1", "p2", "p3", "p4"), setOf("p2", "p3")).estado.value.avisarQueOsPinsSomem,
+        )
+        assertFalse(
+            "concluído sem nenhum PIN",
+            abrirSorteadoComPin(setOf("p1", "p2", "p3", "p4"), emptySet()).estado.value.avisarQueOsPinsSomem,
+        )
+    }
+
+    @Test
+    fun a_lista_sabe_quem_tem_pin_sem_dizer_o_pin() {
+        val estado = abrirSorteadoComPin(revelados = setOf("p1", "p3"), comPin = setOf("p1")).estado.value
+
+        assertEquals(listOf("Ana"), estado.participantes.filter { it.comPin }.map { it.nome })
+        assertTrue(estado.temAlguemComPin)
+    }
+
+    @Test
+    fun confirmar_volta_a_montando_zera_revelacoes_e_pins_e_mostra_o_banner() {
+        val modelo = abrirSorteadoComPin(revelados = setOf("p1", "p3"), comPin = setOf("p1", "p3"))
+        assertTrue(modelo.estado.value.temAlguemComPin)
+
+        modelo.pedirRefazer()
+        modelo.confirmarRefazer()
+
+        val estado = modelo.estado.value
+        assertEquals(EtapaDoGrupo.Montando, estado.etapa)
+        assertEquals(0, estado.revelaram)
+        assertFalse(estado.temAlguemComPin)
+        assertTrue(estado.participantes.none { it.revelou || it.comPin })
+        assertEquals(4, estado.total)
+        assertTrue(estado.mostrarSorteioDesfeito)
+        assertFalse(estado.confirmarRefazer)
+        assertFalse(estado.refazendo)
+        assertFalse(estado.falhaAoSalvar)
+        assertNull("sem sorteio nenhum no documento", repositorio.completo("g1")?.sorteio)
+    }
+
+    @Test
+    fun o_banner_e_so_um_evento_dispensa_com_entendi_e_nao_vai_para_outro_modelo() {
+        val modelo = abrirSorteado(setOf("p1"))
+        modelo.confirmarRefazer()
+        assertTrue(modelo.estado.value.mostrarSorteioDesfeito)
+
+        modelo.dispensarSorteioDesfeito()
+        assertFalse(modelo.estado.value.mostrarSorteioDesfeito)
+
+        modelo.confirmarRefazer()
+        assertFalse("já está em montagem: nada a refazer", modelo.estado.value.sorteioDesfeito)
+
+        assertFalse("o banner não é persistido", casosDoGrupo().estado.value.sorteioDesfeito)
+    }
+
+    @Test
+    fun o_banner_sai_quando_a_pessoa_adiciona_alguem_ou_sorteia_de_novo() {
+        val adicionando = abrirSorteado()
+        adicionando.confirmarRefazer()
+        assertTrue(adicionando.estado.value.mostrarSorteioDesfeito)
+        adicionando.digitarEAdicionar("Eva")
+        assertFalse(adicionando.estado.value.sorteioDesfeito)
+
+        val sorteando = abrirSorteado()
+        sorteando.confirmarRefazer()
+        sorteando.pedirSorteio()
+        sorteando.confirmarSorteio()
+        assertEquals(EtapaDoGrupo.Sorteado, sorteando.estado.value.etapa)
+        assertFalse("depois de sortear de novo o banner não volta", sorteando.estado.value.mostrarSorteioDesfeito)
+        assertFalse(sorteando.estado.value.sorteioDesfeito)
+    }
+
+    @Test
+    fun depois_de_refazer_a_lista_volta_a_aceitar_gente_e_sorteia_de_novo_sem_revelados() {
+        val modelo = abrirSorteadoComPin(revelados = setOf("p1"), comPin = setOf("p1"))
+        modelo.confirmarRefazer()
+
+        modelo.remover("p4")
+        modelo.digitarEAdicionar("Eva")
+        assertEquals(listOf("Eva", "Carla Souza", "Beto", "Ana"), modelo.estado.value.participantes.map { it.nome })
+        modelo.pedirSorteio()
+        modelo.confirmarSorteio()
+
+        val estado = modelo.estado.value
+        assertEquals(EtapaDoGrupo.Sorteado, estado.etapa)
+        assertEquals(0, estado.revelaram)
+        assertTrue(estado.participantes.none { it.comPin || it.revelou })
+        assertTrue(estado.abrirPassagem)
+    }
+
+    @Test
+    fun falha_ao_gravar_deixa_o_sorteio_como_estava_e_tentar_de_novo_refaz() {
+        val modelo = abrirSorteadoComPin(revelados = setOf("p1"), comPin = setOf("p1"))
+        val antes = repositorio.completo("g1")
+        repositorio.falharAoGravar = true
+
+        modelo.pedirRefazer()
+        modelo.confirmarRefazer()
+
+        val falhou = modelo.estado.value
+        assertTrue(falhou.falhaAoSalvar)
+        assertFalse(falhou.refazendo)
+        assertFalse(falhou.sorteioDesfeito)
+        assertEquals(EtapaDoGrupo.Sorteado, falhou.etapa)
+        assertEquals(antes, repositorio.completo("g1"))
+
+        repositorio.falharAoGravar = false
+        modelo.tentarDeNovo()
+
+        assertFalse(modelo.estado.value.falhaAoSalvar)
+        assertEquals(EtapaDoGrupo.Montando, modelo.estado.value.etapa)
+        assertTrue(modelo.estado.value.mostrarSorteioDesfeito)
+        assertNull(repositorio.completo("g1")?.sorteio)
+    }
+
+    @Test
+    fun concluido_tambem_refaz_e_apagar_continua_valendo_depois() {
+        val modelo = abrirSorteado(revelados = setOf("p1", "p2", "p3", "p4"))
+        assertEquals(EtapaDoGrupo.Concluido, modelo.estado.value.etapa)
+
+        modelo.pedirRefazer()
+        modelo.confirmarRefazer()
+
+        assertEquals(EtapaDoGrupo.Montando, modelo.estado.value.etapa)
+        modelo.pedirApagar()
+        assertTrue(modelo.estado.value.confirmarApagar)
+    }
+
+    @Test
+    fun grupo_que_nao_existe_nao_abre_o_dialogo_de_refazer() {
+        val sem = casosDoGrupo("inexistente")
+
+        sem.pedirRefazer()
+        sem.confirmarRefazer()
+
+        assertFalse(sem.estado.value.confirmarRefazer)
+        assertFalse(sem.estado.value.sorteioDesfeito)
+        assertTrue(sem.estado.value.naoEncontrado)
     }
 }

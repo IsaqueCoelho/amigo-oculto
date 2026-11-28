@@ -3,19 +3,25 @@ package com.cdi.amigooculto.feature.grupo.data
 import com.cdi.amigooculto.core.storage.DataStoreDocumentStore
 import com.cdi.amigooculto.core.storage.DocumentStore
 import com.cdi.amigooculto.core.storage.FabricaDeDocumentStoreEmArquivo
+import com.cdi.amigooculto.domain.SorteadorProvider
 import com.cdi.amigooculto.feature.grupo.domain.Alteracao
 import com.cdi.amigooculto.feature.grupo.domain.ErroGrupo
 import com.cdi.amigooculto.feature.grupo.domain.ExcluirGrupo
+import com.cdi.amigooculto.feature.grupo.domain.GeradorDeSeedFixo
 import com.cdi.amigooculto.feature.grupo.domain.Grupo
 import com.cdi.amigooculto.feature.grupo.domain.GrupoCompleto
 import com.cdi.amigooculto.feature.grupo.domain.GrupoRepositoryFalso
 import com.cdi.amigooculto.feature.grupo.domain.MarcaMonotonica
+import com.cdi.amigooculto.feature.grupo.domain.RefazerSorteio
 import com.cdi.amigooculto.feature.grupo.domain.RelogioFalso
 import com.cdi.amigooculto.feature.grupo.domain.ResultadoGrupo
 import com.cdi.amigooculto.feature.grupo.domain.Situacao
+import com.cdi.amigooculto.feature.grupo.domain.SortearGrupo
+import com.cdi.amigooculto.feature.grupo.domain.VezEmAndamento
 import com.cdi.amigooculto.feature.grupo.domain.grupoCompleto
 import com.cdi.amigooculto.feature.grupo.domain.participantes
 import com.cdi.amigooculto.feature.grupo.domain.sorteioDeTeste
+import com.cdi.amigooculto.feature.grupo.domain.valor
 import com.cdi.amigooculto.feature.revelacao.domain.AmigoRevelado
 import com.cdi.amigooculto.feature.revelacao.domain.HasherDePinFalso
 import com.cdi.amigooculto.feature.revelacao.domain.PIN_SENTINELA
@@ -468,8 +474,8 @@ class GrupoRepositoryDataStoreTest {
         ReverAmigo(repositorio, hasherFalso, relogioMonotonico)("g1", "p1", pinDe("1357"))
         assertTrue(conteudoDoArquivo().contains("\"pins\"") && conteudoDoArquivo().contains("\"tentativas\""))
 
-        // Refazer o sorteio (D8): o sorteio volta a nulo e leva credenciais e tentativas junto.
-        repositorio.alterar("g1") { Alteracao.Aplicar(it.copy(sorteio = null), Unit) }
+        // Refazer o sorteio (D8, TASK-019): o sorteio volta a nulo e leva credenciais e tentativas junto.
+        RefazerSorteio(repositorio, RelogioFalso())("g1").valor()
         for (rastro in listOf("pins", "tentativas", hash, sal, "pbkdf2")) {
             assertFalse("depois de refazer o arquivo ainda tem «$rastro»", conteudoDoArquivo().contains(rastro))
         }
@@ -481,6 +487,101 @@ class GrupoRepositoryDataStoreTest {
         repositorio.criar(grupoSecretoCompleto())
         repositorio.excluir(Sentinelas.ID_DO_GRUPO)
         assertSemRastro()
+    }
+
+    // Refazer o sorteio com o arquivo de verdade (TASK-019, E4: T13, T17, RN9, RN10)
+
+    /** O que só existe por causa do sorteio: seed, pares, revelações, PIN, tentativas e a vez interrompida. */
+    private val rastrosDoSorteio = listOf(
+        Sentinelas.SEED.toString(),
+        Sentinelas.hashEmBase64,
+        Sentinelas.salEmBase64,
+        "\"sorteio\"",
+        "\"seed\"",
+        "\"pares\"",
+        "\"revelados\"",
+        "\"pins\"",
+        "\"tentativas\"",
+        "\"vezEmAndamento\"",
+        "pbkdf2",
+    )
+
+    private fun grupoSecretoComVezInterrompida() = grupoSecretoCompleto().let {
+        it.copy(sorteio = it.sorteio!!.copy(vezEmAndamento = VezEmAndamento("id-ana", jaTocou = true)))
+    }
+
+    /**
+     * T13, T17, RN10: "Refazer sorteio" pelo caso de uso, com um `SorteioSelado` que já traz credenciais, tentativas
+     * e a vez interrompida montadas aqui: depois, o arquivo não tem a seed, os pares, os revelados, o Base64 do hash e
+     * do sal
+     * nem as chaves `pins`, `tentativas` e `vezEmAndamento`; o grupo, a lista e a troca ficam.
+     */
+    @Test
+    fun arquivo_sem_rastro_apos_refazer() = runTest {
+        val repositorio = repositorio()
+        repositorio.criar(grupoSecretoComVezInterrompida())
+        val antes = conteudoDoArquivo()
+        for (rastro in rastrosDoSorteio) {
+            assertTrue("o cenário devia ter gravado «$rastro»", antes.contains(rastro))
+        }
+
+        assertEquals(ResultadoGrupo.Ok(Unit), RefazerSorteio(repositorio, RelogioFalso())(Sentinelas.ID_DO_GRUPO))
+
+        val bytes = disco.read(arquivo) { readByteArray() }
+        val texto = bytes.toString(Charsets.UTF_8)
+        for (rastro in rastrosDoSorteio) {
+            assertFalse("depois de refazer o arquivo ainda tem «$rastro»", texto.contains(rastro))
+            assertFalse("«$rastro» em UTF-16", bytes.indexOf(rastro.toByteArray(Charsets.UTF_16LE)) >= 0)
+        }
+        // O que não é do sorteio fica: o grupo, a lista, as duplas e a troca.
+        val queFica = listOf(
+            Sentinelas.NOME_SECRETO,
+            "Ana",
+            "Beto",
+            Sentinelas.LOCAL_DA_TROCA,
+            Sentinelas.DATA_DA_TROCA,
+        )
+        for (fica in queFica) {
+            assertTrue("«$fica» devia ter ficado", texto.contains(fica))
+        }
+        assertEquals(Situacao.Montando, repositorio.observar(Sentinelas.ID_DO_GRUPO).first()!!.situacao)
+        assertSoODocumentoNaPasta()
+    }
+
+    @Test
+    fun sortear_de_novo_depois_de_refazer_grava_so_o_sorteio_novo() = runTest {
+        val repositorio = repositorio()
+        repositorio.criar(grupoSecretoComVezInterrompida())
+        RefazerSorteio(repositorio, RelogioFalso())(Sentinelas.ID_DO_GRUPO).valor()
+        val seedNova = 987_654_321L
+        val sortear = SortearGrupo(repositorio, SorteadorProvider.criar(), GeradorDeSeedFixo(seedNova), RelogioFalso())
+
+        sortear(Sentinelas.ID_DO_GRUPO).valor()
+
+        val texto = conteudoDoArquivo()
+        assertTrue(texto.contains(seedNova.toString()))
+        for (antigo in listOf(Sentinelas.SEED.toString(), Sentinelas.hashEmBase64, Sentinelas.salEmBase64)) {
+            assertFalse("o sorteio novo herdou «$antigo»", texto.contains(antigo))
+        }
+        for (vazio in listOf("\"pins\"", "\"tentativas\"", "\"vezEmAndamento\"")) {
+            assertFalse("o sorteio novo já nasce com $vazio", texto.contains(vazio))
+        }
+        val grupo = repositorio.observar(Sentinelas.ID_DO_GRUPO).first()!!
+        assertEquals(Situacao.Sorteado(revelados = emptySet(), comPin = emptySet()), grupo.situacao)
+    }
+
+    @Test
+    fun refazer_um_grupo_em_montagem_e_recusado_e_nao_regrava_o_arquivo() = runTest {
+        val repositorio = repositorio()
+        repositorio.criar(grupoCompleto(id = "g1", participantes = lista))
+        val antes = conteudoDoArquivo()
+
+        assertEquals(
+            ResultadoGrupo.Erro(ErroGrupo.GrupoNaoSorteado),
+            RefazerSorteio(repositorio, RelogioFalso())("g1"),
+        )
+
+        assertEquals(antes, conteudoDoArquivo())
     }
 
     // Documento bruto

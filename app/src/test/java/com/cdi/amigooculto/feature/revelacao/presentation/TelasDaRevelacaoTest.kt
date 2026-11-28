@@ -742,6 +742,18 @@ class TelasDaRevelacaoTest {
         bancada.montar { FimScreen(FimUiState(), {}) }
         texto("Todos revelaram!").assertDoesNotExist()
     }
+
+    @Test
+    fun fim_de_um_sorteio_refeito_nao_desenha_nada_nem_o_nome_do_grupo_antigo() {
+        bancada.montar {
+            // TASK-019: o ViewModel já zera o nome e o total; a tela nem desenha o Fim de um sorteio que não vale mais.
+            val estado = FimUiState(carregando = false, sorteioRefeito = true, nomeDoGrupo = "Família 2026", total = 7)
+            FimScreen(estado, {})
+        }
+        texto("Todos revelaram!").assertDoesNotExist()
+        texto("Família 2026").assertDoesNotExist()
+        compose.onNodeWithTag(TELA).assertIsDisplayed()
+    }
 }
 
 /** Nenhuma linha termina no meio de uma palavra: ao quebrar, o texto quebra entre palavras (spec, check 11). */

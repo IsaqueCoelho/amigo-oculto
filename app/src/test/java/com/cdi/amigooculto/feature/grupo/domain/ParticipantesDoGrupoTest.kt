@@ -224,6 +224,23 @@ class ParticipantesDoGrupoTest {
     }
 
     @Test
+    fun depois_de_refazer_o_sorteio_adicionar_editar_e_remover_voltam_a_valer() = runTest {
+        val lista = participantes("Ana", "Beto", "Carla Souza")
+        montarGrupoSorteado(lista)
+        assertEquals(ErroGrupo.GrupoJaSorteado, adicionar("g1", "Davi").erro())
+
+        RefazerSorteio(repositorio, relogio)("g1").valor()
+
+        assertEquals("Davi", adicionar("g1", "Davi").valor().nome)
+        editar("g1", "p1", "Aninha").valor()
+        remover("g1", "p2").valor()
+        assertEquals(listOf("Aninha", "Carla Souza", "Davi"), nomes)
+        // Sorteada de novo, a lista trava outra vez.
+        montarGrupoSorteado(repositorio.completo("g1")!!.participantes)
+        assertEquals(ErroGrupo.GrupoJaSorteado, remover("g1", "p1").erro())
+    }
+
+    @Test
     fun falha_ao_gravar_devolve_FalhaAoSalvar_e_nao_muda_a_lista() = runTest {
         adicionarTodos("Ana")
         repositorio.falharAoGravar = true

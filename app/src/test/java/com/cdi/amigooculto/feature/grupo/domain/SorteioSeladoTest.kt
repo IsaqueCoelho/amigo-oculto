@@ -151,8 +151,8 @@ class SorteioSeladoTest {
             .copy(tentativas = mapOf("p1" to TentativasPin(2, MarcaMonotonica(1, 5L))))
         val grupo = grupoCompleto(participantes = lista, sorteio = montado)
 
-        // Refazer devolve o sorteio a nulo (D8): sem sorteio, não há onde guardar credencial nem tentativa.
-        val refeito = grupo.copy(sorteio = null)
+        // Refazer (TASK-019) devolve o sorteio a nulo (D8): sem sorteio, não há onde guardar credencial nem tentativa.
+        val refeito = (grupo.refazerSorteio(agora = 6_000L) as Alteracao.Aplicar).novo
 
         assertEquals(Situacao.Montando, refeito.paraLeitura().situacao)
         assertEquals(null, refeito.sorteio?.credenciais)

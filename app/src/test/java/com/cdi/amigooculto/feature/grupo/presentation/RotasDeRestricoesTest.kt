@@ -17,6 +17,7 @@ import com.cdi.amigooculto.feature.grupo.domain.GeradorDeSeedFixo
 import com.cdi.amigooculto.feature.grupo.domain.GrupoRepositoryFalso
 import com.cdi.amigooculto.feature.grupo.domain.MarcarDupla
 import com.cdi.amigooculto.feature.grupo.domain.ObservarGrupo
+import com.cdi.amigooculto.feature.grupo.domain.RefazerSorteio
 import com.cdi.amigooculto.feature.grupo.domain.RelogioFalso
 import com.cdi.amigooculto.feature.grupo.domain.RemoverParticipante
 import com.cdi.amigooculto.feature.grupo.domain.RestaurarParticipante
@@ -108,6 +109,7 @@ class RotasDeRestricoesTest {
                 SortearGrupo(repositorio, sorteador, GeradorDeSeedFixo(), relogio),
                 VerificarViabilidade(repositorio, sorteador),
                 ExcluirGrupo(repositorio),
+                RefazerSorteio(repositorio, relogio),
             ),
         )
         compose.setContent {
@@ -152,6 +154,7 @@ class RotasDeRestricoesTest {
                 SortearGrupo(repositorio, sorteador, GeradorDeSeedFixo(), relogio),
                 VerificarViabilidade(repositorio, sorteador),
                 ExcluirGrupo(repositorio),
+                RefazerSorteio(repositorio, relogio),
             ),
         )
         compose.setContent {

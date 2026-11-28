@@ -165,6 +165,31 @@ class StringsTest {
         }
     }
 
+    // --- TASK-019: Refazer o sorteio ---
+
+    @Test
+    fun a_copy_de_refazer_nao_promete_rever_nao_fala_de_par_nem_de_seed_e_os_pins_ficam_a_parte() {
+        val refazer = textos.filter { (nome, _) ->
+            nome.startsWith("grupo_refazer_") || nome == "grupo_sorteio_desfeito" || nome == "grupo_lista_travada"
+        }
+        assertEquals(8, refazer.size)
+        assertEquals(emptyMap<String, String>(), refazer.filterValues { prometeRever(it) })
+        val deSegredo = Regex("\\b(seed|par|pares|sorteado|sorteada)\\b", RegexOption.IGNORE_CASE)
+        assertEquals(emptyMap<String, String>(), refazer.filterValues { deSegredo.containsMatchIn(it) })
+        // O aviso dos PINs é um recurso só dele: nenhum corpo o traz, e a tela só o junta quando há PIN (check 5).
+        val corpos = refazer.filterKeys { it.startsWith("grupo_refazer_corpo_") }
+        assertEquals(3, corpos.size)
+        assertEquals(emptyMap<String, String>(), corpos.filterValues { it.contains("PIN") })
+        assertEquals("Os PINs criados deixam de valer.", textos["grupo_refazer_pins"])
+    }
+
+    @Test
+    fun o_sortear_agora_nao_manda_mais_comecar_outro_grupo() {
+        assertFalse("grupo_sortear_corpo_w1" in textos)
+        assertEquals("Para mudar alguém, é preciso refazer o sorteio.", textos["grupo_sortear_corpo_refazer"])
+        assertTrue(textos.values.none { it.contains("só começando outro grupo") })
+    }
+
     private companion object {
         /** Recursos cuja copy pode falar em "rever": só a copy com PIN (W2). Lista fechada: acrescentar vai ao diff. */
         val COPY_COM_PIN: Set<String> = setOf(
@@ -196,7 +221,8 @@ class StringsTest {
 
         /**
          * As tabelas de Copy das telas 1, 2, 3, 4, 6 e 12 (W1), a tela 5 e a linha de duplas da 3, e a troca da 2, 3 e
-         * 10 (W2); a tela 1 com grupos e a 12 "Apagar o grupo?" (W2, TASK-018) trocam as do "Começar outro grupo".
+         * 10 (W2); a tela 1 com grupos e a 12 "Apagar o grupo?" (W2, TASK-018) trocam as do "Começar outro grupo"; a 11
+         * "Refazer o sorteio?", o banner e a lista travada com o caminho para destravar (W2, TASK-019) trocam as do W1.
          */
         val ESPERADO: Map<String, String> = mapOf(
             "grupo_acao_cancelar" to "Cancelar",
@@ -280,7 +306,7 @@ class StringsTest {
             "grupo_sortear" to "Sortear",
             "grupo_sorteando" to "Sorteando…",
             "grupo_sorteio_feito" to "Sorteio feito",
-            "grupo_lista_travada" to "A lista ficou travada com o sorteio.",
+            "grupo_lista_travada" to "A lista ficou travada com o sorteio. Para mudar alguém, refaça o sorteio.",
             "grupo_guardar_segredo" to "Agora é guardar segredo até a troca.",
             "grupo_comecar_passagem" to "Começar a passagem",
             "grupo_continuar_passagem" to "Continuar a passagem",
@@ -301,7 +327,7 @@ class StringsTest {
             "grupo_sortear_titulo" to "Sortear agora?",
             "grupo_sortear_corpo#one" to "%d pessoa entra no sorteio. Depois dele, a lista fica travada.",
             "grupo_sortear_corpo#other" to "%d pessoas entram no sorteio. Depois dele, a lista fica travada.",
-            "grupo_sortear_corpo_w1" to "Para mudar alguém, só começando outro grupo.",
+            "grupo_sortear_corpo_refazer" to "Para mudar alguém, é preciso refazer o sorteio.",
             "grupo_sortear_revisar" to "Revisar",
             "grupo_falha_titulo" to "Não deu para sortear",
             // [W2] Quem não se tira: telas 3 (item 7, motivo do Sortear, snackbar), 5 e 6 (TASK-016)
@@ -336,6 +362,18 @@ class StringsTest {
             "grupo_nomes_e_mais#other" to "%1\$s e mais %2\$d pessoas",
             "grupo_falha_fechar" to "Fechar",
             "grupo_falha_ajustar" to "Ajustar restrições",
+            // Tela 11 · Refazer o sorteio? [W2] e o banner da tela 3 (TASK-019)
+            "grupo_refazer_sorteio" to "Refazer sorteio",
+            "grupo_refazer_titulo" to "Refazer o sorteio de %1\$s?",
+            "grupo_refazer_corpo_com_revelacoes" to
+                "Quem já revelou (%1\$d de %2\$d) perde o que viu: todo mundo volta para pendente e quem tirou quem " +
+                "vai mudar. O grupo volta para a montagem e você sorteia de novo.",
+            "grupo_refazer_corpo_ninguem" to
+                "Ninguém revelou ainda. O grupo volta para a montagem e você sorteia de novo.",
+            "grupo_refazer_corpo_concluido" to
+                "Todo mundo já revelou. Refazendo, cada um vai raspar de novo e quem tirou quem vai mudar.",
+            "grupo_refazer_pins" to "Os PINs criados deixam de valer.",
+            "grupo_sorteio_desfeito" to "Sorteio desfeito. Ajuste a lista se precisar e sorteie de novo.",
             // Depois do sorteio (D9 = A) a tela 5 é só leitura; a spec não traz estes dois textos: ficam à parte.
             "grupo_restricoes_somente_leitura" to "O sorteio já foi feito, então as duplas não mudam.",
             "grupo_restricoes_somente_leitura_vazio" to "Nenhuma dupla foi marcada antes do sorteio.",

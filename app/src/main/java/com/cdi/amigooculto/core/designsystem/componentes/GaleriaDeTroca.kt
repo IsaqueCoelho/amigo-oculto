@@ -69,7 +69,7 @@ internal fun GaleriaDoMenuDeOpcoes() {
         OverflowMenu(
             itens = listOf(
                 ItemDoMenu("Editar grupo", AmigoIcons.Edit, aoClicar = {}),
-                ItemDoMenu("Refazer sorteio", AmigoIcons.Shuffle, aoClicar = {}),
+                ItemDoMenu("Refazer sorteio", AmigoIcons.RestartAlt, aoClicar = {}),
                 ItemDoMenu("Apagar grupo", AmigoIcons.Delete, aoClicar = {}, destrutivo = true),
             ),
         )

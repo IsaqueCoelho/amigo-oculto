@@ -11,6 +11,9 @@ import com.cdi.amigooculto.feature.grupo.presentation.DuplaUi
 /** Em que ponto o grupo está, como a tela o mostra: monta a lista, acompanha a passagem ou terminou. */
 enum class EtapaDoGrupo { Montando, Sorteado, Concluido }
 
+/** Os três casos do diálogo "Refazer o sorteio de Família 2026?" (tela 11): cada um com o seu corpo. */
+enum class CasoDoRefazer { ComRevelacoes, NinguemRevelou, Concluido }
+
 /**
  * Uma pessoa da lista. [revelou] só diz se já tirou o seu amigo e [comPin] se criou PIN para rever (público como o
  * "revelou", RN14): nunca quem ele tirou (ADR-4), nem o PIN, nem o hash.
@@ -94,6 +97,11 @@ data class ParticipantesUiState(
     val apagando: Boolean = false,
     /** Evento de uma vez: o grupo foi apagado de verdade; guarda o nome para o aviso em Meus grupos. */
     val grupoApagado: String? = null,
+    /** "Refazer sorteio" (TASK-019, tela 11): o diálogo "Refazer o sorteio de Família 2026?" está aberto. */
+    val confirmarRefazer: Boolean = false,
+    val refazendo: Boolean = false,
+    /** Evento de tela, nunca persistido (tela 3): o sorteio acabou de ser desfeito; o banner "Sorteio desfeito…". */
+    val sorteioDesfeito: Boolean = false,
 ) {
     val total: Int get() = participantes.size
 
@@ -102,8 +110,25 @@ data class ParticipantesUiState(
 
     val limiteAtingido: Boolean get() = total >= LIMITE_DE_PARTICIPANTES
 
-    /** O grupo ainda não chegou, sumiu ou está sendo sorteado ou apagado: nada de abrir o "Apagar o grupo?". */
-    val ocupado: Boolean get() = carregando || naoEncontrado || apagando || sorteando
+    /** O grupo ainda não chegou, sumiu ou está sendo sorteado, refeito ou apagado: nada de abrir os diálogos. */
+    val ocupado: Boolean get() = carregando || naoEncontrado || apagando || sorteando || refazendo
+
+    /** "Refazer sorteio" só existe com o sorteio feito (Sorteado e Concluído) e o grupo parado. */
+    val podeRefazer: Boolean get() = etapa != EtapaDoGrupo.Montando && !ocupado
+
+    /** O banner "Sorteio desfeito…" é da montagem: depois de sortear de novo ele não volta. */
+    val mostrarSorteioDesfeito: Boolean get() = sorteioDesfeito && etapa == EtapaDoGrupo.Montando
+
+    /** Em qual dos três casos da tela 11 o grupo está: todos revelaram, ninguém revelou ou já há revelações. */
+    val casoDoRefazer: CasoDoRefazer
+        get() = when {
+            etapa == EtapaDoGrupo.Concluido -> CasoDoRefazer.Concluido
+            revelaram == 0 -> CasoDoRefazer.NinguemRevelou
+            else -> CasoDoRefazer.ComRevelacoes
+        }
+
+    /** Os PINs só entram no aviso quando já há revelações: sem revelar ninguém não há PIN (RN12). */
+    val avisarQueOsPinsSomem: Boolean get() = temAlguemComPin && casoDoRefazer != CasoDoRefazer.NinguemRevelou
 
     /** Quem ainda não revelou, para o aviso do "Apagar grupo": só existe depois do sorteio (Montando: 0). */
     val pendentes: Int get() = if (etapa == EtapaDoGrupo.Sorteado) total - revelaram else 0

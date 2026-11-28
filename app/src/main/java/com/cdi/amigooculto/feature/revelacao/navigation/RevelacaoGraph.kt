@@ -87,7 +87,12 @@ fun NavGraphBuilder.revelacaoGraph(
     composable<RevelacaoRotas.Fim> { entrada ->
         val rota = entrada.toRoute<RevelacaoRotas.Fim>()
         val viewModel: FimViewModel = viewModel(factory = modulo.fabricaDoFim(rota.grupoId))
-        FimRoute(viewModel = viewModel, aoConcluir = onRevelacaoConcluida)
+        FimRoute(
+            viewModel = viewModel,
+            aoConcluir = onRevelacaoConcluida,
+            // O sorteio foi refeito: o Fim é de um sorteio que não vale mais e o Grupo está logo abaixo na pilha.
+            aoVoltarAoGrupo = { navController.popBackStack() },
+        )
     }
 }
 

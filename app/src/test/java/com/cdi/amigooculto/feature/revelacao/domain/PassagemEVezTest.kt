@@ -1,9 +1,14 @@
 package com.cdi.amigooculto.feature.revelacao.domain
 
 import com.cdi.amigooculto.feature.grupo.domain.ErroGrupo
+import com.cdi.amigooculto.feature.grupo.domain.GeradorDeSeedFixo
 import com.cdi.amigooculto.feature.grupo.domain.Grupo
 import com.cdi.amigooculto.feature.grupo.domain.GrupoRepositoryFalso
+import com.cdi.amigooculto.feature.grupo.domain.RefazerSorteio
+import com.cdi.amigooculto.feature.grupo.domain.RelogioFalso
 import com.cdi.amigooculto.feature.grupo.domain.Situacao
+import com.cdi.amigooculto.feature.grupo.domain.SorteadorFalso
+import com.cdi.amigooculto.feature.grupo.domain.SortearGrupo
 import com.cdi.amigooculto.feature.grupo.domain.VezEmAndamento
 import com.cdi.amigooculto.feature.grupo.domain.erro
 import com.cdi.amigooculto.feature.grupo.domain.grupoCompleto
@@ -83,6 +88,30 @@ class ObterPassagemTest {
 
         assertEquals(EtapaDaPassagem.Indisponivel, obterPassagem(null))
         assertEquals(EtapaDaPassagem.Indisponivel, obterPassagem(montando))
+    }
+
+    @Test
+    fun um_grupo_refeito_nao_tem_mais_passagem_nem_fim_e_depois_de_sortear_de_novo_volta_a_0_de_n() = runTest {
+        val gente = participantes("Ana", "Beto", "Carla")
+        val repositorio = GrupoRepositoryFalso(
+            listOf(
+                grupoCompleto(
+                    participantes = gente,
+                    sorteio = sorteioDeTeste(gente, revelados = setOf("p1", "p2", "p3"))
+                        .copy(vezEmAndamento = VezEmAndamento("p3", jaTocou = true)),
+                ),
+            ),
+        )
+        assertEquals(EtapaDaPassagem.Concluida("Família 2026", 3), obterPassagem(repositorio.observar("g1").first()))
+
+        RefazerSorteio(repositorio, RelogioFalso())("g1").valor()
+        assertEquals(EtapaDaPassagem.Indisponivel, obterPassagem(repositorio.observar("g1").first()))
+
+        SortearGrupo(repositorio, SorteadorFalso(), GeradorDeSeedFixo(seed = 7L), RelogioFalso())("g1").valor()
+        val passagem = obterPassagem.emCurso(repositorio.observar("g1").first()!!)
+        assertEquals(0, passagem.revelaram)
+        assertEquals(3, passagem.total)
+        assertNull(passagem.interrupcao)
     }
 
     @Test
@@ -200,6 +229,19 @@ class ObterVezTest {
 
         assertEquals(DadosDaVez.JaRevelou("Ana"), obterVez("g1", "p1"))
     }
+
+    @Test
+    fun a_vez_de_um_grupo_refeito_e_indisponivel_e_depois_de_sortear_de_novo_quem_revelou_antes_volta_a_ser_pendente() =
+        runTest {
+            semear("Ana", "Beto", "Carla", revelados = setOf("p1"))
+            assertEquals(DadosDaVez.JaRevelou("Ana"), obterVez("g1", "p1"))
+
+            RefazerSorteio(repositorio, RelogioFalso())("g1").valor()
+            assertEquals(DadosDaVez.Indisponivel, obterVez("g1", "p1"))
+
+            SortearGrupo(repositorio, SorteadorFalso(), GeradorDeSeedFixo(seed = 7L), RelogioFalso())("g1").valor()
+            assertEquals(DadosDaVez.Pronta("Ana", ultimaPendente = false), obterVez("g1", "p1"))
+        }
 
     @Test
     fun grupo_pessoa_ou_sorteio_que_nao_existem_sao_indisponiveis() = runTest {

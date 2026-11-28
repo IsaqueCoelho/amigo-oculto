@@ -14,8 +14,11 @@ sealed interface ErroGrupo {
     /** O grupo já tem [LIMITE_DE_PARTICIPANTES] pessoas. */
     data object GrupoCheio : ErroGrupo
 
-    /** Depois do sorteio a lista não muda e o sorteio não se refaz (T13). */
+    /** Depois do sorteio a lista não muda e não se sorteia de novo sem antes refazer o sorteio (T13). */
     data object GrupoJaSorteado : ErroGrupo
+
+    /** Só se refaz um sorteio que existe: o grupo ainda está em montagem (RN10). */
+    data object GrupoNaoSorteado : ErroGrupo
 
     /** Menos de [MINIMO_PARA_SORTEAR] participantes (RN3). */
     data object ParticipantesInsuficientes : ErroGrupo

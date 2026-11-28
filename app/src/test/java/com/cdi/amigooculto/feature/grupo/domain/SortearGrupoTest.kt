@@ -96,6 +96,23 @@ class SortearGrupoTest {
     }
 
     @Test
+    fun grupo_ja_sorteado_so_sorteia_de_novo_depois_de_refazer_e_com_seed_nova() = runTest {
+        sortear("g1").valor()
+        val primeira = repositorio.completo("g1")!!.sorteio!!
+        assertEquals(ErroGrupo.GrupoJaSorteado, sortear("g1").erro())
+
+        RefazerSorteio(repositorio, relogio)("g1").valor()
+        geradorDeSeed.seed = 42L
+        sortear("g1").valor()
+
+        val segunda = repositorio.completo("g1")!!.sorteio!!
+        assertEquals(123_456_789L, primeira.seed)
+        assertEquals(42L, segunda.seed)
+        assertEquals(listOf(123_456_789L, 42L), sorteador.chamadas.map { it.seed })
+        assertEquals(emptySet<String>(), segunda.revelados)
+    }
+
+    @Test
     fun toque_duplo_em_sortear_sorteia_uma_vez() = runTest {
         val primeira = sortear("g1")
         val segunda = sortear("g1")

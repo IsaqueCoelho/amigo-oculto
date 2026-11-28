@@ -94,6 +94,14 @@ class SegredoDoGrupoTest {
     fun toString_nao_vaza_MarcaMonotonica() = assertToStringRedigido(marca, *segredos)
 
     @Test
+    fun toString_nao_vaza_o_resultado_de_refazer_o_sorteio() {
+        // TASK-019: refazer devolve só Unit ou o erro; o grupo dentro da alteração segue redigido.
+        assertToStringRedigido(grupo.refazerSorteio(agora = 9L), *segredos)
+        assertToStringRedigido(grupo.copy(sorteio = null).refazerSorteio(agora = 9L), *segredos)
+        assertToStringRedigido(ResultadoGrupo.Erro(ErroGrupo.GrupoNaoSorteado), *segredos)
+    }
+
+    @Test
     fun o_toString_do_modelo_de_leitura_nao_traz_pares_nem_seed() {
         val leitura = grupo.paraLeitura().toString()
 

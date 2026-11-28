@@ -60,6 +60,10 @@ private val ACOES_VAZIAS = ParticipantesAcoes(
     aoCancelarApagar = {},
     aoConfirmarApagar = {},
     aoRever = {},
+    aoPedirRefazer = {},
+    aoCancelarRefazer = {},
+    aoConfirmarRefazer = {},
+    aoDispensarSorteioDesfeito = {},
 )
 
 private fun ParticipantesUiState.semBeto() = copy(participantes = participantes.filterNot { it.nome == "Beto" })

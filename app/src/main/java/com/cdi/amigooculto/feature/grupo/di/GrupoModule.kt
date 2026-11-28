@@ -24,6 +24,7 @@ import com.cdi.amigooculto.feature.grupo.domain.MarcarDupla
 import com.cdi.amigooculto.feature.grupo.domain.ObservarGrupo
 import com.cdi.amigooculto.feature.grupo.domain.ObservarGrupos
 import com.cdi.amigooculto.feature.grupo.domain.ObterEtapaInicial
+import com.cdi.amigooculto.feature.grupo.domain.RefazerSorteio
 import com.cdi.amigooculto.feature.grupo.domain.Relogio
 import com.cdi.amigooculto.feature.grupo.domain.RemoverParticipante
 import com.cdi.amigooculto.feature.grupo.domain.RestaurarParticipante
@@ -70,6 +71,7 @@ class GrupoModule(
     val verificarViabilidade = VerificarViabilidade(repositorio, sorteador)
     val marcarDupla = MarcarDupla(repositorio, relogio)
     val desmarcarDupla = DesmarcarDupla(repositorio, relogio)
+    val refazerSorteio = RefazerSorteio(repositorio, relogio)
 
     /** A abertura (S9): só decide a etapa do grupo mais recente; "Meus grupos" é a `fabricaDaListaDeGrupos`. */
     fun fabricaDoInicio(): ViewModelProvider.Factory = viewModelFactory {
@@ -109,6 +111,7 @@ class GrupoModule(
                     sortearGrupo = sortearGrupo,
                     verificarViabilidade = verificarViabilidade,
                     excluirGrupo = excluirGrupo,
+                    refazerSorteio = refazerSorteio,
                 ),
             )
         }
