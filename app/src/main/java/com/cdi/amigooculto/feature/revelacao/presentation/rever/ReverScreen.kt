@@ -33,6 +33,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import com.cdi.amigooculto.R
 import com.cdi.amigooculto.core.designsystem.componentes.AmigoBannerTom
@@ -336,6 +338,7 @@ private fun ApoioDeEspera(carregando: Boolean, texto: String, anunciado: String 
                 .weight(1f, fill = false)
                 .clearAndSetSemantics {
                     contentDescription = anunciado
+                    text = AnnotatedString(anunciado)
                     liveRegion = LiveRegionMode.Polite
                 },
             style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),

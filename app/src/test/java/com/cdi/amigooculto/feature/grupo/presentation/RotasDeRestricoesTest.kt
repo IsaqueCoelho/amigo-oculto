@@ -119,6 +119,7 @@ class RotasDeRestricoesTest {
                     aoAbrirRestricoes = {},
                     aoEditarGrupo = {},
                     aoApagado = {},
+                    aoRever = {},
                 )
             }
         }
@@ -162,6 +163,7 @@ class RotasDeRestricoesTest {
                     aoAbrirRestricoes = {},
                     aoEditarGrupo = {},
                     aoApagado = {},
+                    aoRever = {},
                 )
             }
         }

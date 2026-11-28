@@ -20,6 +20,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -125,8 +126,11 @@ internal class Bancada(private val compose: ComposeContentTestRule) {
 
 internal val GENTE = listOf("Ana", "Beto", "Carla Souza", "Davi", "Elisa")
 
-internal fun pessoas(revelaram: Set<String> = emptySet(), ordem: List<String> = GENTE) =
-    ordem.map { ParticipanteUi("id-$it", it, revelou = it in revelaram) }
+internal fun pessoas(
+    revelaram: Set<String> = emptySet(),
+    ordem: List<String> = GENTE,
+    comPin: Set<String> = emptySet(),
+) = ordem.map { ParticipanteUi("id-$it", it, revelou = it in revelaram, comPin = it in comPin) }
 
 internal fun montando(gente: List<ParticipanteUi> = pessoas().reversed()) = ParticipantesUiState(
     carregando = false,
@@ -161,6 +165,7 @@ internal class Registro {
         aoPedirApagar = { chamadas += "pedir-apagar" },
         aoCancelarApagar = { chamadas += "cancelar-apagar" },
         aoConfirmarApagar = { chamadas += "confirmar-apagar" },
+        aoRever = { chamadas += "rever:$it" },
     )
 
     fun formulario() = NovoGrupoAcoes(
@@ -618,6 +623,67 @@ class TelasDoGrupoTest {
         bancada.percorrer("grupo-sorteado") {
             verificarTextos()
         }
+    }
+
+    @Test
+    fun grupo_sorteado_com_pin_mostra_o_item_tocavel_e_a_linha_lock_e_sem_pin_nao_e_tocavel() {
+        montarGrupo(
+            ParticipantesUiState(
+                carregando = false,
+                nomeDoGrupo = "Família 2026",
+                etapa = EtapaDoGrupo.Sorteado,
+                participantes = pessoas(revelaram = setOf("Ana", "Beto"), comPin = setOf("Ana")),
+                revelaram = 2,
+            ),
+        )
+        texto("Quem criou PIN pode rever o seu amigo: toque no nome.").assertExists()
+        texto("Revelou · rever com PIN").assertExists()
+        // Sem PIN (Beto): o chip "Revelou" e nenhuma ação, como no W1.
+        compose.onNodeWithContentDescription("Beto, já revelou").assertHasNoClickAction()
+        // Com PIN (Ana): o item todo abre o Rever, e a pessoa pendente segue sem ação.
+        compose.onNodeWithContentDescription("Ana, já revelou. Toque duas vezes para rever com PIN.")
+            .assertHasClickAction()
+            .performClick()
+        compose.onNodeWithContentDescription("Carla Souza, pendente").assertHasNoClickAction()
+        assertEquals(listOf("rever:id-Ana"), registro.chamadas)
+        compose.assertAlvosTocaveis()
+        bancada.percorrer("grupo-sorteado-com-pin") { verificarTextos() }
+    }
+
+    @Test
+    fun grupo_sem_nenhum_pin_nao_diz_pin_nem_rever() {
+        montarGrupo(
+            ParticipantesUiState(
+                carregando = false,
+                nomeDoGrupo = "Família 2026",
+                etapa = EtapaDoGrupo.Sorteado,
+                participantes = pessoas(revelaram = setOf("Ana")),
+                revelaram = 1,
+            ),
+        )
+        compose.onAllNodesWithText("PIN", substring = true, useUnmergedTree = true).assertCountEquals(0)
+        compose.onAllNodes(hasContentDescription("PIN", substring = true), useUnmergedTree = true)
+            .assertCountEquals(0)
+    }
+
+    @Test
+    fun grupo_concluido_com_pin_tem_os_mesmos_itens_tocaveis_e_a_mesma_linha() {
+        montarGrupo(
+            ParticipantesUiState(
+                carregando = false,
+                nomeDoGrupo = "Família 2026",
+                etapa = EtapaDoGrupo.Concluido,
+                participantes = pessoas(revelaram = GENTE.toSet(), comPin = setOf("Carla Souza", "Davi")),
+                revelaram = 5,
+            ),
+        )
+        texto("Quem criou PIN pode rever o seu amigo: toque no nome.").assertExists()
+        compose.onAllNodesWithText("Revelou · rever com PIN").assertCountEquals(2)
+        compose.onNodeWithContentDescription("Davi, já revelou. Toque duas vezes para rever com PIN.")
+            .assertHasClickAction()
+            .performClick()
+        assertEquals(listOf("rever:id-Davi"), registro.chamadas)
+        bancada.percorrer("grupo-concluido-com-pin") { verificarTextos() }
     }
 
     @Test

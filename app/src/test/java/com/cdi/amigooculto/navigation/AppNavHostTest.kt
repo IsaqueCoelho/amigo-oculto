@@ -797,7 +797,12 @@ class AppNavHostTest {
     private fun idsDoCaminhoAteAVez(): IntArray {
         val apoio = NavHostController(compose.activity).apply { navigatorProvider.addNavigator(ComposeNavigator()) }
         val grafo = apoio.createGraph(startDestination = GrupoRotas.Inicio) {
-            grupoGraph(navController = apoio, modulo = containerDeTeste().grupo, onAbrirPassagem = {})
+            grupoGraph(
+                navController = apoio,
+                modulo = containerDeTeste().grupo,
+                onAbrirPassagem = {},
+                onRever = { _, _ -> },
+            )
             revelacaoGraph(navController = apoio, modulo = containerDeTeste().revelacao, onRevelacaoConcluida = {})
         }
         return intArrayOf(grafo.id, grafo.first { it.hasRoute<RevelacaoRotas.Vez>() }.id)

@@ -171,6 +171,15 @@ class StringsTest {
             "revelacao_pin_titulo",
             "revelacao_pin_rotulo",
             "revelacao_vez_decore_com_pin",
+            // Telas 3, 7 e 10: o item com PIN, a linha do status e a nota do Fim.
+            "revelacao_item_revelou_com_pin",
+            "revelacao_item_apoio_rever",
+            "revelacao_fim_nota_pin",
+            "grupo_item_revelou_com_pin",
+            "grupo_item_apoio_rever",
+            "grupo_status_rever",
+            // Tela 15: já dentro do Rever, só o subtítulo cita "ver de novo".
+            "rever_subtitulo",
         )
 
         /** A tela 15 já está dentro do Rever: a copy dela fala em ver de novo sem repetir a palavra PIN. */
@@ -277,6 +286,11 @@ class StringsTest {
             "grupo_continuar_passagem" to "Continuar a passagem",
             "grupo_item_pendente" to "%1\$s, pendente",
             "grupo_item_revelou" to "%1\$s, já revelou",
+            // Tela 3 [W2]: o item com PIN, a linha do status e o recado de uma rota velha do Rever.
+            "grupo_item_revelou_com_pin" to "%1\$s, já revelou. Toque duas vezes para rever com PIN.",
+            "grupo_item_apoio_rever" to "Revelou · rever com PIN",
+            "grupo_status_rever" to "Quem criou PIN pode rever o seu amigo: toque no nome.",
+            "grupo_pins_perderam_o_valor" to "Os PINs deixaram de valer com o novo sorteio.",
             "grupo_banner_falha_ao_salvar" to
                 "Não deu para guardar a última mudança. Confira se o aparelho tem espaço.",
             "grupo_troca_combinar" to "Combinar data, local e valor",
