@@ -56,6 +56,10 @@ class SigiloDaVezNoAppTest {
 
     private fun texto(@StringRes id: Int, vararg argumentos: Any): String = compose.activity.getString(id, *argumentos)
 
+    /** Quem tocou em "Pular" não tem PIN: o aviso da tela 13 termina com "só refazendo o sorteio". */
+    private fun avisoDeDepoisSemPin(nome: String): String =
+        texto(R.string.revelacao_aviso_depois, nome) + " " + texto(R.string.revelacao_aviso_depois_sem_pin)
+
     private fun semear() {
         val gente = participantes("Ana", SENTINELA, "Carla Souza")
         runBlocking {
@@ -192,7 +196,7 @@ class SigiloDaVezNoAppTest {
 
         semONome()
         esperarTexto(texto(R.string.revelacao_passagem_titulo))
-        esperarTexto(texto(R.string.revelacao_aviso_depois, "Ana"))
+        esperarTexto(avisoDeDepoisSemPin("Ana"))
         compose.onAllNodesWithText("1 de 3 revelaram").assertCountEquals(1)
         assertTrue("de volta à Passagem", navController.currentDestination!!.hasRoute<RevelacaoRotas.Passagem>())
     }
@@ -221,10 +225,10 @@ class SigiloDaVezNoAppTest {
         esperar { !navController.currentBackStack.value.any { it.destination.route.orEmpty().contains("Vez") } }
         compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
         compose.waitForIdle()
-        esperarTexto(texto(R.string.revelacao_aviso_depois, "Ana"))
+        esperarTexto(avisoDeDepoisSemPin("Ana"))
 
         clicar(texto(R.string.revelacao_aviso_entendi))
-        compose.onAllNodesWithText(texto(R.string.revelacao_aviso_depois, "Ana")).assertCountEquals(0)
+        compose.onAllNodesWithText(avisoDeDepoisSemPin("Ana")).assertCountEquals(0)
         esperar { sinalDaVez() == null }
     }
 }

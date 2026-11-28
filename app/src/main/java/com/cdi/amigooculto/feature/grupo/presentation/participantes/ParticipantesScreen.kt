@@ -9,6 +9,8 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -26,6 +28,7 @@ import com.cdi.amigooculto.core.designsystem.templates.TemplateOrla
 import com.cdi.amigooculto.feature.grupo.presentation.nomesPorExtenso
 import com.cdi.amigooculto.feature.grupo.presentation.textoDePendentes
 import com.cdi.amigooculto.feature.grupo.presentation.textoDoSorteio
+import kotlinx.coroutines.flow.filter
 
 /**
  * Liga o [ParticipantesViewModel] à tela: abre a passagem quando o sorteio dá certo, mostra o snackbar "Ana saiu do
@@ -62,9 +65,12 @@ fun ParticipantesRoute(
     AvisoDaRemocao(estado.remocao, snackbar, viewModel)
     // Voltando de um Rever de rota velha: "Os PINs deixaram de valer com o novo sorteio.".
     val recursos = LocalResources.current
-    LaunchedEffect(pinsPerderamOValor) {
-        if (pinsPerderamOValor) {
-            aoMostrarOAvisoDosPins()
+    val recadoDosPins by rememberUpdatedState(pinsPerderamOValor)
+    val consumirORecado by rememberUpdatedState(aoMostrarOAvisoDosPins)
+    LaunchedEffect(viewModel) {
+        snapshotFlow { recadoDosPins }.filter { it }.collect {
+            // Consome antes de mostrar: o recado não se repete e consumir não cancela o snackbar.
+            consumirORecado()
             snackbar.mostrar(recursos.getString(R.string.grupo_pins_perderam_o_valor))
         }
     }

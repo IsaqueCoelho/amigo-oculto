@@ -30,6 +30,9 @@ class SigiloDaRevelacaoTest {
             "feature/revelacao/domain/AmigoRevelado.kt",
             "feature/revelacao/presentation/vez/VezViewModel.kt",
             "feature/revelacao/presentation/vez/VezUiState.kt",
+            "feature/revelacao/presentation/rever/ReverViewModel.kt",
+            "feature/revelacao/presentation/rever/ReverUiState.kt",
+            "feature/revelacao/presentation/rever/ReverScreen.kt",
             "feature/revelacao/presentation/passagem/PassagemViewModel.kt",
             "feature/revelacao/presentation/fim/FimViewModel.kt",
             "feature/revelacao/navigation/RevelacaoRotas.kt",
@@ -53,7 +56,7 @@ class SigiloDaRevelacaoTest {
     }
 
     @Test
-    fun as_rotas_so_tem_passagem_vez_e_fim_cada_uma_so_com_ids() {
+    fun as_rotas_so_tem_passagem_vez_rever_e_fim_cada_uma_so_com_ids() {
         val rotas = fontes.single { it.caminho == "feature/revelacao/navigation/RevelacaoRotas.kt" }
         assertEquals(emptyList<String>(), violacoesDasRotas(rotas))
     }
@@ -200,11 +203,13 @@ private val ROTA = Regex(
     "(data class|data object|class|object)\\s+(\\w+)\\s*(\\(([^)]*)\\))?\\s*:\\s*RevelacaoRotas",
 )
 
-/** ADR-8, ADR-14: só `Passagem`, `Vez` e `Fim`, cada uma só com ids (`String` com nome terminado em `Id`). */
+/** ADR-8, ADR-14: só `Passagem`, `Vez`, `Rever` e `Fim`, cada uma só com ids (`String` com nome terminado em `Id`). */
 private fun violacoesDasRotas(fonte: ArquivoFonte): List<String> {
     val achados = mutableListOf<String>()
     val rotas = ROTA.findAll(codigoDe(fonte)).associate { it.groupValues[2] to it.groupValues[4] }
-    if (rotas.keys != setOf("Passagem", "Vez", "Fim")) achados += "rotas: ${rotas.keys}, esperado Passagem, Vez e Fim"
+    if (rotas.keys != setOf("Passagem", "Vez", "Rever", "Fim")) {
+        achados += "rotas: ${rotas.keys}, esperado Passagem, Vez, Rever e Fim"
+    }
     rotas.forEach { (rota, argumentos) ->
         argumentos.split(',').map { it.trim() }.filter { it.isNotEmpty() }.forEach { argumento ->
             if (!ARGUMENTO_DE_ID.matches(argumento)) achados += "$rota: argumento que não é id ($argumento)"

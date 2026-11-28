@@ -18,6 +18,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +55,7 @@ import com.cdi.amigooculto.feature.revelacao.domain.Passagem
 import com.cdi.amigooculto.feature.revelacao.domain.PessoaDaPassagem
 import com.cdi.amigooculto.feature.revelacao.presentation.textoDoProgresso
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 
 /** Quanto a Passagem espera, ao voltar de uma vez, para o nome descer para "Já revelaram" (tela 7, *Movimento*). */
@@ -94,9 +96,12 @@ fun PassagemRoute(
         }
     }
     // Voltando de um Rever de rota velha: "Os PINs deixaram de valer com o novo sorteio." (um recado só, sem PIN).
-    LaunchedEffect(pinsPerderamOValor) {
-        if (pinsPerderamOValor) {
-            aoMostrarOAvisoDosPins()
+    val recadoDosPins by rememberUpdatedState(pinsPerderamOValor)
+    val consumirORecado by rememberUpdatedState(aoMostrarOAvisoDosPins)
+    LaunchedEffect(viewModel) {
+        snapshotFlow { recadoDosPins }.filter { it }.collect {
+            // Consome antes de mostrar: o recado não se repete e consumir não cancela o snackbar.
+            consumirORecado()
             snackbar.mostrar(recursos.getString(R.string.rever_pins_perdidos))
         }
     }
