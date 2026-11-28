@@ -17,4 +17,8 @@ sealed interface GrupoRotas {
     /** "Quem não se tira" (tela 5): só o id do grupo; o modo só leitura vem da `Situacao`, nunca da rota. */
     @Serializable
     data class Restricoes(val grupoId: String) : GrupoRotas
+
+    /** "Editar grupo": o mesmo formulário do Novo grupo, com o nome e a troca do grupo [grupoId] (só o id viaja). */
+    @Serializable
+    data class Troca(val grupoId: String) : GrupoRotas
 }

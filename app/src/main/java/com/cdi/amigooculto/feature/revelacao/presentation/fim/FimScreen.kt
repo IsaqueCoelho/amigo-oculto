@@ -21,7 +21,11 @@ import com.cdi.amigooculto.R
 import com.cdi.amigooculto.core.designsystem.componentes.AmigoButton
 import com.cdi.amigooculto.core.designsystem.componentes.NeonSign
 import com.cdi.amigooculto.core.designsystem.componentes.NeonSize
+import com.cdi.amigooculto.core.designsystem.componentes.TrocaResumo
+import com.cdi.amigooculto.core.designsystem.componentes.descricaoDaTroca
 import com.cdi.amigooculto.core.designsystem.templates.TemplatePalco
+import com.cdi.amigooculto.core.ui.FormatosPtBr
+import com.cdi.amigooculto.feature.grupo.domain.Troca
 
 /**
  * Liga o [FimViewModel] à tela. "Concluir" e Voltar fazem a mesma coisa: [aoConcluir] (o app leva a Meus grupos com a
@@ -65,7 +69,30 @@ fun FimScreen(estado: FimUiState, aoConcluir: () -> Unit, modifier: Modifier = M
             Text(text = stringResource(R.string.revelacao_fim_apoio))
         },
         acoes = {
+            TrocaDoFim(estado.troca)
             AmigoButton(texto = stringResource(R.string.revelacao_fim_concluir), onClick = aoConcluir)
         },
+    )
+}
+
+/**
+ * O resumo da troca no calçadão do Fim (tela 10): só quando há troca, só de leitura e com a data por extenso ("Sábado,
+ * 20 de dezembro"). É o único dado do grupo que o Fim mostra além do nome e da contagem: nunca a lista de quem tirou
+ * quem (E2).
+ */
+@Composable
+private fun TrocaDoFim(troca: Troca?) {
+    if (troca == null) return
+    val valor = troca.valorCentavos?.let { FormatosPtBr.valor(it) }
+    TrocaResumo(
+        data = troca.data?.let { FormatosPtBr.dataLonga(it) },
+        local = troca.local,
+        valor = valor,
+        descricao = descricaoDaTroca(
+            dataPorExtenso = troca.data?.let { FormatosPtBr.dataLongaParaFala(it) },
+            local = troca.local,
+            valor = valor,
+            editavel = false,
+        ),
     )
 }

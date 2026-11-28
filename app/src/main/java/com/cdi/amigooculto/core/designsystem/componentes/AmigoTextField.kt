@@ -31,12 +31,15 @@ import androidx.compose.ui.platform.PlatformTextInputMethodRequest
 import androidx.compose.ui.platform.PlatformTextInputSession
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
@@ -57,6 +60,22 @@ object AmigoTextFieldDefaults {
     fun campoDeNome(acao: ImeAction = ImeAction.Next): KeyboardOptions = KeyboardOptions(
         capitalization = KeyboardCapitalization.Words,
         autoCorrectEnabled = false,
+        imeAction = acao,
+    )
+
+    /**
+     * Preset do campo **"Local"** da troca (E2 do threat model): o local pode ser um endereço, então vale o mesmo
+     * recato do campo de nome (sem autocorreção e sem aprendizado do teclado), mas com maiúscula só no começo de cada
+     * frase, como se escreve "casa da vó".
+     */
+    fun campoDeLocal(acao: ImeAction = ImeAction.Next): KeyboardOptions =
+        campoDeNome(acao).copy(capitalization = KeyboardCapitalization.Sentences)
+
+    /** Preset do campo **"Valor"** da troca: teclado numérico com vírgula, sem autocorreção. */
+    fun campoDeValor(acao: ImeAction = ImeAction.Done): KeyboardOptions = KeyboardOptions(
+        capitalization = KeyboardCapitalization.None,
+        autoCorrectEnabled = false,
+        keyboardType = KeyboardType.Decimal,
         imeAction = acao,
     )
 
@@ -84,6 +103,10 @@ object AmigoTextFieldDefaults {
             unfocusedSupportingTextColor = c.textfieldSupporting,
             errorSupportingTextColor = c.textfieldError,
             disabledSupportingTextColor = desabilitado.disabledContent,
+            focusedPrefixColor = c.textfieldInput,
+            unfocusedPrefixColor = c.textfieldInput,
+            errorPrefixColor = c.textfieldInput,
+            disabledPrefixColor = desabilitado.disabledContent,
         )
     }
 }
@@ -97,6 +120,9 @@ object AmigoTextFieldDefaults {
  * - **Teclado**: o padrão é o preset de campo de nome ([AmigoTextFieldDefaults.campoDeNome]); campos de outro tipo
  *   passam o próprio [teclado]. Nenhum campo define autofill.
  * - [limite] só alimenta o contador; quem valida o tamanho é o domínio.
+ * - [prefixo] (como o "R$" do valor) aparece à esquerda do texto quando o rótulo sobe e é só visual; o leitor de tela
+ *   lê o rótulo, ou a [descricaoDoRotulo] quando ela existe ("Valor sugerido, em reais": o prefixo faz parte do rótulo
+ *   acessível).
  * - [selecionarTudoNaEntrada] abre o campo com o texto inteiro selecionado (o "Editar nome" da spec: digitar já
  *   substitui o nome); vale só na primeira composição, depois a seleção é da pessoa.
  * - Ocupa a largura da coluna (o campo nunca encolhe ao tamanho do texto); a altura mínima é 56 dp e cresce com a
@@ -119,6 +145,8 @@ fun AmigoTextField(
     teclado: KeyboardOptions = AmigoTextFieldDefaults.campoDeNome(),
     acoesDoTeclado: KeyboardActions = KeyboardActions.Default,
     selecionarTudoNaEntrada: Boolean = false,
+    prefixo: String? = null,
+    descricaoDoRotulo: String? = null,
 ) {
     val interacao = remember { MutableInteractionSource() }
     val estadoDoTexto = rememberEstadoDoTexto(valor, selecionarTudoNaEntrada, aoMudar)
@@ -155,7 +183,8 @@ fun AmigoTextField(
                     visualTransformation = VisualTransformation.None,
                     interactionSource = interacao,
                     isError = comErro,
-                    label = { Text(rotulo) },
+                    label = { RotuloDoCampo(rotulo, descricaoDoRotulo) },
+                    prefix = prefixo?.let { { PrefixoDoCampo(it) } },
                     trailingIcon = if (comErro || (valor.isNotEmpty() && enabled)) {
                         { FimDoCampo(comErro, valor.isNotEmpty() && enabled) { aoMudar("") } }
                     } else {
@@ -199,7 +228,25 @@ private fun rememberEstadoDoTexto(valor: String, selecionarTudo: Boolean, aoMuda
 }
 
 @Composable
-private fun ContornoDoCampo(
+private fun RotuloDoCampo(rotulo: String, descricao: String?) {
+    Text(
+        text = rotulo,
+        modifier = if (descricao == null) Modifier else Modifier.semantics { contentDescription = descricao },
+    )
+}
+
+/** O prefixo só se vê: o leitor de tela já ouve a unidade no rótulo. */
+@Composable
+private fun PrefixoDoCampo(prefixo: String) {
+    Text(
+        text = prefixo,
+        modifier = Modifier.clearAndSetSemantics { },
+        style = MaterialTheme.typography.bodyMedium,
+    )
+}
+
+@Composable
+internal fun ContornoDoCampo(
     enabled: Boolean,
     comErro: Boolean,
     interacao: MutableInteractionSource,
@@ -217,7 +264,7 @@ private fun ContornoDoCampo(
 }
 
 /** Espessuras do contorno: 1 dp em repouso e 2 dp com foco ou erro (DS §5.1). */
-private object AnelDoCampo {
+internal object AnelDoCampo {
     val repouso = 1.dp
     val focado = 2.dp
 }

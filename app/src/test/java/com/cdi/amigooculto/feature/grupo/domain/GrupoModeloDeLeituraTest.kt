@@ -85,7 +85,25 @@ class GrupoModeloDeLeituraTest {
     @Test
     fun os_campos_do_grupo_sao_exatamente_os_do_modelo_de_leitura() {
         val campos = camposDe(Grupo::class.java).map { it.name }.toSet()
-        assertEquals(setOf("id", "nome", "participantes", "restricoes", "situacao", "atualizadoEm"), campos)
+        assertEquals(
+            setOf("id", "nome", "participantes", "restricoes", "situacao", "atualizadoEm", "troca"),
+            campos,
+        )
+    }
+
+    @Test
+    fun a_troca_do_modelo_de_leitura_e_publica_so_data_local_e_valor() {
+        // TASK-017: a troca não é segredo, mas também não pode carregar mais do que combinou.
+        val campos = camposDe(Troca::class.java).associate { it.name to it.type }
+
+        assertEquals(
+            mapOf(
+                "data" to java.time.LocalDate::class.java,
+                "local" to String::class.java,
+                "valorCentavos" to java.lang.Long::class.java,
+            ),
+            campos,
+        )
     }
 
     @Test

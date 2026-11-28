@@ -98,12 +98,6 @@ internal fun ColumnScope.ConteudoDoGrupo(estado: ParticipantesUiState, acoes: Pa
     estadoDoStatus.targetState = !montando
     val estadoDoCampo = remember { MutableTransitionState(montando) }
     estadoDoCampo.targetState = montando
-    // Só entra na coluna enquanto aparece ou anima: um AnimatedVisibility vazio ainda ganharia o espaço entre blocos.
-    if (estadoDoStatus.currentState || estadoDoStatus.targetState) {
-        AnimatedVisibility(visibleState = estadoDoStatus, enter = entradaDoStatus(), exit = ExitTransition.None) {
-            BlocoDeStatus(estado)
-        }
-    }
     if (montando && estado.falhaAoSalvar) {
         InlineBanner(
             tom = AmigoBannerTom.Erro,
@@ -111,6 +105,13 @@ internal fun ColumnScope.ConteudoDoGrupo(estado: ParticipantesUiState, acoes: Pa
             acao = AmigoBannerAcao(stringResource(R.string.grupo_acao_tentar_de_novo), acoes.aoTentarDeNovo),
             anunciar = true,
         )
+    }
+    TrocaDoGrupo(estado.troca, acoes.aoEditarGrupo)
+    // Só entra na coluna enquanto aparece ou anima: um AnimatedVisibility vazio ainda ganharia o espaço entre blocos.
+    if (estadoDoStatus.currentState || estadoDoStatus.targetState) {
+        AnimatedVisibility(visibleState = estadoDoStatus, enter = entradaDoStatus(), exit = ExitTransition.None) {
+            BlocoDeStatus(estado)
+        }
     }
     CabecalhoDaLista(estado.total)
     if (estadoDoCampo.currentState || estadoDoCampo.targetState) {

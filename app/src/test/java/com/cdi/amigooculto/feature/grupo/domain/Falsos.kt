@@ -135,6 +135,7 @@ fun grupoCompleto(
     restricoes: List<Restricao> = emptyList(),
     sorteio: SorteioSelado? = null,
     atualizadoEm: Long = 1_000L,
+    troca: Troca? = null,
 ) = GrupoCompleto(
     id = id,
     nome = nome,
@@ -143,6 +144,7 @@ fun grupoCompleto(
     participantes = participantes,
     restricoes = restricoes,
     sorteio = sorteio,
+    troca = troca,
 )
 
 /** Um sorteio de teste em que cada um tirou o seguinte: p1→p2, p2→p3… */

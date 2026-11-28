@@ -5,6 +5,7 @@ import com.cdi.amigooculto.domain.Participante
 import com.cdi.amigooculto.domain.Restricao
 import com.cdi.amigooculto.feature.grupo.domain.LIMITE_DE_PARTICIPANTES
 import com.cdi.amigooculto.feature.grupo.domain.MINIMO_PARA_SORTEAR
+import com.cdi.amigooculto.feature.grupo.domain.Troca
 import com.cdi.amigooculto.feature.grupo.presentation.DuplaUi
 
 /** Em que ponto o grupo está, como a tela o mostra: monta a lista, acompanha a passagem ou terminou. */
@@ -64,6 +65,8 @@ data class ParticipantesUiState(
     val carregando: Boolean = true,
     val naoEncontrado: Boolean = false,
     val nomeDoGrupo: String = "",
+    /** Data, local e valor sugerido da troca, se já foram combinados (públicos; o `toString` deles é redigido). */
+    val troca: Troca? = null,
     val etapa: EtapaDoGrupo = EtapaDoGrupo.Montando,
     /** Montando: o mais recente em cima. Sorteado e Concluído: A→Z. */
     val participantes: List<ParticipanteUi> = emptyList(),

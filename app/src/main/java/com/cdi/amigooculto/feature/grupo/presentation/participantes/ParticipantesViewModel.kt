@@ -75,6 +75,7 @@ class ParticipantesViewModel(private val grupoId: String, private val casos: Cas
             carregando = false,
             naoEncontrado = false,
             nomeDoGrupo = grupo.nome,
+            troca = grupo.troca,
             etapa = etapa,
             participantes = if (etapa == EtapaDoGrupo.Montando) pessoas.reversed() else pessoas.ordenadasDeAAZ(),
             revelaram = revelados.size,

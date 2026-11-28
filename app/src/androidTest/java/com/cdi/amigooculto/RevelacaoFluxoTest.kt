@@ -68,8 +68,12 @@ class RevelacaoFluxoTest {
     private fun existe(texto: String, parcial: Boolean = false): Boolean =
         compose.onAllNodes(hasText(texto, substring = parcial)).fetchSemanticsNodes().isNotEmpty()
 
+    /** O texto existe e está na tela: o nó entra na árvore antes de a transição da tela terminar de o trazer à vista. */
+    private fun exibido(texto: String): Boolean =
+        existe(texto) && runCatching { compose.onNodeWithText(texto).assertIsDisplayed() }.isSuccess
+
     private fun esperarTexto(texto: String) {
-        compose.waitUntil(ESPERA_MS) { existe(texto) }
+        compose.waitUntil(ESPERA_MS) { exibido(texto) }
         compose.onNodeWithText(texto).assertIsDisplayed()
     }
 
@@ -81,8 +85,9 @@ class RevelacaoFluxoTest {
         compose.onNodeWithText(texto(botao)).performClick()
     }
 
+    /** Digita no primeiro campo de texto da tela: o Nome (Novo grupo tem também Local e Valor) ou o do participante. */
     private fun digitar(nome: String) {
-        compose.onNode(hasSetTextAction()).performTextInput(nome)
+        compose.onAllNodes(hasSetTextAction())[0].performTextInput(nome)
     }
 
     private fun voltar() = cena.onActivity { it.onBackPressedDispatcher.onBackPressed() }

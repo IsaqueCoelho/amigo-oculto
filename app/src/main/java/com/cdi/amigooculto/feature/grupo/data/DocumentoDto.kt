@@ -28,9 +28,20 @@ internal data class GrupoDto(
     val atualizadoEm: Long,
     val participantes: List<ParticipanteDto> = emptyList(),
     val restricoes: List<RestricaoDto> = emptyList(),
+    val troca: TrocaDto? = null,
     val sorteio: SorteioDto? = null,
 ) {
     override fun toString(): String = "GrupoDto(redigido)"
+}
+
+/**
+ * A troca do grupo (campo opcional e aditivo do grupo, sem bump de versão: ADR-3): [data] como `yyyy-MM-dd`, o
+ * [local] como o domínio o limpou e o [valorCentavos] inteiro. Tudo opcional; sem nada combinado o grupo nem tem a
+ * chave `troca`. Público, mas é dado pessoal: o `toString` é redigido (T6).
+ */
+@Serializable
+internal data class TrocaDto(val data: String? = null, val local: String? = null, val valorCentavos: Long? = null) {
+    override fun toString(): String = "TrocaDto(redigido)"
 }
 
 @Serializable

@@ -32,10 +32,14 @@ object AmigoIcons {
     val Delete: Int @DrawableRes get() = R.drawable.ic_delete
     val Edit: Int @DrawableRes get() = R.drawable.ic_edit
     val Error: Int @DrawableRes get() = R.drawable.ic_error
+    val Event: Int @DrawableRes get() = R.drawable.ic_event
     val Group: Int @DrawableRes get() = R.drawable.ic_group
     val HourglassEmpty: Int @DrawableRes get() = R.drawable.ic_hourglass_empty
     val Info: Int @DrawableRes get() = R.drawable.ic_info
+    val LocationOn: Int @DrawableRes get() = R.drawable.ic_location_on
     val Lock: Int @DrawableRes get() = R.drawable.ic_lock
+    val MoreVert: Int @DrawableRes get() = R.drawable.ic_more_vert
+    val Payments: Int @DrawableRes get() = R.drawable.ic_payments
     val Person: Int @DrawableRes get() = R.drawable.ic_person
     val Shuffle: Int @DrawableRes get() = R.drawable.ic_shuffle
     val Swipe: Int @DrawableRes get() = R.drawable.ic_swipe

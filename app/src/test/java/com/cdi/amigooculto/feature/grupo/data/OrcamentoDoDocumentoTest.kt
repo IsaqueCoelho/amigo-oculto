@@ -6,13 +6,20 @@ import com.cdi.amigooculto.feature.grupo.domain.CredencialPin
 import com.cdi.amigooculto.feature.grupo.domain.GrupoCompleto
 import com.cdi.amigooculto.feature.grupo.domain.MarcaMonotonica
 import com.cdi.amigooculto.feature.grupo.domain.SorteioSelado
+import com.cdi.amigooculto.feature.grupo.domain.TAMANHO_MAXIMO_DO_LOCAL
 import com.cdi.amigooculto.feature.grupo.domain.TentativasPin
+import com.cdi.amigooculto.feature.grupo.domain.Troca
+import com.cdi.amigooculto.feature.grupo.domain.VALOR_MAXIMO_EM_CENTAVOS
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 import java.util.UUID
 
-/** ADR-3: o documento cabe em 256 KB com 20 grupos de 50 pessoas já sorteados (ids UUID, nomes de 24 caracteres). */
+/**
+ * ADR-3: o documento cabe em 256 KB com 20 grupos de 50 pessoas já sorteados (ids UUID, nomes de 24 caracteres), cada
+ * um com a troca no tamanho máximo.
+ */
 class OrcamentoDoDocumentoTest {
     private val orcamento = 256 * 1024
 
@@ -25,6 +32,8 @@ class OrcamentoDoDocumentoTest {
             atualizadoEm = 1_764_000_000_000L,
             participantes = participantes,
             restricoes = emptyList(),
+            // A troca no tamanho máximo (local de 60 caracteres, data e valor) também tem de caber no orçamento.
+            troca = Troca(LocalDate.of(2026, 12, 20), "L".repeat(TAMANHO_MAXIMO_DO_LOCAL), VALOR_MAXIMO_EM_CENTAVOS),
             sorteio = SorteioSelado(
                 seed = Long.MIN_VALUE + indice,
                 pares = participantes.indices.associate {

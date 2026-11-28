@@ -9,6 +9,11 @@ object Sentinelas {
     const val ID_DO_GRUPO = "id-do-grupo-secreto"
     const val ID_SECRETO = "id-ze-segredo"
 
+    /** A troca do grupo secreto (E2): data, local e valor que também não podem vazar em `toString` nem sobreviver. */
+    const val LOCAL_DA_TROCA = "Casa da Vó Secreta"
+    const val DATA_DA_TROCA = "2026-12-20"
+    const val VALOR_DA_TROCA = 7_391L
+
     val hash = ByteArray(32) { (it * 7 + 3).toByte() }
     val sal = ByteArray(16) { (it * 11 + 5).toByte() }
 
@@ -25,6 +30,10 @@ object Sentinelas {
         "id-ana",
         "id-beto",
         SEED.toString(),
+        LOCAL_DA_TROCA,
+        DATA_DA_TROCA,
+        VALOR_DA_TROCA.toString(),
+        "valorCentavos",
         hashEmBase64,
         salEmBase64,
         "pins",

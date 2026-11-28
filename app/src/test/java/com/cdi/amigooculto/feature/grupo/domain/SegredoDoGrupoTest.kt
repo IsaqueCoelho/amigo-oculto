@@ -5,6 +5,7 @@ import com.cdi.amigooculto.testsupport.assertToStringRedigido
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 import java.util.Base64
 
 /** T6, T21: o `toString()` de tudo que é secreto no domínio do grupo não mostra nome, id, seed, par, hash nem sal. */
@@ -26,6 +27,7 @@ class SegredoDoGrupoTest {
         credenciais = mapOf("id-ana" to credencial),
         tentativas = mapOf("id-ana" to TentativasPin(erros = 2, ultimoErro = marca)),
     )
+    private val troca = Troca(LocalDate.of(2031, 7, 19), "Praia Secreta", 98_765L)
     private val grupo = GrupoCompleto(
         id = "id-grupo-secreto",
         nome = "Zé Segredo e cia",
@@ -34,6 +36,7 @@ class SegredoDoGrupoTest {
         participantes = participantes,
         restricoes = emptyList(),
         sorteio = selado,
+        troca = troca,
     )
 
     private val segredos = arrayOf(
@@ -50,6 +53,10 @@ class SegredoDoGrupoTest {
         hash.joinToString(","),
         sal.joinToString(","),
         "600000",
+        "Praia Secreta",
+        "2031-07-19",
+        "98765",
+        "98.765",
     )
 
     @Test
@@ -65,6 +72,16 @@ class SegredoDoGrupoTest {
         assertToStringRedigido(Alteracao.Aplicar(grupo, Unit), *segredos)
         assertToStringRedigido(ResultadoGrupo.Ok(grupo), *segredos)
         assertToStringRedigido(mapOf("a" to selado), *segredos)
+    }
+
+    @Test
+    fun toString_nao_vaza_a_troca_nem_aninhada_no_grupo_de_leitura() {
+        // TASK-017 (E2): data, local e valor nunca entram num `toString`, que vai parar em log e relatório de teste.
+        assertToStringRedigido(troca, *segredos)
+        assertToStringRedigido(grupo.paraLeitura(), "Praia Secreta", "2031-07-19", "98765")
+        assertToStringRedigido(listOf(troca), *segredos)
+        assertToStringRedigido(ResultadoGrupo.Ok(troca), *segredos)
+        assertToStringRedigido(LeituraDoValor.Reais(98_765L), "98765", "98.765")
     }
 
     @Test

@@ -16,6 +16,7 @@ data class GrupoCompleto(
     val participantes: List<Participante>,
     val restricoes: List<Restricao>,
     val sorteio: SorteioSelado?,
+    val troca: Troca? = null,
 ) {
     /** O modelo de leitura: o mesmo grupo sem pares, seed nem credenciais. */
     fun paraLeitura(): Grupo = Grupo(
@@ -31,6 +32,7 @@ data class GrupoCompleto(
             vezEmAndamento = sorteio?.vezEmAndamento,
         ),
         atualizadoEm = atualizadoEm,
+        troca = troca,
     )
 
     override fun toString(): String = "GrupoCompleto(redigido)"

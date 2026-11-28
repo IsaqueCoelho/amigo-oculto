@@ -51,6 +51,8 @@ import com.cdi.amigooculto.feature.grupo.presentation.inicio.GrupoResumo
 import com.cdi.amigooculto.feature.grupo.presentation.inicio.InicioScreen
 import com.cdi.amigooculto.feature.grupo.presentation.inicio.InicioUiState
 import com.cdi.amigooculto.feature.grupo.presentation.inicio.SituacaoDoCartao
+import com.cdi.amigooculto.feature.grupo.presentation.novogrupo.CamposDoGrupo
+import com.cdi.amigooculto.feature.grupo.presentation.novogrupo.NovoGrupoAcoes
 import com.cdi.amigooculto.feature.grupo.presentation.novogrupo.NovoGrupoScreen
 import com.cdi.amigooculto.feature.grupo.presentation.novogrupo.NovoGrupoUiState
 import com.cdi.amigooculto.feature.grupo.presentation.participantes.DestaqueDoItem
@@ -71,11 +73,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-private const val TELA = "tela-do-grupo"
+internal const val TELA = "tela-do-grupo"
 private const val ESPERA_MS = 1_200L
 
 /** Monta uma tela e a percorre por [CAPTURAS] (claro, escuro, e os dois a 200 % em 320 dp), capturando cada passo. */
-private class Bancada(private val compose: ComposeContentTestRule) {
+internal class Bancada(private val compose: ComposeContentTestRule) {
     private var atual by mutableStateOf(CAPTURAS.first())
 
     fun montar(conteudo: @Composable () -> Unit) {
@@ -106,18 +108,20 @@ private class Bancada(private val compose: ComposeContentTestRule) {
 
     private companion object {
         // TASK-016: com a linha "Quem não se tira" depois da lista, 5 pessoas já passam de 740 dp e o alvo fora da
-        // janela mede 0 x 0; 900 dp mantém tudo à vista para o check dos 48 dp (a coluna real rola).
-        const val ALTURA_360 = 900
+        // janela mede 0 x 0. TASK-017: o "Combinar data, local e valor" no topo soma 56 dp com o espaço, e a janela do
+        // Robolectric (h1000dp, na classe) limita o Box: 1000 dp mantém tudo à vista para o check dos 48 dp (a coluna
+        // real rola).
+        const val ALTURA_360 = 1_000
         const val ALTURA_320 = 640
     }
 }
 
-private val GENTE = listOf("Ana", "Beto", "Carla Souza", "Davi", "Elisa")
+internal val GENTE = listOf("Ana", "Beto", "Carla Souza", "Davi", "Elisa")
 
-private fun pessoas(revelaram: Set<String> = emptySet(), ordem: List<String> = GENTE) =
+internal fun pessoas(revelaram: Set<String> = emptySet(), ordem: List<String> = GENTE) =
     ordem.map { ParticipanteUi("id-$it", it, revelou = it in revelaram) }
 
-private fun montando(gente: List<ParticipanteUi> = pessoas().reversed()) = ParticipantesUiState(
+internal fun montando(gente: List<ParticipanteUi> = pessoas().reversed()) = ParticipantesUiState(
     carregando = false,
     nomeDoGrupo = "Família 2026",
     etapa = EtapaDoGrupo.Montando,
@@ -126,12 +130,13 @@ private fun montando(gente: List<ParticipanteUi> = pessoas().reversed()) = Parti
 
 private fun montandoCom(ajuste: (ParticipantesUiState) -> ParticipantesUiState) = ajuste(montando())
 
-private class Registro {
+internal class Registro {
     val chamadas = mutableListOf<String>()
 
     fun acoes() = ParticipantesAcoes(
         aoVoltar = { chamadas += "voltar" },
         aoAbrirPassagem = { chamadas += "passagem" },
+        aoEditarGrupo = { chamadas += "editar-grupo" },
         aoMudarCampo = { chamadas += "campo:$it" },
         aoAdicionar = { chamadas += "adicionar" },
         aoEditar = { chamadas += "editar:$it" },
@@ -147,6 +152,22 @@ private class Registro {
         aoAbrirRestricoes = { chamadas += "restricoes" },
         aoAjustarRestricoes = { chamadas += "ajustar-restricoes" },
     )
+
+    fun formulario() = NovoGrupoAcoes(
+        aoMudarNome = { chamadas += "nome:$it" },
+        aoSairDoNome = { chamadas += "sair-do-nome" },
+        aoAbrirSeletorDeData = { chamadas += "abrir-data" },
+        aoEscolherData = { chamadas += "data:$it" },
+        aoFecharSeletorDeData = { chamadas += "fechar-data" },
+        aoTirarData = { chamadas += "tirar-data" },
+        aoMudarLocal = { chamadas += "local:$it" },
+        aoMudarValor = { chamadas += "valor:$it" },
+        aoSairDoValor = { chamadas += "sair-do-valor" },
+        aoSalvar = { chamadas += "salvar" },
+        aoFechar = { chamadas += "fechar" },
+        aoContinuarEditando = { chamadas += "continuar-editando" },
+        aoDescartar = { chamadas += "descartar" },
+    )
 }
 
 private val CARTAO_SORTEADO = GrupoResumo("g1", "Família 2026", 6, SituacaoDoCartao.Sorteado, 2)
@@ -154,7 +175,7 @@ private val CARTAO_SORTEADO = GrupoResumo("g1", "Família 2026", 6, SituacaoDoCa
 /** As telas Meus grupos, Novo grupo e Grupo, os diálogos e o sheet: textos da spec, alvos de 48 dp e capturas. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "w360dp-h800dp-xhdpi")
+@Config(qualifiers = "w360dp-h1000dp-xhdpi")
 class TelasDoGrupoTest {
     @get:Rule
     val compose = createComposeRule()
@@ -270,24 +291,14 @@ class TelasDoGrupoTest {
     @Test
     fun novo_grupo_vazio_desabilita_criar_com_o_motivo_e_preenchido_habilita() {
         var estado by mutableStateOf(NovoGrupoUiState())
-        bancada.montar {
-            NovoGrupoScreen(
-                estado = estado,
-                aoMudarNome = {},
-                aoSairDoCampo = {},
-                aoCriar = {},
-                aoFechar = {},
-                aoContinuarEditando = {},
-                aoDescartar = {},
-            )
-        }
+        bancada.montar { NovoGrupoScreen(estado = estado, acoes = registro.formulario()) }
         texto("Novo grupo").assertExists()
         texto("Escreva o nome do grupo para continuar.").assertExists()
         texto("Criar grupo").assertIsNotEnabled()
         texto("Ex.: Família 2026, Firma").assertExists()
         bancada.percorrer("novo-grupo-vazio", CAPTURAS_NORMAIS)
 
-        estado = NovoGrupoUiState(nome = "Família 2026")
+        estado = NovoGrupoUiState(campos = CamposDoGrupo(nome = "Família 2026"))
         compose.waitForIdle()
         texto("Criar grupo").assertIsEnabled()
         compose.onNodeWithText("Escreva o nome do grupo para continuar.").assertDoesNotExist()
@@ -298,19 +309,19 @@ class TelasDoGrupoTest {
     fun novo_grupo_mostra_o_erro_do_nome_a_falha_ao_salvar_e_o_dialogo_de_descartar() {
         bancada.montar {
             NovoGrupoScreen(
-                estado = NovoGrupoUiState(nome = "   ", erroDoNome = true, confirmarDescarte = true),
-                aoMudarNome = {},
-                aoSairDoCampo = {},
-                aoCriar = {},
-                aoFechar = {},
-                aoContinuarEditando = {},
-                aoDescartar = {},
+                estado = NovoGrupoUiState(
+                    campos = CamposDoGrupo(nome = "   "),
+                    erroDoNome = true,
+                    confirmarDescarte = true,
+                ),
+                acoes = registro.formulario(),
             )
         }
         texto("Descartar o novo grupo?").assertExists()
         texto("O que você escreveu não vai ser guardado.").assertExists()
-        texto("Continuar editando").assertHasClickAction()
-        texto("Descartar").assertHasClickAction()
+        texto("Continuar editando").assertHasClickAction().performClick()
+        texto("Descartar").assertHasClickAction().performClick()
+        assertEquals(listOf("continuar-editando", "descartar"), registro.chamadas)
         bancada.percorrer("dialogo-descartar-novo-grupo", CAPTURAS_NORMAIS, alvo = { compose.onNode(isDialog()) })
     }
 
@@ -318,18 +329,18 @@ class TelasDoGrupoTest {
     fun novo_grupo_com_erro_e_falha_ao_salvar_mostra_as_mensagens_da_spec() {
         bancada.montar {
             NovoGrupoScreen(
-                estado = NovoGrupoUiState(nome = "   ", erroDoNome = true, falhaAoSalvar = true),
-                aoMudarNome = {},
-                aoSairDoCampo = {},
-                aoCriar = {},
-                aoFechar = {},
-                aoContinuarEditando = {},
-                aoDescartar = {},
+                estado = NovoGrupoUiState(
+                    campos = CamposDoGrupo(nome = "   "),
+                    erroDoNome = true,
+                    falhaAoSalvar = true,
+                ),
+                acoes = registro.formulario(),
             )
         }
         texto("Dá um nome para o grupo.").assertExists()
         texto("Não deu para guardar. Tente de novo.").assertExists()
-        texto("Tentar de novo").assertHasClickAction()
+        texto("Tentar de novo").assertHasClickAction().performClick()
+        assertEquals(listOf("salvar"), registro.chamadas)
         bancada.percorrer("novo-grupo-erro") {
             verificarTextos()
         }
@@ -646,7 +657,7 @@ private fun ComposeContentTestRule.onAllNodesWithRemover() =
     onAllNodes(hasContentDescription("Remover", substring = true))
 
 /** Nenhuma linha termina no meio de uma palavra: ao quebrar, o texto quebra entre palavras (spec, check 11). */
-private fun ComposeContentTestRule.assertNenhumaPalavraQuebrada() {
+internal fun ComposeContentTestRule.assertNenhumaPalavraQuebrada() {
     val nos = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
         .fetchSemanticsNodes()
     nos.forEach { no ->

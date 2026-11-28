@@ -14,6 +14,7 @@ import com.cdi.amigooculto.feature.grupo.data.RelogioDeParede
 import com.cdi.amigooculto.feature.grupo.domain.AdicionarParticipante
 import com.cdi.amigooculto.feature.grupo.domain.CriarGrupo
 import com.cdi.amigooculto.feature.grupo.domain.DesmarcarDupla
+import com.cdi.amigooculto.feature.grupo.domain.EditarGrupo
 import com.cdi.amigooculto.feature.grupo.domain.EditarParticipante
 import com.cdi.amigooculto.feature.grupo.domain.ExcluirGrupo
 import com.cdi.amigooculto.feature.grupo.domain.GeradorDeId
@@ -29,6 +30,7 @@ import com.cdi.amigooculto.feature.grupo.domain.RestaurarParticipante
 import com.cdi.amigooculto.feature.grupo.domain.SortearGrupo
 import com.cdi.amigooculto.feature.grupo.domain.VerificarViabilidade
 import com.cdi.amigooculto.feature.grupo.presentation.inicio.InicioViewModel
+import com.cdi.amigooculto.feature.grupo.presentation.novogrupo.CasosDoFormularioDoGrupo
 import com.cdi.amigooculto.feature.grupo.presentation.novogrupo.NovoGrupoViewModel
 import com.cdi.amigooculto.feature.grupo.presentation.participantes.CasosDeUsoDoGrupo
 import com.cdi.amigooculto.feature.grupo.presentation.participantes.ParticipantesViewModel
@@ -54,6 +56,7 @@ class GrupoModule(
     val repositorio: GrupoRepository = GrupoRepositoryDataStore(DocumentoDoGrupo.abrir(documentos))
 
     val criarGrupo = CriarGrupo(repositorio, geradorDeId, relogio)
+    val editarGrupo = EditarGrupo(repositorio, relogio)
     val adicionarParticipante = AdicionarParticipante(repositorio, geradorDeId, relogio)
     val editarParticipante = EditarParticipante(repositorio, relogio)
     val removerParticipante = RemoverParticipante(repositorio, relogio)
@@ -73,7 +76,14 @@ class GrupoModule(
     }
 
     fun fabricaDoNovoGrupo(): ViewModelProvider.Factory = viewModelFactory {
-        initializer { NovoGrupoViewModel(criarGrupo) }
+        initializer { NovoGrupoViewModel(CasosDoFormularioDoGrupo(criarGrupo, editarGrupo, observarGrupo)) }
+    }
+
+    /** "Editar grupo" (nome e troca) do grupo [grupoId]: o mesmo formulário, pré-preenchido. */
+    fun fabricaDoEditarGrupo(grupoId: String): ViewModelProvider.Factory = viewModelFactory {
+        initializer {
+            NovoGrupoViewModel(CasosDoFormularioDoGrupo(criarGrupo, editarGrupo, observarGrupo), grupoId)
+        }
     }
 
     /** A tela Grupo de [grupoId]: só casos de uso do domínio; nenhum devolve par à apresentação. */
