@@ -1,0 +1,53 @@
+    inputType=0x0 imeOptions=0x0 fieldId=0x0 fieldName=null actionId=0 actionLabel=null
+    inputType=0x12 imeOptions=0x3000006 fieldId=0xffffffff fieldName=null actionId=0 actionLabel=null
+    inputType=0x0 imeOptions=0x0 fieldId=0x0 fieldName=null actionId=0 actionLabel=null
+    inputType=0x12 imeOptions=0x3000006 fieldId=0xffffffff fieldName=null actionId=0 actionLabel=null
+    inputType=0x0 imeOptions=0x0 fieldId=0x0 fieldName=null actionId=0 actionLabel=null
+    inputType=0x12 imeOptions=0x3000006 fieldId=0xffffffff fieldName=null actionId=0 actionLabel=null
+    inputType=0x0 imeOptions=0x0 fieldId=0x0 fieldName=null actionId=0 actionLabel=null
+    inputType=0x0 imeOptions=0x0 fieldId=0x0 fieldName=null actionId=0 actionLabel=null
+    inputType=0x0 imeOptions=0x0 fieldId=0x0 fieldName=null actionId=0 actionLabel=null
+    inputType=0x2001 imeOptions=0x3000005 fieldId=0xffffffff fieldName=null actionId=0 actionLabel=null
+    inputType=0x2001 imeOptions=0x3000005 fieldId=0xffffffff fieldName=null actionId=0 actionLabel=null
+    inputType=0x4001 imeOptions=0x3000005 fieldId=0xffffffff fieldName=null actionId=0 actionLabel=null
+    inputType=0x2002 imeOptions=0x3000006 fieldId=0xffffffff fieldName=null actionId=0 actionLabel=null
+    inputType=0x0 imeOptions=0x0 fieldId=0x0 fieldName=null actionId=0 actionLabel=null
+    inputType=0x2002 imeOptions=0x3000006 fieldId=0xffffffff fieldName=null actionId=0 actionLabel=null
+    inputType=0x0 imeOptions=0x0 fieldId=0x0 fieldName=null actionId=0 actionLabel=null
+    inputType=0x2001 imeOptions=0x3000006 fieldId=0xffffffff fieldName=null actionId=0 actionLabel=null
+    inputType=0x2001 imeOptions=0x3000006 fieldId=0xffffffff fieldName=null actionId=0 actionLabel=null
+    inputType=0x2001 imeOptions=0x3000006 fieldId=0xffffffff fieldName=null actionId=0 actionLabel=null
+    inputType=0x2001 imeOptions=0x3000006 fieldId=0xffffffff fieldName=null actionId=0 actionLabel=null
+    inputType=0x2001 imeOptions=0x3000006 fieldId=0xffffffff fieldName=null actionId=0 actionLabel=null
+    inputType=0x2001 imeOptions=0x3000006 fieldId=0xffffffff fieldName=null actionId=0 actionLabel=null
+    inputType=0x2001 imeOptions=0x3000006 fieldId=0xffffffff fieldName=null actionId=0 actionLabel=null
+    inputType=0x0 imeOptions=0x0 fieldId=0x0 fieldName=null actionId=0 actionLabel=null
+    inputType=0x0 imeOptions=0x0 fieldId=0x0 fieldName=null actionId=0 actionLabel=null
+    inputType=0x0 imeOptions=0x0 fieldId=0x0 fieldName=null actionId=0 actionLabel=null
+    inputType=0x2001 imeOptions=0x3000006 fieldId=0xffffffff fieldName=null actionId=0 actionLabel=null
+    inputType=0x2001 imeOptions=0x3000006 fieldId=0xffffffff fieldName=null actionId=0 actionLabel=null
+    inputType=0x0 imeOptions=0x0 fieldId=0x0 fieldName=null actionId=0 actionLabel=null
+    inputType=0x2001 imeOptions=0x3000006 fieldId=0xffffffff fieldName=null actionId=0 actionLabel=null
+    inputType=0x0 imeOptions=0x0 fieldId=0x0 fieldName=null actionId=0 actionLabel=null
+    inputType=0x12 imeOptions=0x3000006 fieldId=0xffffffff fieldName=null actionId=0 actionLabel=null
+    editorInfo:  inputType=0 privateImeOptions=null fieldId (viewId)=0
+    editorInfo:  inputType=0 privateImeOptions=null fieldId (viewId)=0
+    editorInfo:  inputType=0 privateImeOptions=null fieldId (viewId)=0
+    editorInfo:  inputType=0 privateImeOptions=null fieldId (viewId)=0
+    editorInfo:  inputType=0 privateImeOptions=null fieldId (viewId)=0
+    editorInfo:  inputType=0 privateImeOptions=null fieldId (viewId)=0
+    editorInfo:  inputType=0 privateImeOptions=null fieldId (viewId)=0
+    editorInfo:  inputType=0 privateImeOptions=null fieldId (viewId)=0
+    editorInfo:  inputType=0 privateImeOptions=null fieldId (viewId)=0
+    editorInfo:  inputType=0 privateImeOptions=null fieldId (viewId)=0
+    editorInfo:  inputType=0 privateImeOptions=null fieldId (viewId)=0
+    editorInfo:  inputType=0 privateImeOptions=null fieldId (viewId)=0
+    editorInfo:  inputType=0 privateImeOptions=null fieldId (viewId)=0
+    editorInfo:  inputType=0 privateImeOptions=null fieldId (viewId)=0
+    editorInfo:  inputType=0 privateImeOptions=null fieldId (viewId)=0
+    editorInfo:  inputType=0 privateImeOptions=null fieldId (viewId)=0
+    inputType=0x12 imeOptions=0x3000006 privateImeOptions=null
+    inputType=0x12 imeOptions=0x3000006 privateImeOptions=null
+    Voice Mic status = {MicIconHidden-SettingOff,MicIconHidden-IncognitoMode,MicIconHidden-PasswordOrNumberOrDateInputType,}
+      inputTypeString = Number
+      inputType=0x12 imeOptions=0x3000006 privateImeOptions=null
