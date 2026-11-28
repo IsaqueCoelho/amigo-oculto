@@ -16,6 +16,8 @@ data class FimUiState(
     val nomeDoGrupo: String = "",
     val total: Int = 0,
     val troca: Troca? = null,
+    /** Alguém criou PIN para rever (quem tem PIN é público, RN14): o Fim lembra que dá para rever no grupo. */
+    val comPin: Boolean = false,
 ) {
     override fun toString(): String = "FimUiState(redigido)"
 }

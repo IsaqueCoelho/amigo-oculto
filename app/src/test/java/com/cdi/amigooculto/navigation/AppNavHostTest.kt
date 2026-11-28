@@ -172,6 +172,8 @@ class AppNavHostTest {
         compose.onNodeWithText(nome).performClick()
         esperarTexto(R.string.revelacao_confirmar_revelar)
         clicar(R.string.revelacao_confirmar_revelar)
+        esperarTexto(R.string.revelacao_pin_pular)
+        clicar(R.string.revelacao_pin_pular)
         esperarTexto(R.string.ds_raspadinha_revelar_sem_raspar)
         clicar(R.string.ds_raspadinha_revelar_sem_raspar)
         esperarTexto(R.string.revelacao_vez_esconder)
@@ -686,6 +688,8 @@ class AppNavHostTest {
         compose.onNodeWithText("Ana").performClick()
         esperarTexto(R.string.revelacao_confirmar_revelar)
         clicar(R.string.revelacao_confirmar_revelar)
+        esperarTexto(R.string.revelacao_pin_pular)
+        clicar(R.string.revelacao_pin_pular)
         assertTexto(R.string.ds_raspadinha_revelar_sem_raspar)
         voltar()
         esperarASaidaDaVez()
@@ -712,6 +716,9 @@ class AppNavHostTest {
         esperarTexto(R.string.revelacao_confirmar_revelar)
         assertFalse("Vez em Confirmando (nenhum segredo existe ainda)", janelaSegura)
         clicar(R.string.revelacao_confirmar_revelar)
+        esperarTexto(R.string.revelacao_pin_pular)
+        assertTrue("Vez no passo do PIN", janelaSegura)
+        clicar(R.string.revelacao_pin_pular)
         assertTrue("Vez na raspadinha", janelaSegura)
         clicar(R.string.ds_raspadinha_revelar_sem_raspar)
         esperarTexto(R.string.revelacao_vez_esconder)
@@ -790,7 +797,12 @@ class AppNavHostTest {
     private fun idsDoCaminhoAteAVez(): IntArray {
         val apoio = NavHostController(compose.activity).apply { navigatorProvider.addNavigator(ComposeNavigator()) }
         val grafo = apoio.createGraph(startDestination = GrupoRotas.Inicio) {
-            grupoGraph(navController = apoio, modulo = containerDeTeste().grupo, onAbrirPassagem = {})
+            grupoGraph(
+                navController = apoio,
+                modulo = containerDeTeste().grupo,
+                onAbrirPassagem = {},
+                onRever = { _, _ -> },
+            )
             revelacaoGraph(navController = apoio, modulo = containerDeTeste().revelacao, onRevelacaoConcluida = {})
         }
         return intArrayOf(grafo.id, grafo.first { it.hasRoute<RevelacaoRotas.Vez>() }.id)

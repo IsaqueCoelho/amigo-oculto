@@ -22,9 +22,12 @@ import com.cdi.amigooculto.feature.revelacao.domain.AvisoDeInterrupcao
 import com.cdi.amigooculto.feature.revelacao.domain.AvisosDaPassagem
 import com.cdi.amigooculto.feature.revelacao.domain.DispensarAvisoDaVez
 import com.cdi.amigooculto.feature.revelacao.domain.EncerrarVez
+import com.cdi.amigooculto.feature.revelacao.domain.HasherDePinFalso
 import com.cdi.amigooculto.feature.revelacao.domain.IniciarVez
 import com.cdi.amigooculto.feature.revelacao.domain.ObterPassagem
 import com.cdi.amigooculto.feature.revelacao.domain.ObterVez
+import com.cdi.amigooculto.feature.revelacao.domain.PIN_SENTINELA
+import com.cdi.amigooculto.feature.revelacao.domain.PrepararPin
 import com.cdi.amigooculto.feature.revelacao.domain.RevelarAmigo
 import com.cdi.amigooculto.feature.revelacao.presentation.fim.FimViewModel
 import com.cdi.amigooculto.feature.revelacao.presentation.passagem.CasosDaPassagem
@@ -68,6 +71,12 @@ private class RepositorioComPorta(private val interno: GrupoRepositoryFalso) : G
     }
 }
 
+/** "Sou eu" e "Pular": da identidade à raspadinha, sem PIN. */
+private fun VezViewModel.irParaARaspadinha() {
+    confirmar()
+    pular()
+}
+
 /** Põe o `Dispatchers.Main` a rodar na hora: o `viewModelScope` dos testes não espera ninguém. */
 @OptIn(ExperimentalCoroutinesApi::class)
 private fun usarMainImediato() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -103,6 +112,7 @@ class VezViewModelTest {
         iniciarVez = IniciarVez(repositorio),
         encerrarVez = EncerrarVez(repositorio),
         avisos = avisos,
+        prepararPin = PrepararPin(HasherDePinFalso()),
     )
 
     private fun criar(participanteId: String = "p1"): VezViewModel {
@@ -114,7 +124,7 @@ class VezViewModelTest {
     private fun sinal() = interno.completo("g1")!!.sorteio!!.vezEmAndamento
 
     private fun VezViewModel.revelado(): VezViewModel {
-        confirmar()
+        irParaARaspadinha()
         aoPrimeiroToque()
         assertEquals(VezUiState.Revelado(SENTINELA), estado.value)
         return this
@@ -129,10 +139,15 @@ class VezViewModelTest {
     }
 
     @Test
-    fun confirmar_entra_na_raspadinha_e_grava_o_sinal_da_vez_sem_toque() {
+    fun confirmar_abre_o_passo_do_pin_sem_sinal_e_pular_entra_na_raspadinha_com_o_sinal_da_vez() {
         val vm = criar()
 
         vm.confirmar()
+
+        assertTrue(vm.estado.value is VezUiState.CriandoPin)
+        assertNull("nada foi guardado no passo do PIN", sinal())
+
+        vm.pular()
 
         assertEquals(VezUiState.Raspadinha, vm.estado.value)
         assertEquals(VezEmAndamento("p1", jaTocou = false), sinal())
@@ -140,7 +155,7 @@ class VezViewModelTest {
 
     @Test
     fun toque_duplo_chama_uma_vez() {
-        val vm = criar().also { it.confirmar() }
+        val vm = criar().also { it.irParaARaspadinha() }
         val antes = interno.chamadasDeAlterar
 
         vm.aoPrimeiroToque()
@@ -153,7 +168,7 @@ class VezViewModelTest {
 
     @Test
     fun toque_duplo_enquanto_grava_tambem_chama_uma_vez() {
-        val vm = criar().also { it.confirmar() }
+        val vm = criar().also { it.irParaARaspadinha() }
         val antes = interno.chamadasDeAlterar
         repositorio.porta = CompletableDeferred()
 
@@ -168,7 +183,7 @@ class VezViewModelTest {
 
     @Test
     fun ate_a_resposta_o_estado_nao_tem_o_nome() {
-        val vm = criar().also { it.confirmar() }
+        val vm = criar().also { it.irParaARaspadinha() }
         repositorio.porta = CompletableDeferred()
 
         vm.aoPrimeiroToque()
@@ -192,7 +207,7 @@ class VezViewModelTest {
 
     @Test
     fun falha_ao_gravar_nunca_mostra_o_nome_e_tentar_de_novo_revela() {
-        val vm = criar().also { it.confirmar() }
+        val vm = criar().also { it.irParaARaspadinha() }
         interno.falharAoGravar = true
 
         vm.aoPrimeiroToque()
@@ -245,7 +260,7 @@ class VezViewModelTest {
 
     @Test
     fun voltar_antes_do_toque_sai_sem_revelar_e_a_pessoa_segue_pendente() {
-        val vm = criar().also { it.confirmar() }
+        val vm = criar().also { it.irParaARaspadinha() }
 
         vm.voltar()
 
@@ -273,7 +288,7 @@ class VezViewModelTest {
         assertNull("nada foi guardado na confirmação", sinal())
 
         saidas.clear()
-        val vm = criar().also { it.confirmar() }
+        val vm = criar().also { it.irParaARaspadinha() }
         vm.aoParar()
         assertEquals(listOf(DestinoDaVez.Passagem), saidas)
         assertEquals(VezEmAndamento("p1", jaTocou = false), sinal())
@@ -282,7 +297,7 @@ class VezViewModelTest {
 
     @Test
     fun voltar_enquanto_grava_nao_faz_nada_e_parar_descarta_o_nome_que_chegar_depois() {
-        val vm = criar().also { it.confirmar() }
+        val vm = criar().also { it.irParaARaspadinha() }
         repositorio.porta = CompletableDeferred()
         vm.aoPrimeiroToque()
 
@@ -331,7 +346,7 @@ class VezViewModelTest {
 
     @Test
     fun o_primeiro_toque_de_quem_ja_revelou_em_outra_janela_sai_com_o_recado() {
-        val vm = criar().also { it.confirmar() }
+        val vm = criar().also { it.irParaARaspadinha() }
         // Outra janela revelou antes: a nossa recebe JaRevelado ao gravar.
         interno.substituir(
             grupoCompleto(participantes = gente, sorteio = sorteioDeTeste(gente, revelados = setOf("p1"))),
@@ -566,6 +581,23 @@ class FimViewModelTest {
         assertEquals("Família 2026", estado.nomeDoGrupo)
         assertEquals(3, estado.total)
         assertFalse(estado.naoEncontrado)
+    }
+
+    @Test
+    fun com_pelo_menos_um_pin_no_grupo_o_fim_lembra_que_da_para_rever() {
+        assertFalse("sem PIN, sem nota", FimViewModel("g1", ObservarGrupo(repositorio)).estado.value.comPin)
+        val comPin = GrupoRepositoryFalso(
+            listOf(
+                grupoCompleto(
+                    participantes = gente,
+                    sorteio = sorteioDeTeste(gente, revelados = setOf("p1", "p2", "p3")).copy(
+                        credenciais = mapOf("p2" to HasherDePinFalso().credencialDe(PIN_SENTINELA)),
+                    ),
+                ),
+            ),
+        )
+
+        assertTrue(FimViewModel("g1", ObservarGrupo(comPin)).estado.value.comPin)
     }
 
     @Test

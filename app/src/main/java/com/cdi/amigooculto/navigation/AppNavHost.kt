@@ -67,6 +67,9 @@ fun AppNavHost(
             navController = navController,
             modulo = container.grupo,
             onAbrirPassagem = { grupoId -> navController.navigate(RevelacaoRotas.Passagem(grupoId)) },
+            onRever = { grupoId, participanteId ->
+                navController.navigate(RevelacaoRotas.Rever(grupoId, participanteId))
+            },
             onAberturaResolvida = aoResolverAbertura,
         )
         revelacaoGraph(

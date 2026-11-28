@@ -67,7 +67,8 @@ import kotlin.math.roundToInt
  *   [ScratchCardRevealButton] ou na ação de acessibilidade "Revelar", em qualquer combinação (guarda em [state]).
  * - [armed]: o chamador já recebeu o 1º toque (p. ex. depois de girar a tela): o cartão nasce tocado e não chama
  *   [onFirstTouch] de novo.
- * - [onRevealAnimationEnd] dispara uma vez quando a película terminou de sumir.
+ * - [onRevealAnimationEnd] dispara uma vez quando a película terminou de sumir (nunca num cartão que já nasce revelado:
+ *   veja [ScratchCardState]).
  * - Uma luz por tela: o cartão revelado acende (`glow.hero` no escuro, sombra pintada no claro, halo plano no modo
  *   econômico). Se a tela tem um [NeonSign], passe `lit = !state.revealing` a ele para apagar o brilho do letreiro.
  *
@@ -255,14 +256,15 @@ private fun rememberAnimacoesDaRevelacao(state: ScratchCardState, aoFim: () -> U
     val animacoes = remember {
         AnimacoesDaRevelacao(
             filmAlpha = Animatable(1f),
-            nameScale = Animatable(if (reduzido) 1f else NAME_SCALE_START),
+            nameScale = Animatable(if (reduzido || state.revealed) 1f else NAME_SCALE_START),
             sheen = Animatable(0f),
             hint = Animatable(0f),
         )
     }
     val fim by rememberUpdatedState(aoFim)
     LaunchedEffect(state.revealing) {
-        if (!state.revealing) return@LaunchedEffect
+        // O cartão que já nasceu revelado não tem película para sumir nem salto do nome: quem o usa anima a entrada.
+        if (!state.revealing || state.revealed) return@LaunchedEffect
         coroutineScope {
             if (!reduzido) {
                 launch { animacoes.nameScale.animateTo(1f, movimento.springReveal()) }

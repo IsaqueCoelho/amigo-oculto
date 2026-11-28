@@ -75,7 +75,12 @@ class ParticipantesViewModel(private val grupoId: String, private val casos: Cas
             is Situacao.Sorteado -> situacao.revelados
             is Situacao.Concluido -> grupo.participantes.map { it.id }.toSet()
         }
-        val pessoas = grupo.participantes.map { ParticipanteUi(it.id, it.nome, it.id in revelados) }
+        val comPin = when (val situacao = grupo.situacao) {
+            Situacao.Montando -> emptySet()
+            is Situacao.Sorteado -> situacao.comPin
+            is Situacao.Concluido -> situacao.comPin
+        }
+        val pessoas = grupo.participantes.map { ParticipanteUi(it.id, it.nome, it.id in revelados, it.id in comPin) }
         return copy(
             carregando = false,
             naoEncontrado = false,

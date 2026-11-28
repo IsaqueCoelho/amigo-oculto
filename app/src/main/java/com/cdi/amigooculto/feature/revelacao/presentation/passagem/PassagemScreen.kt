@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -54,6 +55,7 @@ import com.cdi.amigooculto.feature.revelacao.domain.Passagem
 import com.cdi.amigooculto.feature.revelacao.domain.PessoaDaPassagem
 import com.cdi.amigooculto.feature.revelacao.presentation.textoDoProgresso
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 
 /** Quanto a Passagem espera, ao voltar de uma vez, para o nome descer para "Já revelaram" (tela 7, *Movimento*). */
@@ -64,13 +66,17 @@ private const val ATRASO_DA_VOLTA_MS = 260L
  * "Carla já revelou." uma vez. Ao voltar de uma revelação a lista começa como estava e passa para a atual depois de uma
  * pausa curta, para o nome descer e a barra avançar à vista.
  */
+@Suppress("LongParameterList") // TASK-023: uma saída por destino da Passagem e o recado dos PINs.
 @Composable
 fun PassagemRoute(
     viewModel: PassagemViewModel,
     aoVoltar: () -> Unit,
     aoEscolher: (participanteId: String) -> Unit,
     aoAbrirFim: () -> Unit,
+    aoRever: (participanteId: String) -> Unit,
     modifier: Modifier = Modifier,
+    pinsPerderamOValor: Boolean = false,
+    aoMostrarOAvisoDosPins: () -> Unit = {},
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val snackbar = rememberAmigoSnackbarState()
@@ -90,6 +96,16 @@ fun PassagemRoute(
             snackbar.mostrar(recursos.getString(R.string.revelacao_snackbar_ja_revelou, recado.nome))
         }
     }
+    // Voltando de um Rever de rota velha: "Os PINs deixaram de valer com o novo sorteio." (um recado só, sem PIN).
+    val recadoDosPins by rememberUpdatedState(pinsPerderamOValor)
+    val consumirORecado by rememberUpdatedState(aoMostrarOAvisoDosPins)
+    LaunchedEffect(viewModel) {
+        snapshotFlow { recadoDosPins }.filter { it }.collect {
+            // Consome antes de mostrar: o recado não se repete e consumir não cancela o snackbar.
+            consumirORecado()
+            snackbar.mostrar(recursos.getString(R.string.rever_pins_perdidos))
+        }
+    }
     var exibida by remember { mutableStateOf(viewModel.passagemExibida ?: estado.passagem) }
     var primeiraExibicao by remember { mutableStateOf(true) }
     LaunchedEffect(estado.passagem) {
@@ -105,6 +121,7 @@ fun PassagemRoute(
         aoEscolher = aoEscolher,
         aoDispensarAviso = viewModel::dispensarAviso,
         aoAcenderLetreiro = viewModel::letreiroAceso,
+        aoRever = aoRever,
     )
     PassagemScreen(
         passagem = exibida,
@@ -200,7 +217,9 @@ private fun CorpoDaPassagem(passagem: Passagem, acoes: PassagemAcoes) {
             )
         }
         passagem.reveladas.forEach { pessoa ->
-            key(pessoa.id) { ItemRevelado(pessoa, modifier = Modifier.animarPosicao()) }
+            key(pessoa.id) {
+                ItemRevelado(pessoa, aoRever = { acoes.aoRever(pessoa.id) }, modifier = Modifier.animarPosicao())
+            }
         }
         NotaDoAusente()
     }
@@ -210,7 +229,10 @@ private fun CorpoDaPassagem(passagem: Passagem, acoes: PassagemAcoes) {
 @Composable
 private fun AvisoDeRevelacaoInterrompida(aviso: AvisoDeInterrupcao, aoDispensar: () -> Unit) {
     val texto = if (aviso.jaTocou) {
-        stringResource(R.string.revelacao_aviso_depois, aviso.nome)
+        // A variante do que fazer depois: com PIN a pessoa o usa em "Já revelaram"; sem PIN só refazendo o sorteio.
+        val saida =
+            if (aviso.comPin) R.string.revelacao_aviso_depois_com_pin else R.string.revelacao_aviso_depois_sem_pin
+        stringResource(R.string.revelacao_aviso_depois, aviso.nome) + " " + stringResource(saida)
     } else {
         stringResource(R.string.revelacao_aviso_antes, aviso.nome)
     }
@@ -235,9 +257,25 @@ private fun ItemPendente(pessoa: PessoaDaPassagem, aoEscolher: () -> Unit, modif
     )
 }
 
-/** Item de quem já revelou: sem ação, com o chip "Revelou" ("Ana, já revelou"). */
+/**
+ * Item de quem já revelou. Sem PIN: sem ação, com o chip "Revelou" ("Ana, já revelou"). Com PIN: tocável, o apoio
+ * "Revelou · rever com PIN" no lugar do chip e `chevron_right` ("Ana, já revelou. Toque duas vezes para rever com
+ * PIN.").
+ */
 @Composable
-private fun ItemRevelado(pessoa: PessoaDaPassagem, modifier: Modifier = Modifier) {
+private fun ItemRevelado(pessoa: PessoaDaPassagem, aoRever: () -> Unit, modifier: Modifier = Modifier) {
+    if (pessoa.comPin) {
+        val descricaoComPin = stringResource(R.string.revelacao_item_revelou_com_pin, pessoa.nome)
+        AmigoListItem(
+            titulo = pessoa.nome,
+            modifier = modifier.semantics { contentDescription = descricaoComPin },
+            apoio = stringResource(R.string.revelacao_item_apoio_rever),
+            lider = { AmigoIcon(AmigoIcons.CheckCircle, contentDescription = null) },
+            final = { AmigoIcon(AmigoIcons.ChevronRight, contentDescription = null) },
+            aoClicar = aoRever,
+        )
+        return
+    }
     val descricao = stringResource(R.string.revelacao_item_revelou, pessoa.nome)
     AmigoListItem(
         titulo = pessoa.nome,

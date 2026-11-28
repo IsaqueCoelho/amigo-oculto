@@ -3,14 +3,18 @@ package com.cdi.amigooculto.feature.revelacao.domain
 import com.cdi.amigooculto.feature.grupo.domain.Grupo
 import com.cdi.amigooculto.feature.grupo.domain.Situacao
 
-/** Uma pessoa na lista da passagem: só o id e o nome, nunca quem ela tirou (tela 7, "Objeto"). */
-data class PessoaDaPassagem(val id: String, val nome: String)
+/**
+ * Uma pessoa na lista da passagem: o id, o nome e se criou PIN para rever ([comPin], público como o "revelou", RN14);
+ * nunca quem ela tirou (tela 7, "Objeto").
+ */
+data class PessoaDaPassagem(val id: String, val nome: String, val comPin: Boolean = false)
 
 /**
- * O aviso de revelação interrompida (tela 13): o nome de **quem** estava com a vez (público) e se ela já tinha tocado
- * na raspadinha ([jaTocou], o que faz contar como revelado). Nunca o nome que ela tirou.
+ * O aviso de revelação interrompida (tela 13): o nome de **quem** estava com a vez (público), se ela já tinha tocado na
+ * raspadinha ([jaTocou], o que faz contar como revelado) e se tem PIN para rever ([comPin], que escolhe a variante do
+ * aviso: "use o PIN" ou "só refazendo o sorteio"). Nunca o nome que ela tirou.
  */
-data class AvisoDeInterrupcao(val nome: String, val jaTocou: Boolean)
+data class AvisoDeInterrupcao(val nome: String, val jaTocou: Boolean, val comPin: Boolean = false)
 
 /**
  * O que a Passagem mostra: o nome do [grupo][nomeDoGrupo], quem ainda não revelou ([pendentes], A→Z), quem já revelou
@@ -60,7 +64,8 @@ class ObterPassagem {
             is Situacao.Sorteado -> {
                 val ordem = compareBy<PessoaDaPassagem, String>(String.CASE_INSENSITIVE_ORDER) { it.nome }
                     .thenBy { it.id }
-                val gente = grupo.participantes.map { PessoaDaPassagem(it.id, it.nome) }.sortedWith(ordem)
+                val gente = grupo.participantes.map { PessoaDaPassagem(it.id, it.nome, it.id in situacao.comPin) }
+                    .sortedWith(ordem)
                 val (reveladas, pendentes) = gente.partition { it.id in situacao.revelados }
                 EtapaDaPassagem.EmCurso(
                     Passagem(
@@ -78,6 +83,7 @@ class ObterPassagem {
     private fun Situacao.Sorteado.interrupcaoEm(gente: List<PessoaDaPassagem>): AvisoDeInterrupcao? {
         val vez = vezEmAndamento ?: return null
         val pessoa = gente.firstOrNull { it.id == vez.participanteId }
-        return pessoa?.takeIf { (it.id in revelados) == vez.jaTocou }?.let { AvisoDeInterrupcao(it.nome, vez.jaTocou) }
+        return pessoa?.takeIf { (it.id in revelados) == vez.jaTocou }
+            ?.let { AvisoDeInterrupcao(it.nome, vez.jaTocou, comPin = it.comPin) }
     }
 }

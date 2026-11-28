@@ -9,6 +9,8 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -26,13 +28,14 @@ import com.cdi.amigooculto.core.designsystem.templates.TemplateOrla
 import com.cdi.amigooculto.feature.grupo.presentation.nomesPorExtenso
 import com.cdi.amigooculto.feature.grupo.presentation.textoDePendentes
 import com.cdi.amigooculto.feature.grupo.presentation.textoDoSorteio
+import kotlinx.coroutines.flow.filter
 
 /**
  * Liga o [ParticipantesViewModel] à tela: abre a passagem quando o sorteio dá certo, mostra o snackbar "Ana saiu do
  * grupo." com "Desfazer" (10 s) e sai se o grupo deixou de existir.
  */
 @Composable
-@Suppress("LongParameterList") // TASK-018: uma navegação por saída da tela (passagem, restrições, editar, apagado).
+@Suppress("LongParameterList") // TASK-018, TASK-023: uma navegação por saída da tela (passagem, restrições, rever...).
 fun ParticipantesRoute(
     viewModel: ParticipantesViewModel,
     aoVoltar: () -> Unit,
@@ -40,7 +43,10 @@ fun ParticipantesRoute(
     aoAbrirRestricoes: () -> Unit,
     aoEditarGrupo: () -> Unit,
     aoApagado: (nomeDoGrupo: String) -> Unit,
+    aoRever: (participanteId: String) -> Unit,
     modifier: Modifier = Modifier,
+    pinsPerderamOValor: Boolean = false,
+    aoMostrarOAvisoDosPins: () -> Unit = {},
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val snackbar = rememberAmigoSnackbarState()
@@ -57,6 +63,7 @@ fun ParticipantesRoute(
         }
     }
     AvisoDaRemocao(estado.remocao, snackbar, viewModel)
+    RecadoDosPins(pinsPerderamOValor, aoMostrarOAvisoDosPins, snackbar)
     val acoes = ParticipantesAcoes(
         aoVoltar = aoVoltar,
         aoAbrirPassagem = aoAbrirPassagem,
@@ -81,6 +88,7 @@ fun ParticipantesRoute(
         aoPedirApagar = viewModel::pedirApagar,
         aoCancelarApagar = viewModel::cancelarApagar,
         aoConfirmarApagar = viewModel::confirmarApagar,
+        aoRever = aoRever,
     )
     ParticipantesScreen(estado = estado, snackbar = snackbar, acoes = acoes, modifier = modifier)
 }
@@ -109,6 +117,21 @@ private fun AvisoDaRemocao(
             viewModel.desfazerRemocao()
         } else {
             viewModel.remocaoEncerrada(remocao.serial)
+        }
+    }
+}
+
+/** Voltando de um Rever de rota velha: "Os PINs deixaram de valer com o novo sorteio.", uma vez. */
+@Composable
+private fun RecadoDosPins(perderam: Boolean, aoConsumir: () -> Unit, snackbar: AmigoSnackbarState) {
+    val recursos = LocalResources.current
+    val recado by rememberUpdatedState(perderam)
+    val consumir by rememberUpdatedState(aoConsumir)
+    LaunchedEffect(Unit) {
+        snapshotFlow { recado }.filter { it }.collect {
+            // Consome antes de mostrar: o recado não se repete e consumir não cancela o snackbar.
+            consumir()
+            snackbar.mostrar(recursos.getString(R.string.grupo_pins_perderam_o_valor))
         }
     }
 }
@@ -195,6 +218,7 @@ private fun RodapeDoGrupo(estado: ParticipantesUiState, snackbar: AmigoSnackbarS
                 rotuloCarregando = stringResource(R.string.grupo_sorteando),
             )
         } else {
+            AmigoSnackbarHost(snackbar)
             val comecou = estado.revelaram > 0
             AmigoButton(
                 texto = stringResource(

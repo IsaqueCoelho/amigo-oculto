@@ -23,6 +23,15 @@ private fun grupoDe(vararg nomes: String, revelados: Set<String> = emptySet(), v
     return grupoCompleto(participantes = gente, sorteio = sorteio).paraLeitura()
 }
 
+private fun grupoComPin(vararg comPin: String, revelados: Set<String>, vez: VezEmAndamento? = null): Grupo {
+    val gente = participantes("Ana", "Beto", "Carla Souza")
+    val sorteio = sorteioDeTeste(gente, revelados = revelados).copy(
+        vezEmAndamento = vez,
+        credenciais = comPin.associateWith { HasherDePinFalso().credencialDe(PIN_SENTINELA) },
+    )
+    return grupoCompleto(participantes = gente, sorteio = sorteio).paraLeitura()
+}
+
 private fun ObterPassagem.emCurso(grupo: Grupo): Passagem = (this(grupo) as EtapaDaPassagem.EmCurso).passagem
 
 /** Tela 7: pendentes A→Z, "Já revelaram" A→Z, N de M, "primeira vez" e o aviso da tela 13; nunca um par. */
@@ -97,6 +106,32 @@ class ObterPassagemTest {
     }
 
     @Test
+    fun a_passagem_diz_quem_tem_pin_so_entre_quem_ja_revelou_e_nunca_o_pin() {
+        val grupo = grupoComPin("p1", revelados = setOf("p1", "p2"))
+
+        val passagem = obterPassagem.emCurso(grupo)
+
+        assertEquals(listOf("Ana" to true, "Beto" to false), passagem.reveladas.map { it.nome to it.comPin })
+        assertEquals(listOf("Carla Souza" to false), passagem.pendentes.map { it.nome to it.comPin })
+    }
+
+    @Test
+    fun o_aviso_depois_do_toque_escolhe_a_variante_com_ou_sem_pin_da_pessoa_da_vez() {
+        val vez = VezEmAndamento("p3", jaTocou = true)
+        val com = grupoComPin("p3", revelados = setOf("p3"), vez = vez)
+        val sem = grupoComPin("p1", revelados = setOf("p3"), vez = vez)
+
+        assertEquals(
+            AvisoDeInterrupcao("Carla Souza", jaTocou = true, comPin = true),
+            obterPassagem.emCurso(com).interrupcao,
+        )
+        assertEquals(
+            AvisoDeInterrupcao("Carla Souza", jaTocou = true, comPin = false),
+            obterPassagem.emCurso(sem).interrupcao,
+        )
+    }
+
+    @Test
     fun sinal_que_nao_bate_com_o_grupo_e_ignorado() {
         val dizTocouMasPendente = grupoDe("Ana", "Beto", "Carla", vez = VezEmAndamento("p3", jaTocou = true))
         val dizNaoTocouMasRevelou = grupoDe(
@@ -118,9 +153,9 @@ class ObterPassagemTest {
         val grupo = grupoDe("Ana", "Beto", "Carla")
         val passagem = obterPassagem.emCurso(grupo)
 
-        // Cada pessoa é só (id, nome): o modelo de leitura não tem pares e a passagem não inventa nenhum.
+        // Cada pessoa é só (id, nome, tem PIN): o modelo de leitura não tem pares, nem hash, nem sal, nem PIN.
         val campos = PessoaDaPassagem::class.java.declaredFields.map { it.name }.filterNot { it.startsWith("$") }
-        assertEquals(setOf("id", "nome"), campos.toSet())
+        assertEquals(setOf("id", "nome", "comPin"), campos.toSet())
         assertEquals(setOf("p1", "p2", "p3"), (passagem.pendentes + passagem.reveladas).map { it.id }.toSet())
         assertTrue(grupo.situacao is Situacao.Sorteado)
     }
@@ -288,14 +323,18 @@ class PassagemEVezComPinTest {
     }
 
     @Test
-    fun a_passagem_tem_a_mesma_contagem_com_ou_sem_pin_e_so_a_leitura_sabe_quem_tem_pin() = runTest {
+    fun a_passagem_tem_a_mesma_contagem_com_ou_sem_pin_e_so_diz_quem_tem_pin_nunca_o_pin() = runTest {
         val sem = repositorio()
         val com = repositorio { pin("p1", PIN_SENTINELA, hasher) }
 
         val passagemSem = ObterPassagem().emCurso(sem.observar("g1").first()!!)
         val passagemCom = ObterPassagem().emCurso(com.observar("g1").first()!!)
 
-        assertEquals(passagemSem, passagemCom)
+        // Mesma contagem e mesmas pessoas; só o "tem PIN" de quem criou muda (público, como o "revelou": RN14).
+        assertEquals(passagemSem.pendentes, passagemCom.pendentes)
+        assertEquals(passagemSem.reveladas.map { it.id to it.nome }, passagemCom.reveladas.map { it.id to it.nome })
+        assertEquals(listOf("p1"), passagemCom.reveladas.filter { it.comPin }.map { it.id })
+        assertEquals(emptyList<String>(), passagemSem.reveladas.filter { it.comPin }.map { it.id })
         assertEquals(
             Situacao.Sorteado(revelados = setOf("p1", "p2"), comPin = setOf("p1")),
             com.observar("g1").first()!!.situacao,

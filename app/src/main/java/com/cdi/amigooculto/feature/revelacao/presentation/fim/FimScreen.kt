@@ -3,8 +3,11 @@ package com.cdi.amigooculto.feature.revelacao.presentation.fim
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -12,6 +15,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -19,11 +23,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cdi.amigooculto.R
 import com.cdi.amigooculto.core.designsystem.componentes.AmigoButton
+import com.cdi.amigooculto.core.designsystem.componentes.AmigoIcon
+import com.cdi.amigooculto.core.designsystem.componentes.AmigoIcons
 import com.cdi.amigooculto.core.designsystem.componentes.NeonSign
 import com.cdi.amigooculto.core.designsystem.componentes.NeonSize
 import com.cdi.amigooculto.core.designsystem.componentes.TrocaResumo
 import com.cdi.amigooculto.core.designsystem.componentes.descricaoDaTroca
 import com.cdi.amigooculto.core.designsystem.templates.TemplatePalco
+import com.cdi.amigooculto.core.designsystem.theme.AmigoTheme
 import com.cdi.amigooculto.core.ui.FormatosPtBr
 import com.cdi.amigooculto.feature.grupo.domain.Troca
 
@@ -70,6 +77,7 @@ fun FimScreen(estado: FimUiState, aoConcluir: () -> Unit, modifier: Modifier = M
         },
         acoes = {
             TrocaDoFim(estado.troca)
+            if (estado.comPin) NotaDoPin()
             AmigoButton(texto = stringResource(R.string.revelacao_fim_concluir), onClick = aoConcluir)
         },
     )
@@ -95,4 +103,26 @@ private fun TrocaDoFim(troca: Troca?) {
             editavel = false,
         ),
     )
+}
+
+/** A nota `lock` do Fim (tela 10): com pelo menos um PIN no grupo, lembra que dá para rever no Grupo. */
+@Composable
+private fun NotaDoPin() {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(AmigoTheme.spacing.s2),
+        verticalAlignment = Alignment.Top,
+    ) {
+        AmigoIcon(
+            icone = AmigoIcons.Lock,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tamanho = AmigoTheme.spacing.s5,
+        )
+        Text(
+            text = stringResource(R.string.revelacao_fim_nota_pin),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
 }

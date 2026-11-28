@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -79,13 +80,18 @@ class ScratchCardTest {
         Settings.Global.putFloat(contexto.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, escala)
     }
 
-    private fun montar(escuro: Boolean = false, armado: Boolean = false, conteudoPronto: Boolean = false) {
+    private fun montar(
+        escuro: Boolean = false,
+        armado: Boolean = false,
+        conteudoPronto: Boolean = false,
+        jaRevelado: Boolean = false,
+    ) {
         pronto = conteudoPronto
         compose.setContent {
             AmigoOcultoTheme(escuro = escuro) {
                 Surface(color = MaterialTheme.colorScheme.surface) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        estado = rememberScratchCardState()
+                        estado = rememberScratchCardState(jaRevelado)
                         ScratchCard(
                             content = if (pronto) {
                                 { ConteudoFicticio() }
@@ -214,6 +220,26 @@ class ScratchCardTest {
         assertEquals("a animação termina uma vez", 1, fimsDeAnimacao)
         // "Revelar sem raspar" some depois de revelar.
         compose.onAllNodesWithText("Revelar sem raspar").assertCountEquals(0)
+    }
+
+    @Test
+    fun cartao_ja_revelado_nasce_sem_pelicula_com_o_conteudo_na_semantica_no_primeiro_quadro() {
+        compose.mainClock.autoAdvance = false
+        montar(conteudoPronto = true, jaRevelado = true)
+
+        // No primeiro quadro: sem a descrição de botão da película, com o conteúdo na semântica e o brilho aceso.
+        compose.onNodeWithText(SENTINELA).assertExists()
+        compose.onAllNodesWithContentDescription(DESCRICAO).assertCountEquals(0)
+        assertTrue(estado.touched)
+        assertTrue(estado.revealing)
+        assertTrue(estado.revealed)
+        compose.mainClock.advanceTimeBy(ANIMACAO_MS)
+        compose.onNodeWithText(SENTINELA).assertExists()
+        compose.onAllNodesWithContentDescription(DESCRICAO).assertCountEquals(0)
+        // Não há película a raspar: nada é pedido ao chamador e nenhuma animação de revelação termina.
+        assertEquals(0, primeirosToques)
+        assertEquals(0, fimsDeAnimacao)
+        assertFalse("o estado não mostra o conteúdo", estado.toString().contains(SENTINELA))
     }
 
     @Test

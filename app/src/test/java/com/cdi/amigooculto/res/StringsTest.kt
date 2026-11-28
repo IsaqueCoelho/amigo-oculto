@@ -81,9 +81,20 @@ class StringsTest {
         ).forEach { assertFalse("não devia pegar: $it", prometeRever(it)) }
     }
 
+    // --- bloco E5b, parte 2: a copy do PIN (lista fechada) ---
+
     @Test
-    fun a_lista_fechada_de_copy_com_pin_e_vazia_no_w1() {
-        assertEquals(emptySet<String>(), COPY_COM_PIN)
+    fun copy_de_rever_so_junto_do_pin() {
+        val nomesDeTexto = textos.keys.map { it.substringBefore('#') }.toSet()
+        assertEquals("nome fora dos strings*.xml", emptySet<String>(), COPY_COM_PIN - nomesDeTexto)
+        val comTermo = textos.filter { (_, texto) -> prometeRever(texto) }.keys.map { it.substringBefore('#') }.toSet()
+        assertEquals("copy com \"rever\" fora de COPY_COM_PIN", emptySet<String>(), comTermo - COPY_COM_PIN)
+        // Fora da tela 15 (já dentro do Rever), toda copy com "rever" cita o PIN junto: "dá para rever com o seu PIN".
+        val semPin = textos.filter { (nome, texto) ->
+            val base = nome.substringBefore('#')
+            prometeRever(texto) && base !in DA_TELA_DO_REVER && !texto.contains("PIN")
+        }
+        assertEquals("copy com \"rever\" sem a palavra PIN", emptyMap<String, String>(), semPin)
     }
 
     // --- check 5: os textos das telas do grupo são os da spec ---
@@ -155,8 +166,24 @@ class StringsTest {
     }
 
     private companion object {
-        /** Recursos cuja copy pode falar em "rever" (só a copy com PIN, W2). Vazia no W1: acrescentar vai ao diff. */
-        val COPY_COM_PIN: Set<String> = setOf()
+        /** Recursos cuja copy pode falar em "rever": só a copy com PIN (W2). Lista fechada: acrescentar vai ao diff. */
+        val COPY_COM_PIN: Set<String> = setOf(
+            "revelacao_pin_titulo",
+            "revelacao_pin_rotulo",
+            "revelacao_vez_decore_com_pin",
+            // Telas 3, 7 e 10: o item com PIN, a linha do status e a nota do Fim.
+            "revelacao_item_revelou_com_pin",
+            "revelacao_item_apoio_rever",
+            "revelacao_fim_nota_pin",
+            "grupo_item_revelou_com_pin",
+            "grupo_item_apoio_rever",
+            "grupo_status_rever",
+            // Tela 15: já dentro do Rever, só o subtítulo cita "ver de novo".
+            "rever_subtitulo",
+        )
+
+        /** A tela 15 já está dentro do Rever: a copy dela fala em ver de novo sem repetir a palavra PIN. */
+        val DA_TELA_DO_REVER: Set<String> = setOf("rever_subtitulo", "rever_apoio")
 
         val PROMETE_REVER =
             Regex("\\b(rever|ver de novo|ver novamente|ver outra vez|consultar depois|voltar a ver|reve)\\b")
@@ -259,6 +286,11 @@ class StringsTest {
             "grupo_continuar_passagem" to "Continuar a passagem",
             "grupo_item_pendente" to "%1\$s, pendente",
             "grupo_item_revelou" to "%1\$s, já revelou",
+            // Tela 3 [W2]: o item com PIN, a linha do status e o recado de uma rota velha do Rever.
+            "grupo_item_revelou_com_pin" to "%1\$s, já revelou. Toque duas vezes para rever com PIN.",
+            "grupo_item_apoio_rever" to "Revelou · rever com PIN",
+            "grupo_status_rever" to "Quem criou PIN pode rever o seu amigo: toque no nome.",
+            "grupo_pins_perderam_o_valor" to "Os PINs deixaram de valer com o novo sorteio.",
             "grupo_banner_falha_ao_salvar" to
                 "Não deu para guardar a última mudança. Confira se o aparelho tem espaço.",
             "grupo_troca_combinar" to "Combinar data, local e valor",

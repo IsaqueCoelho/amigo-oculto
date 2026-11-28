@@ -105,6 +105,10 @@
     <string name="grupo_continuar_passagem">Continuar a passagem</string>
     <string name="grupo_item_pendente">%1$s, pendente</string>
     <string name="grupo_item_revelou">%1$s, já revelou</string>
+    <string name="grupo_item_revelou_com_pin">%1$s, já revelou. Toque duas vezes para rever com PIN.</string>
+    <string name="grupo_item_apoio_rever">Revelou · rever com PIN</string>
+    <string name="grupo_pins_perderam_o_valor">Os PINs deixaram de valer com o novo sorteio.</string>
+    <string name="grupo_status_rever">Quem criou PIN pode rever o seu amigo: toque no nome.</string>
     <string name="grupo_banner_falha_ao_salvar">Não deu para guardar a última mudança. Confira se o aparelho tem espaço.</string>
     <string name="grupo_troca_combinar">Combinar data, local e valor</string>
 

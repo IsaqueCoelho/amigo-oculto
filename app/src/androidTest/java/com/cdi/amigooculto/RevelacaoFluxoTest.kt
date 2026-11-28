@@ -2,8 +2,10 @@ package com.cdi.amigooculto
 
 import android.os.Bundle
 import android.os.Parcel
+import android.os.SystemClock
 import android.view.WindowManager
 import androidx.annotation.StringRes
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
@@ -27,6 +29,7 @@ import org.junit.Rule
 import org.junit.Test
 
 private const val ESPERA_MS = 15_000L
+private const val PARADO_POR_MS = 500L
 
 /**
  * O fluxo de saída da W1 de ponta a ponta (ADR-11, bloco D7): a `MainActivity` real, com a `AmigoOcultoTestApplication`
@@ -81,6 +84,26 @@ class RevelacaoFluxoTest {
 
     private fun esperarSumir(texto: String) = compose.waitUntil(ESPERA_MS) { !existe(texto) }
 
+    /** O banner da tela 13 depois do 1º toque de quem pulou o PIN: o texto da W1 mais a variante sem PIN. */
+    private fun avisoDepois(nome: String): String =
+        texto(R.string.revelacao_aviso_depois, nome) + " " + texto(R.string.revelacao_aviso_depois_sem_pin)
+
+    /**
+     * O botão parou no lugar: o teclado de números abre com uma animação de insets (`imePadding`) que o Compose não vê, e
+     * um toque no meio dela cai onde o botão estava. Espera o botão ficar [PARADO_POR_MS] sem se mexer e só então toca.
+     */
+    private fun clicarQuandoParado(@StringRes botao: Int) {
+        var anterior: Rect? = null
+        var desde = SystemClock.uptimeMillis()
+        compose.waitUntil(ESPERA_MS) {
+            val agora = runCatching { compose.onNodeWithText(texto(botao)).fetchSemanticsNode().boundsInRoot }.getOrNull()
+            if (agora == null || agora != anterior) desde = SystemClock.uptimeMillis()
+            anterior = agora
+            agora != null && SystemClock.uptimeMillis() - desde >= PARADO_POR_MS
+        }
+        clicar(botao)
+    }
+
     private fun clicar(@StringRes botao: Int) {
         compose.onNodeWithText(texto(botao)).performClick()
     }
@@ -122,6 +145,8 @@ class RevelacaoFluxoTest {
         compose.onNodeWithText(nome).performScrollTo().performClick()
         esperarTexto(R.string.revelacao_confirmar_revelar)
         clicar(R.string.revelacao_confirmar_revelar)
+        esperarTexto(R.string.revelacao_pin_pular)
+        clicarQuandoParado(R.string.revelacao_pin_pular)
         esperarTexto(R.string.ds_raspadinha_revelar_sem_raspar)
     }
 
@@ -212,7 +237,7 @@ class RevelacaoFluxoTest {
         entrarNaRaspadinhaComo("Beto")
         revelarSemRaspar()
         irParaOSegundoPlanoEVoltar()
-        esperarTexto(R.string.revelacao_aviso_depois, "Beto")
+        esperarTexto(avisoDepois("Beto"))
         compose.onNodeWithContentDescription(texto(R.string.revelacao_item_revelou, "Beto")).assertIsDisplayed()
         esperarTexto("1 de 3 revelaram")
         assertFalse("o nome sorteado não volta na Passagem", cartaoNaTela())
@@ -221,9 +246,9 @@ class RevelacaoFluxoTest {
         cena.close()
         abrir()
         esperarTexto(R.string.revelacao_passagem_titulo)
-        esperarTexto(R.string.revelacao_aviso_depois, "Beto")
+        esperarTexto(avisoDepois("Beto"))
         clicar(R.string.revelacao_aviso_entendi)
-        esperarSumir(texto(R.string.revelacao_aviso_depois, "Beto"))
+        esperarSumir(avisoDepois("Beto"))
     }
 
     // --- Vez: FLAG_SECURE e a demo "tentar trapacear" ---
@@ -239,6 +264,8 @@ class RevelacaoFluxoTest {
         esperarTexto(R.string.revelacao_confirmar_revelar)
         assertFalse("Confirmando sem FLAG_SECURE", janelaSegura())
         clicar(R.string.revelacao_confirmar_revelar)
+        esperarTexto(R.string.revelacao_pin_pular)
+        clicarQuandoParado(R.string.revelacao_pin_pular)
         esperarTexto(R.string.ds_raspadinha_revelar_sem_raspar)
         assertTrue("raspadinha em repouso com FLAG_SECURE", janelaSegura())
         assertFalse("antes do 1º toque o nome nem existe", cartaoNaTela())
@@ -276,7 +303,7 @@ class RevelacaoFluxoTest {
         assertEquals("girar a tela mantém o mesmo nome", tirou, nomeNoCartao())
         assertTrue("girada, a janela segue protegida", janelaSegura())
         irParaOSegundoPlanoEVoltar()
-        esperarTexto(R.string.revelacao_aviso_depois, "Carla Souza")
+        esperarTexto(avisoDepois("Carla Souza"))
         assertFalse("Home não devolve o nome", cartaoNaTela())
 
         // O histórico: Voltar pela pilha nunca chega a uma Vez, e reabrir do zero cai na Passagem.

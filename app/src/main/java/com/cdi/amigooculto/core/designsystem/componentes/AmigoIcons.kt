@@ -38,6 +38,7 @@ object AmigoIcons {
     val Info: Int @DrawableRes get() = R.drawable.ic_info
     val LocationOn: Int @DrawableRes get() = R.drawable.ic_location_on
     val Lock: Int @DrawableRes get() = R.drawable.ic_lock
+    val LockClock: Int @DrawableRes get() = R.drawable.ic_lock_clock
     val MoreVert: Int @DrawableRes get() = R.drawable.ic_more_vert
     val Payments: Int @DrawableRes get() = R.drawable.ic_payments
     val Person: Int @DrawableRes get() = R.drawable.ic_person

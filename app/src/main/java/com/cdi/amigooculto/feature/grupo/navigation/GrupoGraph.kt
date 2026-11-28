@@ -1,5 +1,7 @@
 package com.cdi.amigooculto.feature.grupo.navigation
 
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
@@ -21,6 +23,13 @@ import com.cdi.amigooculto.feature.grupo.presentation.restricoes.RestricoesRoute
 import com.cdi.amigooculto.feature.grupo.presentation.restricoes.RestricoesViewModel
 
 /**
+ * A chave do recado que o Rever (feature revelação) deixa na entrada do Grupo ao sair de uma rota velha ("Os PINs
+ * deixaram de valer com o novo sorteio."): só um booleano, nunca dado secreto. É a mesma chave do grafo da revelação
+ * (uma feature não importa a outra); `AppNavHostTest` prova que as duas são iguais.
+ */
+const val CHAVE_DO_RECADO_DOS_PINS = "recado_dos_pins"
+
+/**
  * Destinos da feature grupo. A navegação entre eles é da feature; o que sai dela vira callback, e o `AppNavHost`
  * traduz o callback em rota da outra feature (a feature não conhece as rotas das outras).
  *
@@ -36,12 +45,15 @@ import com.cdi.amigooculto.feature.grupo.presentation.restricoes.RestricoesViewM
  * @param modulo as fábricas de ViewModel da feature (ADR-9).
  * @param onAbrirPassagem a passagem do celular do grupo [grupoId] (depois do sorteio, ou "Começar/Continuar a
  *   passagem"); o `AppNavHost` a liga à rota da revelação sem tirar o Grupo da pilha.
+ * @param onRever o Rever de quem revelou e criou PIN (grupo e pessoa, só ids): o `AppNavHost` o liga ao destino da
+ *   revelação, que volta a este Grupo ao sair (ADR-8, *Implementation notes* 13).
  * @param onAberturaResolvida a etapa da abertura já foi decidida: o splash pode sair.
  */
 fun NavGraphBuilder.grupoGraph(
     navController: NavController,
     modulo: GrupoModule,
     onAbrirPassagem: (grupoId: String) -> Unit,
+    onRever: (grupoId: String, participanteId: String) -> Unit,
     onAberturaResolvida: () -> Unit = {},
 ) {
     destinoInicio(navController, modulo, onAbrirPassagem, onAberturaResolvida)
@@ -70,6 +82,8 @@ fun NavGraphBuilder.grupoGraph(
     composable<GrupoRotas.Participantes> { entrada ->
         val rota = entrada.toRoute<GrupoRotas.Participantes>()
         val viewModel: ParticipantesViewModel = viewModel(factory = modulo.fabricaDosParticipantes(rota.grupoId))
+        val pinsPerderamOValor by entrada.savedStateHandle.getStateFlow(CHAVE_DO_RECADO_DOS_PINS, false)
+            .collectAsStateWithLifecycle()
         ParticipantesRoute(
             viewModel = viewModel,
             aoVoltar = { navController.popBackStack() },
@@ -82,6 +96,9 @@ fun NavGraphBuilder.grupoGraph(
                     .avisarGrupoApagado(nomeDoGrupo)
                 navController.popBackStack<GrupoRotas.ListaGrupos>(inclusive = false)
             },
+            aoRever = { participanteId -> onRever(rota.grupoId, participanteId) },
+            pinsPerderamOValor = pinsPerderamOValor,
+            aoMostrarOAvisoDosPins = { entrada.savedStateHandle[CHAVE_DO_RECADO_DOS_PINS] = false },
         )
     }
     composable<GrupoRotas.Restricoes> { entrada ->

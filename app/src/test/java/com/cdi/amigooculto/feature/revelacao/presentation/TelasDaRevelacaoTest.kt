@@ -7,6 +7,8 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -17,11 +19,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
@@ -72,24 +78,31 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
 
-private const val TELA = "tela-da-revelacao"
+internal const val TELA = "tela-da-revelacao"
 private const val ESPERA_MS = 1_200L
 
 /** O nome sorteado, fictício: nunca pode aparecer antes de gravar nem em tela alguma fora da revelação. */
 private const val SENTINELA = "Beto Souza"
 
-private const val DESCRICAO_DO_CARTAO = "Raspadinha. Raspe com o dedo ou use Revelar sem raspar"
+internal const val DESCRICAO_DO_CARTAO = "Raspadinha. Raspe com o dedo ou use Revelar sem raspar"
 
-private fun pessoa(nome: String) = PessoaDaPassagem("id-$nome", nome)
+private fun pessoa(nome: String, comPin: Boolean = false) = PessoaDaPassagem("id-$nome", nome, comPin)
 
 private fun passagem(
     pendentes: List<String> = listOf("Carla Souza", "Davi", "Elisa"),
     reveladas: List<String> = listOf("Ana", "Beto"),
     interrupcao: AvisoDeInterrupcao? = null,
-) = Passagem("g1", "Família 2026", pendentes.map(::pessoa), reveladas.map(::pessoa), interrupcao)
+    comPin: Set<String> = emptySet(),
+) = Passagem(
+    "g1",
+    "Família 2026",
+    pendentes.map(::pessoa),
+    reveladas.map { pessoa(it, comPin = it in comPin) },
+    interrupcao,
+)
 
 /** Monta uma tela e a percorre por [CAPTURAS] (claro, escuro, e os dois a 200 % em 320 dp), capturando cada passo. */
-private class Bancada(private val compose: ComposeContentTestRule) {
+internal class Bancada(private val compose: ComposeContentTestRule) {
     private var atual by mutableStateOf(CAPTURAS.first())
 
     fun montar(conteudo: @Composable () -> Unit) {
@@ -133,23 +146,28 @@ private class RegistroDaPassagem {
         aoVoltar = { chamadas += "voltar" },
         aoEscolher = { chamadas += "escolher:$it" },
         aoDispensarAviso = { chamadas += "dispensar" },
+        aoRever = { chamadas += "rever:$it" },
     )
 }
 
 /** O que a vez pediu, na ordem. */
 private class RegistroDaVez {
     val chamadas = mutableListOf<String>()
+    val mostrar = mutableListOf<Boolean>()
 
     fun acoes() = VezAcoes(
         aoVoltar = { chamadas += "voltar" },
         aoConfirmar = { chamadas += "confirmar" },
         aoPrimeiroToque = { chamadas += "toque" },
         aoEsconder = { chamadas += "esconder" },
+        aoRevelarComPin = { chamadas += "revelarComPin" },
+        aoPular = { chamadas += "pular" },
+        aoMostrarPin = { mostrar += it },
     )
 }
 
 /**
- * As telas da revelação (7, 8, 9, 10 e 13, W1): textos exatos da spec, alvos de 48 dp, o nome ausente da composição e
+ * As telas da revelação (7, 8, 9, 10 e 13): textos exatos da spec, alvos de 48 dp, o nome ausente da composição e
  * da semântica até gravar, o aviso do fone só com o leitor de tela e as capturas em claro, escuro, 200 % e 320 dp.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -229,6 +247,31 @@ class TelasDaRevelacaoTest {
     }
 
     @Test
+    fun item_sem_pin_nao_e_tocavel_e_com_pin_abre_o_rever_com_o_apoio_e_o_rotulo_da_spec() {
+        montarPassagem(passagem(reveladas = listOf("Ana", "Beto"), comPin = setOf("Ana")))
+        // Sem PIN: o chip "Revelou" e nenhuma ação.
+        compose.onNodeWithContentDescription("Beto, já revelou").assertHasNoClickAction()
+        // Com PIN: tocável, o apoio no lugar do chip e o rótulo com a instrução.
+        texto("Revelou · rever com PIN").assertExists()
+        compose.onAllNodesWithText("Revelou", useUnmergedTree = true).assertCountEquals(1)
+        compose.onNodeWithContentDescription("Ana, já revelou. Toque duas vezes para rever com PIN.")
+            .assertHasClickAction()
+            .performClick()
+        assertEquals(listOf("rever:id-Ana"), passagemPediu.chamadas)
+        compose.onAllNodesWithContentDescription("Ana, já revelou", useUnmergedTree = true).assertCountEquals(0)
+        compose.assertAlvosTocaveis()
+        bancada.percorrer("passagem-com-pin") { verificarTextos() }
+    }
+
+    @Test
+    fun passagem_sem_nenhum_pin_nao_diz_pin_nem_rever_em_lugar_nenhum() {
+        montarPassagem(passagem())
+        compose.onAllNodesWithText("PIN", substring = true, useUnmergedTree = true).assertCountEquals(0)
+        compose.onAllNodesWithContentDescription("PIN", substring = true, useUnmergedTree = true)
+            .assertCountEquals(0)
+    }
+
+    @Test
     fun passagem_na_primeira_vez_diz_sorteio_feito_no_kicker_e_nao_tem_ja_revelaram() {
         val ninguemRevelou = passagem(pendentes = listOf("Ana", "Beto", "Carla Souza"), reveladas = emptyList())
         montarPassagem(ninguemRevelou, acender = true)
@@ -265,13 +308,38 @@ class TelasDaRevelacaoTest {
                 interrupcao = AvisoDeInterrupcao("Carla Souza", jaTocou = true),
             ),
         )
+        // Sem PIN: a única saída é refazer o sorteio (variante da tela 13 [W2]).
         texto(
             "A tela de Carla Souza foi escondida porque o app saiu da frente. " +
-                "Como a raspadinha já tinha sido tocada, conta como revelado.",
+                "Como a raspadinha já tinha sido tocada, conta como revelado. " +
+                "Se não deu tempo de ver, só refazendo o sorteio.",
         ).assertExists()
+        compose.onAllNodesWithText("use o PIN", substring = true).assertCountEquals(0)
         texto("Entendi").assertHasClickAction()
         assertSemOSorteado()
         bancada.percorrer("passagem-interrompida-depois") { verificarTextos() }
+    }
+
+    @Test
+    fun passagem_interrompida_depois_do_toque_com_pin_manda_usar_o_pin_em_ja_revelaram_e_o_item_e_tocavel() {
+        montarPassagem(
+            passagem(
+                pendentes = listOf("Davi"),
+                reveladas = listOf("Carla Souza"),
+                interrupcao = AvisoDeInterrupcao("Carla Souza", jaTocou = true, comPin = true),
+                comPin = setOf("Carla Souza"),
+            ),
+        )
+        texto(
+            "A tela de Carla Souza foi escondida porque o app saiu da frente. " +
+                "Como a raspadinha já tinha sido tocada, conta como revelado. " +
+                "Para ver o nome, use o PIN em Já revelaram.",
+        ).assertExists()
+        compose.onAllNodesWithText("só refazendo", substring = true).assertCountEquals(0)
+        compose.onNodeWithContentDescription("Carla Souza, já revelou. Toque duas vezes para rever com PIN.")
+            .assertHasClickAction()
+        assertSemOSorteado()
+        bancada.percorrer("passagem-interrompida-depois-com-pin", CAPTURAS_NORMAIS) { verificarTextos() }
     }
 
     @Test
@@ -307,11 +375,11 @@ class TelasDaRevelacaoTest {
         texto("Passe o celular para").assertExists()
         texto("Carla Souza").assertExists()
         texto("Só você pode olhar a próxima tela.").assertExists()
-        texto("O nome aparece uma vez só, e tocar na raspadinha já conta como revelado.").assertExists()
+        texto("Tocar na raspadinha já conta como revelado.").assertExists()
         texto("O leitor de tela vai falar o nome. Use fone se tiver gente perto.").assertDoesNotExist()
         compose.onNodeWithContentDescription("Voltar à lista").assertHasClickAction().performClick()
         texto("Escolher outro nome").assertHasClickAction().performClick()
-        texto("Sou eu, revelar").assertHasClickAction().performClick()
+        texto("Sou eu").assertHasClickAction().performClick()
         assertEquals(listOf("voltar", "voltar", "confirmar"), vezPediu.chamadas)
         compose.assertAlvosTocaveis()
         assertFalse("nenhum segredo existe ainda: fora da tela segura", janelaSegura)
@@ -324,7 +392,7 @@ class TelasDaRevelacaoTest {
         ligarOLeitorDeTela()
         montarVez(VezUiState.Confirmando("Carla Souza"))
         texto("O leitor de tela vai falar o nome. Use fone se tiver gente perto.").assertExists()
-        texto("O nome aparece uma vez só, e tocar na raspadinha já conta como revelado.").assertExists()
+        texto("Tocar na raspadinha já conta como revelado.").assertExists()
         bancada.percorrer("confirmando-leitor-de-tela", CAPTURAS_NORMAIS) { verificarTextos() }
     }
 
@@ -333,6 +401,108 @@ class TelasDaRevelacaoTest {
         montarVez(VezUiState.Confirmando("Maria Aparecida dos Santos Albuquerque"))
         texto("Maria Aparecida dos Santos Albuquerque").assertExists()
         bancada.percorrer("confirmando-nome-longo") { verificarTextos() }
+    }
+
+    // --- Crie um PIN (tela 8, passo 2) ---
+
+    private fun montarPasso(digitos: String = "", mostrar: Boolean = false): TextFieldState {
+        val campo = TextFieldState()
+        campo.setTextAndPlaceCursorAtEnd(digitos)
+        montarVez(VezUiState.CriandoPin("Carla Souza", campo, mostrar))
+        return campo
+    }
+
+    private fun assertEstadoDoCampo(estado: String) {
+        compose.onNodeWithContentDescription("PIN para rever, opcional")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, estado))
+    }
+
+    @Test
+    fun passo_do_pin_vazio_mostra_o_titulo_o_apoio_e_revelar_desabilitado_dentro_da_tela_segura() {
+        montarPasso()
+        texto("Carla Souza").assertExists()
+        texto("Crie um PIN para rever depois").assertExists()
+        texto("Opcional. Sem PIN, o nome aparece uma vez só.").assertExists()
+        // A linha de apoio é também o motivo do "Revelar": aparece uma vez só.
+        compose.onAllNodesWithText("4 números que só você sabe. Não dá para trocar depois.").assertCountEquals(1)
+        texto("Revelar").assertIsNotEnabled()
+        texto("Pular").assertHasClickAction().performClick()
+        compose.onNodeWithContentDescription("Voltar").assertHasClickAction().performClick()
+        assertEquals(listOf("pular", "voltar"), vezPediu.chamadas)
+        assertEstadoDoCampo("0 de 4 números")
+        assertTrue("o passo do PIN fica na tela segura", janelaSegura)
+        compose.assertAlvosTocaveis()
+        bancada.percorrer("passo-do-pin-vazio") { verificarTextos() }
+    }
+
+    @Test
+    fun passo_do_pin_parcial_diz_quantos_numeros_faltam_com_o_plural_certo() {
+        montarPasso("2")
+        compose.onAllNodesWithText("Faltam 3 números.").assertCountEquals(1)
+        assertEstadoDoCampo("1 de 4 números")
+        texto("Revelar").assertIsNotEnabled()
+        bancada.percorrer("passo-do-pin-parcial", CAPTURAS_NORMAIS) { verificarTextos() }
+    }
+
+    @Test
+    fun passo_do_pin_com_tres_numeros_diz_falta_1_numero() {
+        montarPasso("246")
+        compose.onAllNodesWithText("Falta 1 número.").assertCountEquals(1)
+        assertEstadoDoCampo("3 de 4 números")
+    }
+
+    @Test
+    fun passo_do_pin_pronto_habilita_revelar_e_chama_a_acao() {
+        montarPasso("2468")
+        compose.onAllNodesWithText("Pronto. O PIN passa a valer no primeiro toque na raspadinha.").assertCountEquals(1)
+        texto("Revelar").assertIsEnabled().performClick()
+        assertEquals(listOf("revelarComPin"), vezPediu.chamadas)
+        bancada.percorrer("passo-do-pin-pronto") { verificarTextos() }
+    }
+
+    @Test
+    fun passo_do_pin_facil_de_adivinhar_mostra_o_erro_e_nao_habilita_revelar() {
+        montarPasso("1234")
+        compose.onAllNodesWithText("Esse PIN é fácil de adivinhar. Tente outro.").assertCountEquals(1)
+        texto("Revelar").assertIsNotEnabled()
+        bancada.percorrer("passo-do-pin-facil") { verificarTextos() }
+    }
+
+    @Test
+    fun passo_do_pin_com_mostrar_pin_liga_o_botao_e_nunca_poe_os_numeros_na_semantica() {
+        montarPasso("2468", mostrar = true)
+        compose.onNodeWithContentDescription("Esconder PIN").assertHasClickAction().performClick()
+        assertEquals(listOf(false), vezPediu.mostrar)
+        compose.onAllNodesWithText("2468", substring = true, useUnmergedTree = true).assertCountEquals(0)
+        val arvore = compose.onRoot(useUnmergedTree = true).printToString(Int.MAX_VALUE)
+        assertFalse("o PIN apareceu na árvore de semântica", arvore.contains("2468"))
+        bancada.percorrer("passo-do-pin-mostrar", CAPTURAS_NORMAIS) { verificarTextos() }
+    }
+
+    @Test
+    fun a_identidade_avisa_que_tocar_na_raspadinha_ja_conta_e_sou_eu_leva_ao_passo_do_pin() {
+        montarVez(VezUiState.Confirmando("Carla Souza"))
+        texto("Sou eu").assertHasClickAction().performClick()
+        assertEquals(listOf("confirmar"), vezPediu.chamadas)
+        assertFalse("a identidade não é tela segura", janelaSegura)
+    }
+
+    @Test
+    fun voltar_do_passo_do_pin_para_a_identidade_so_solta_a_tela_segura_depois_de_o_pin_sair_da_composicao() {
+        val campo = TextFieldState()
+        var estado: VezUiState by mutableStateOf(VezUiState.CriandoPin("Carla Souza", campo))
+        bancada.montar { VezScreen(estado, vezPediu.acoes()) }
+        assertTrue(janelaSegura)
+
+        compose.mainClock.autoAdvance = false
+        estado = VezUiState.Confirmando("Carla Souza")
+        compose.mainClock.advanceTimeByFrame()
+        // O campo ainda está saindo (fade): a flag segue ligada.
+        assertTrue("a flag só cai depois de o PIN sair da composição", janelaSegura)
+        compose.mainClock.autoAdvance = true
+        compose.mainClock.advanceTimeBy(ESPERA_MS)
+        compose.waitForIdle()
+        assertFalse("o PIN saiu da composição", janelaSegura)
     }
 
     // --- Raspadinha (tela 9) ---
@@ -425,6 +595,15 @@ class TelasDaRevelacaoTest {
     }
 
     @Test
+    fun raspadinha_revelada_com_pin_diz_que_da_para_rever_e_sem_pin_diz_decore_bem() {
+        montarVez(VezUiState.Revelado(SENTINELA, comPin = true))
+        compose.mainClock.advanceTimeBy(ESPERA_MS)
+        texto("Se esquecer, dá para rever com o seu PIN.").assertExists()
+        texto("Decore bem: o nome não aparece de novo.").assertDoesNotExist()
+        bancada.percorrer("raspadinha-revelada-com-pin") { verificarTextos() }
+    }
+
+    @Test
     fun raspadinha_com_nome_de_40_caracteres_cabe_em_ate_3_linhas() {
         val nome = "Ana Beatriz Carolina Dias Esteves Silvas"
         assertEquals(40, nome.length)
@@ -488,6 +667,26 @@ class TelasDaRevelacaoTest {
     }
 
     @Test
+    fun fim_com_pin_mostra_a_nota_lock_e_sem_pin_nao_diz_rever() {
+        bancada.montar {
+            FimScreen(
+                FimUiState(carregando = false, nomeDoGrupo = "Família 2026", total = 7, comPin = true),
+                {},
+            )
+        }
+        texto("Esqueceu quem tirou? Com o PIN, dá para rever no grupo.").assertExists()
+        texto("Você tirou").assertDoesNotExist()
+        compose.assertAlvosTocaveis()
+        bancada.percorrer("fim-com-pin") { verificarTextos() }
+    }
+
+    @Test
+    fun fim_sem_pin_nao_tem_a_nota_do_pin() {
+        bancada.montar { FimScreen(FimUiState(carregando = false, nomeDoGrupo = "Família 2026", total = 7), {}) }
+        compose.onAllNodesWithText("PIN", substring = true).assertCountEquals(0)
+    }
+
+    @Test
     fun fim_sem_troca_nao_desenha_o_resumo() {
         bancada.montar { FimScreen(FimUiState(carregando = false, nomeDoGrupo = "Família 2026", total = 7), {}) }
 
@@ -546,7 +745,7 @@ class TelasDaRevelacaoTest {
 }
 
 /** Nenhuma linha termina no meio de uma palavra: ao quebrar, o texto quebra entre palavras (spec, check 11). */
-private fun ComposeTestRule.assertNenhumaPalavraQuebrada() {
+internal fun ComposeTestRule.assertNenhumaPalavraQuebrada() {
     val nos = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
         .fetchSemanticsNodes()
     nos.forEach { no ->
